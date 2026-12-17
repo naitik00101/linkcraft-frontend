@@ -1,5 +1,17 @@
 /**
  * Typed endpoint catalogue: one function per backend route, using the shared contracts for request and response types.
+ *
+ * Every call goes through `apiRequest` (which prefixes `/api`, sends httpOnly cookies, unwraps `{ success, data }`,
+ * retries once after `/auth/refresh` on 401, and surfaces global network/5xx/429 toasts).
+ *
+ * Grouping mirrors the backend modules:
+ * - `profiles`     — personal profile reads/updates, self-added roles, public freelancer directory
+ * - `orgs`         — company/organizer profile management and verification requests
+ * - `listings`     — job/project/collaboration listings (public search + owner CRUD)
+ * - `applications` — applying to listings or event staff roles, viewing received apps, status moves
+ * - `events`       — public event directory, organizer event CRUD, attendee registrations & cancellations
+ * - `engagement`   — bookmarks, application message threads, notifications, overview counts, abuse reports
+ * - `admin`        — moderation overview, org verification, reports, audit log, user/listing management
  */
 
 import type {
@@ -34,9 +46,14 @@ import type {
 
 import { apiRequest } from "@/lib/api/client"
 
+// Shared query-string shape; undefined and empty values are stripped by apiRequest.
 type Query = Record<string, string | number | boolean | string[] | undefined>
+
+// Authenticated GET helper: refreshes expired access cookies and triggers logout if refresh fails.
 const get = <T>(path: string, query?: Query, silent?: boolean) =>
   apiRequest<T>(path, { query, auth: true, silent })
+
+// Authenticated mutation helper for POST, PATCH, and DELETE routes.
 const send = <T>(
   method: "POST" | "PATCH" | "DELETE",
   path: string,
@@ -45,15 +62,20 @@ const send = <T>(
 ) => apiRequest<T>(path, { method, body, query, auth: true })
 
 export const api = {
+  // User profile & role endpoints.
   profiles: {
     mine: () => get<MyProfileView>("/profiles/me"),
     update: (dto: UpdateProfileDto) =>
+      send<MyProfileView>("PATCH", "/profiles/me", dto),
+    // Alias used by the onboarding wizard to save initial profile fields.
+    updateMe: (dto: UpdateProfileDto) =>
       send<MyProfileView>("PATCH", "/profiles/me", dto),
     addRole: (role: AddRoleDto["role"]) =>
       send<MessageResponse>("POST", "/me/roles", { role }),
     freelancers: (query: Query) =>
       apiRequest<Paged<ProfileView>>("/freelancers", { query }),
   },
+  // Company and organizer workspace profiles.
   orgs: {
     mine: (kind: OrgKind) => get<OrgView | null>("/orgs/me", { kind }),
     create: (dto: UpsertOrgDto) => send<OrgView>("POST", "/orgs/me", dto),
@@ -64,6 +86,7 @@ export const api = {
         kind,
       }),
   },
+  // Public listings and company/owner listing management.
   listings: {
     list: (query: Query) =>
       apiRequest<Paged<ListingView>>("/listings", { query }),
@@ -73,6 +96,7 @@ export const api = {
     close: (id: string, reason: string) =>
       send<ListingView>("POST", `/listings/${id}/close`, { reason }),
   },
+  // Applications to listings and event staff roles, plus status transitions.
   applications: {
     applyToListing: (id: string, dto: Partial<ApplyBodyDto>) =>
       send<ApplicationView>("POST", `/listings/${id}/applications`, dto),
@@ -95,17 +119,27 @@ export const api = {
     withdraw: (id: string) =>
       send<ApplicationView>("POST", `/applications/${id}/withdraw`),
   },
+  // Event directory, organizer lifecycle, and attendee registrations.
   events: {
     list: (query: Query) => apiRequest<Paged<EventView>>("/events", { query }),
     mine: () => get<EventView[]>("/me/events"),
     create: (dto: EventBodyDto) => send<EventView>("POST", "/events", dto),
     publish: (id: string) => send<EventView>("POST", `/events/${id}/publish`),
     cancel: (id: string) => send<EventView>("POST", `/events/${id}/cancel`),
+    // Public registration endpoint (does not require an authenticated session).
     register: (id: string, dto: RegistrationBodyDto) =>
       apiRequest<RegistrationView>(`/events/${id}/registrations`, {
         method: "POST",
         body: dto,
       }),
+    // Cancels a specific registration (organizer or member with registrationId) or the caller's own registration.
+    cancelRegistration: (eventId: string, registrationId?: string) =>
+      send<MessageResponse>(
+        "POST",
+        registrationId
+          ? `/events/${eventId}/registrations/${registrationId}/cancel`
+          : `/events/${eventId}/registrations/cancel`
+      ),
     registrations: (id: string) =>
       get<RegistrationView[]>(`/events/${id}/registrations`),
     applications: (id: string) =>
@@ -113,6 +147,7 @@ export const api = {
     myRegistrations: () =>
       get<(RegistrationView & { event: EventView })[]>("/me/registrations"),
   },
+  // Bookmarks, messaging, notifications, dashboard counts, and content reports.
   engagement: {
     keys: () => get<KeysResponse>("/me/keys", undefined, true),
     save: (dto: SaveBodyDto) => send<{ saved: true }>("POST", "/saves", dto),
@@ -140,6 +175,7 @@ export const api = {
       reason: string
     }) => send<MessageResponse>("POST", "/reports", dto),
   },
+  // Admin-only moderation, verification, and audit endpoints.
   admin: {
     overview: () => get<Record<string, number>>("/admin/overview"),
     verifications: () => get<OrgView[]>("/admin/verifications"),

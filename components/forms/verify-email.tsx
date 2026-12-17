@@ -1,12 +1,18 @@
 "use client"
 
 /**
- * Landing page for the emailed link; a valid token signs the user in and sends them to the dashboard.
+ * Landing page for the emailed verification link.
+ *
+ * Flow:
+ * 1. Read `?token=` from the URL and call `authApi.verifyEmail(token)`.
+ * 2. On success, redirect to `/onboarding` (instead of `/dashboard`) so new users
+ *    complete their 3-step profile setup before entering the workspace.
+ * 3. On failure (missing/expired token), show the error and a link back to `/login`.
  */
 
 import * as React from "react"
 import Link from "next/link"
-import { useSearchParams } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 
 import { authApi } from "@/lib/api/auth"
 import { errorMessage } from "@/lib/api/client"
@@ -18,12 +24,14 @@ type State =
   | { status: "failed"; message: string }
 
 export function VerifyEmail() {
+  const router = useRouter()
   const token = useSearchParams().get("token")
   const [state, setState] = React.useState<State>(
     token
       ? { status: "verifying" }
       : { status: "failed", message: "This verification link is incomplete." }
   )
+  // Guard against React Strict Mode double-invoking the effect and consuming the one-time token twice.
   const started = React.useRef(false)
 
   React.useEffect(() => {
@@ -31,20 +39,24 @@ export function VerifyEmail() {
     started.current = true
     authApi
       .verifyEmail(token)
-      .then(() => setState({ status: "verified" }))
+      .then(() => {
+        setState({ status: "verified" })
+        // Send newly verified users to onboarding so they can set up their profile first.
+        router.replace("/onboarding")
+      })
       .catch((error) =>
         setState({ status: "failed", message: errorMessage(error) })
       )
-  }, [token])
+  }, [router, token])
 
   if (state.status === "verified") {
     return (
       <AuthDone
         icon="check"
         title="Email verified"
-        action={{ label: "Open your dashboard", href: "/dashboard" }}
+        action={{ label: "Continue to onboarding", href: "/onboarding" }}
       >
-        You are signed in. Finish your profile from the dashboard.
+        You are signed in. Taking you to onboarding to set up your profile.
       </AuthDone>
     )
   }
