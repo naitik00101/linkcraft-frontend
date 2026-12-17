@@ -1,5 +1,16 @@
 /**
  * Maps API views to the display types the existing UI components expect, so components stay unaware of the API shape.
+ *
+ * Who uses it: public pages in app/(marketing) (after serverGet), the listing components
+ * (explore, event and freelancer lists, after usePaged) and some dashboard views (trustLabel).
+ *
+ * Data flow:
+ *   API → ListingView / EventView / ProfileView (lowercase enums, ISO dates, raw counts)
+ *   → toOpportunity / toEventItem / toFreelancer → Opportunity / EventItem / Freelancer (labels, split dates, fallbacks)
+ *   → cards and detail pages print the fields as they are, with no formatting logic of their own
+ *
+ * Why: the UI types in types/index.ts came first. Keeping every label and fallback here means an API change
+ * touches one file, and every card uses the same wording ("Remote", "Not disclosed", "On request" ...).
  */
 
 import type {
@@ -22,6 +33,7 @@ const MONTHS = [
   "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
 ]
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+// 3-day threshold used to flag open listings as "Closing soon" on cards.
 const SOON_MS = 3 * 86_400_000
 
 const TRUST: Record<ApiTrust, TrustState> = {
@@ -48,14 +60,17 @@ const TYPE: Record<ListingView["type"], Opportunity["type"]> = {
 
 export const trustLabel = (state: ApiTrust): TrustState => TRUST[state]
 
+// Converts an ISO timestamp into a compact "D Mon" string for deadline badges.
 export const shortDate = (iso: string): string => {
   const d = new Date(iso)
   return `${d.getDate()} ${MONTHS[d.getMonth()]}`
 }
 
+// Maps a backend listing view into the Opportunity card/detail shape with human-readable fallbacks.
 export function toOpportunity(l: ListingView): Opportunity {
   const closingSoon =
     l.deadline !== null && new Date(l.deadline).getTime() - Date.now() < SOON_MS
+  // console.debug("[adapters] toOpportunity", { id: l.id, status: l.status, closingSoon })
   return {
     id: l.id,
     orgSlug: l.org.slug,
@@ -71,9 +86,11 @@ export function toOpportunity(l: ListingView): Opportunity {
   }
 }
 
+// Maps a backend event view into an EventItem, splitting startsAt into calendar fields and computing open seats.
 export function toEventItem(e: EventView): EventItem {
   const d = new Date(e.startsAt)
   const left = Math.max(e.capacity - e.registeredCount, 0)
+  // console.debug("[adapters] toEventItem", { id: e.id, left, staffRoles: e.staffRoles.length })
   return {
     id: e.id,
     orgSlug: e.org.slug,
@@ -105,7 +122,9 @@ export function toEventItem(e: EventView): EventItem {
   }
 }
 
+// Maps a public freelancer profile into the Freelancer card/detail shape with default availability and rate text.
 export function toFreelancer(p: ProfileView): Freelancer {
+  // console.debug("[adapters] toFreelancer", { id: p.id, trust: p.trust })
   return {
     id: p.id,
     slug: p.slug,

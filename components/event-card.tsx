@@ -1,3 +1,7 @@
+/**
+ * Public event summary card used on the events directory and organizer profile pages.
+ */
+
 import Link from "next/link"
 
 import type { EventItem } from "@/types"
@@ -21,6 +25,7 @@ interface EventCardProps {
   tab?: EventTab
 }
 
+// Renders an event card with gradient cover, date badge, optional staff/partner callout, and registration CTA.
 export function EventCard({
   event: ev,
   index = 0,

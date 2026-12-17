@@ -1,5 +1,11 @@
 /**
  * Public listing detail page, rendered on the server from the API and cached for 60s.
+ thi *
+ * Route: /opportunities/<id>. Linked from Explore, the home page and company pages.
+ * Server component: the listing is public, so it is fetched on the server for fast
+ * first paint and SEO. Only Apply/Save/Report are client components (they need the user).
+ * Flow: serverGet('/listings/:id') → toOpportunity() (API shape → UI shape) → this page
+ *       → ApplyButton / SaveButton / ReportButton for actions
  */
 
 import type { Metadata } from "next"
@@ -18,9 +24,11 @@ import { SaveButton } from "@/components/save-button"
 import { TrustBadge } from "@/components/talent-card"
 
 interface PageProps {
+  /** id = the listing id from the URL. Next 15 passes params as a Promise. */
   params: Promise<{ id: string }>
 }
 
+// Re-build the cached page at most once a minute, so edits to a listing show up within 60s.
 export const revalidate = 60
 
 // Button wording and login prompt per listing type.
@@ -30,8 +38,13 @@ const ACTION = {
   Collaboration: { label: "Express interest", gate: "Log in to express interest" },
 } as const
 
+/**
+ * Sets the tab title and search snippet from the listing.
+ * Next de-duplicates this fetch with the identical one in the page, so the API is hit once.
+ */
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const listing = await serverGet<ListingView>(`/listings/${(await params).id}`)
+  // Missing listing: return no metadata; the page below will show the 404.
   if (!listing) return {}
   return {
     title: `${listing.title} at ${listing.org.name}`,
@@ -39,11 +52,18 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   }
 }
 
+/**
+ * Renders one listing: header with badges, description, and a side card with pay,
+ * deadline and the Apply / Save / Report actions.
+ */
 export default async function OpportunityPage({ params }: PageProps) {
   const listing = await serverGet<ListingView>(`/listings/${(await params).id}`)
+  // console.debug("[opportunity] loaded listing", listing?.id)
   // serverGet returns null on 404/failure; show the 404 page instead of crashing.
   if (!listing) notFound()
+  // Convert the API object into the flat shape the UI components expect.
   const o = toOpportunity(listing)
+  // Pick the right button text ("Apply" / "Send proposal" / ...) for this listing type.
   const action = ACTION[o.type]
 
   return (
@@ -51,11 +71,14 @@ export default async function OpportunityPage({ params }: PageProps) {
       <Hero variant="nav" />
       <main className="pt">
         <div className="w" style={{ maxWidth: 1120 }}>
+          {/* Breadcrumb back to the Explore list. */}
           <div className="crumb">
             <Link href="/explore">Explore</Link> / {o.title}
           </div>
+          {/* Two columns: main details on the left, action card (aside) on the right. */}
           <div className="dl">
             <div>
+              {/* Header card: type/mode/category badges, title, company and trust badge. */}
               <div className="pc">
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
                   <Badge variant="secondary">{o.type}</Badge>
@@ -89,6 +112,7 @@ export default async function OpportunityPage({ params }: PageProps) {
 
               <div className="pc">
                 <h2>About this opportunity</h2>
+                {/* pre-line keeps the line breaks the poster typed in the description. */}
                 <p style={{ whiteSpace: "pre-line" }}>{listing.description}</p>
               </div>
             </div>
@@ -101,6 +125,7 @@ export default async function OpportunityPage({ params }: PageProps) {
                     <span>Pay</span>
                     <b>{o.pay}</b>
                   </div>
+                  {/* Deadline is optional; only show the row when the listing has one. */}
                   {listing.deadline && (
                     <div>
                       <span>Apply by</span>
@@ -114,6 +139,8 @@ export default async function OpportunityPage({ params }: PageProps) {
                     </div>
                   )}
                 </div>
+                {/* Closed listing: explain why instead of offering Apply. Open: ApplyButton
+                    handles the signed-out case by opening the login gate with action.gate. */}
                 {o.status === "Closed" ? (
                   <p className="mut">
                     This listing is closed

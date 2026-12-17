@@ -1,5 +1,6 @@
 /**
  * Company / organizer page editor and the verification request flow.
+ * Shared across company and organizer dashboards to create, edit, and verify public organization pages.
  */
 
 import type { OrgKind, OrgView } from "@linkcraft/contracts"
@@ -12,6 +13,7 @@ import { header } from "@/data/dashboard/helpers"
 
 import { act, live, type ViewCtx } from "./common"
 
+// Shorthand builder for form field definitions used in the organization editor.
 const f = (name: string, label: string, value = "", extra: Record<string, unknown> = {}) => ({
   name,
   label,
@@ -19,6 +21,7 @@ const f = (name: string, label: string, value = "", extra: Record<string, unknow
   ...extra,
 })
 
+// Builds the verification status banner and create/edit form blocks for a company or organizer page.
 function orgBlocks(kind: OrgKind, org: OrgView | null, ctx: ViewCtx): Block[] {
   const noun = kind === "company" ? "Company" : "Organizer"
   const path = kind === "company" ? "companies" : "organizers"
@@ -60,6 +63,7 @@ function orgBlocks(kind: OrgKind, org: OrgView | null, ctx: ViewCtx): Block[] {
     ],
     onSubmit: async (v) => {
       const dto = { kind, name: v.name, about: v.about, website: v.website, city: v.city, category: v.category }
+      // console.debug("[org-profile] submitting org", { kind, isUpdate: !!org, name: v.name })
       if (org) await api.orgs.update(dto)
       else await api.orgs.create(dto)
       ctx.reload()
@@ -69,12 +73,14 @@ function orgBlocks(kind: OrgKind, org: OrgView | null, ctx: ViewCtx): Block[] {
   return blocks
 }
 
+// Creates a live view that loads and edits the current user's company or organizer page.
 export const orgView = (kind: OrgKind) =>
   live<OrgView | null>({
     load: () => api.orgs.mine(kind),
     build: (org, ctx) => orgBlocks(kind, org, ctx),
   })
 
+// Returns a warning banner when an organization page is missing, gating posting actions until created.
 export const needsOrg = (kind: OrgKind, org: OrgView | null): Block[] | null =>
   org
     ? null

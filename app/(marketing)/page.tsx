@@ -1,3 +1,7 @@
+/**
+ * Public marketing home page: hero preview, featured opportunities/events, top freelancers, and onboarding steps.
+ */
+
 import Link from "next/link"
 import type { EventView, ListingView, Paged, ProfileView } from "@linkcraft/contracts"
 
@@ -107,6 +111,7 @@ const PREVIEW_ROWS = [
   ],
 ]
 
+// Static browser-window mockup rendered inside the homepage hero section.
 function ProductPreview() {
   return (
     <div className="illus">
@@ -164,14 +169,17 @@ function ProductPreview() {
   )
 }
 
+// ISR cache window (seconds) so featured listings, events, and freelancers stay fresh without per-request SSR.
 export const revalidate = 60
 
+// Fetches public listings, events, and freelancers in parallel for the landing page sections.
 export default async function HomePage() {
   const [listings, events, freelancers] = await Promise.all([
     serverGet<Paged<ListingView>>("/listings"),
     serverGet<Paged<EventView>>("/events"),
     serverGet<Paged<ProfileView>>("/freelancers"),
   ])
+  // console.debug("[home-page] fetched public feeds", { listings: listings?.items.length, events: events?.items.length, freelancers: freelancers?.items.length })
   const topFreelancers = (freelancers?.items ?? []).slice(0, 3).map(toFreelancer)
   return (
     <>

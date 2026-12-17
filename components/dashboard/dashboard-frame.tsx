@@ -1,5 +1,9 @@
 "use client"
 
+/**
+ * Shared dashboard shell: sidebar navigation, workspace switcher, notification polling, and account menu.
+ */
+
 import * as React from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -25,9 +29,11 @@ interface DashboardFrameProps {
   children: React.ReactNode
 }
 
+// Builds the dashboard route path; the first nav item maps to the role root URL.
 const hrefFor = (role: string, view: string, index: string) =>
   view === index ? `/dashboard/${role}` : `/dashboard/${role}/${view}`
 
+// Main layout frame wrapping every dashboard role view with navigation, notifications, and logout.
 export function DashboardFrame({
   config,
   view,
@@ -47,12 +53,16 @@ export function DashboardFrame({
   const index = config.nav[0].view
   const current = config.nav.find((n) => n.view === view) ?? config.nav[0]
 
+  // Poll unread notifications every 30s while signed in; errors are ignored silently to avoid noisy toasts.
   React.useEffect(() => {
     if (!user) return
     const pull = () =>
       api.engagement
         .notifications()
-        .then(setAlerts)
+        .then((res) => {
+          // console.debug("[dashboard-frame] notifications polled", { unread: res.unread, count: res.items.length })
+          setAlerts(res)
+        })
         .catch(() => undefined)
     void pull()
     const timer = setInterval(pull, 30_000)
@@ -66,6 +76,7 @@ export function DashboardFrame({
     window.scrollTo(0, 0)
   }, [view, config.role])
 
+  // Dismiss open header popovers whenever the user clicks outside any `.rel` wrapper.
   React.useEffect(() => {
     const close = (e: MouseEvent) => {
       if (!(e.target as Element).closest(".rel")) setPopover(null)
@@ -74,15 +85,19 @@ export function DashboardFrame({
     return () => document.removeEventListener("click", close)
   }, [])
 
+  // Signs out via auth context and surfaces any non-global error as a toast.
   const logOut = (event: React.MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault()
+    // console.debug("[dashboard-frame] signing out")
     signOut().catch((error: unknown) => {
       if (!isReportedGlobally(error)) toast(errorMessage(error))
     })
   }
 
+  // Toggles a header popover and marks unread notifications as read when opening the bell menu.
   const togglePopover = (name: "notifications" | "account") => () => {
     if (name === "notifications" && popover !== name && alerts?.unread) {
+      // console.debug("[dashboard-frame] marking notifications read", alerts.unread)
       api.engagement
         .markRead()
         .then(() => setAlerts({ ...alerts, unread: 0 }))

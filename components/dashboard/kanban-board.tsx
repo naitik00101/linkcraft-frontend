@@ -8,6 +8,7 @@ import { ActionButton } from "@/components/dashboard/action-button"
 
 type KanbanBlock =Extract<Block, { type: "kanban" }>
 
+// Renders pipeline columns and applicant/candidate cards with optional inline action buttons.
 export function KanbanBoard({ columns }: { columns: KanbanBlock["columns"] }) {
   return (
     <div className="kb d">

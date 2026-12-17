@@ -9,6 +9,7 @@ import * as React from "react"
 import type { ToggleDef } from "@/types/dashboard"
 import { cn } from "@/lib/utils"
 
+// Accessible custom switch backed by local React state for preview settings toggles.
 function Switch({ defaultOn }: { defaultOn: boolean }) {
   const [on, setOn] = React.useState(defaultOn)
   return (
@@ -17,7 +18,10 @@ function Switch({ defaultOn }: { defaultOn: boolean }) {
       role="switch"
       tabIndex={0}
       aria-checked={on}
-      onClick={() => setOn((v) => !v)}
+      onClick={() => {
+        // console.debug("[toggle-list] toggled switch", !on)
+        setOn((v) => !v)
+      }}
       onKeyDown={(e) => {
         // A div switch is not natively keyboard-operable, so mirror button behaviour for Space/Enter.
         if (e.key === " " || e.key === "Enter") {
@@ -29,6 +33,7 @@ function Switch({ defaultOn }: { defaultOn: boolean }) {
   )
 }
 
+// Renders a vertical list of labeled settings rows with local toggle switches.
 export function ToggleList({ items }: { items: ToggleDef[] }) {
   return (
     <>

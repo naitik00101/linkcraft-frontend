@@ -1,5 +1,6 @@
 /**
  * Admin console: verification queue, reports, audit log and lists of users/orgs/listings.
+ * Builds live dashboard views for platform administrators to moderate content and verify organizations.
  */
 
 import type {
@@ -17,11 +18,14 @@ import { header } from "@/data/dashboard/helpers"
 
 import { act, cell, comingSoon, fmtDate, fmtDateTime, live, type LiveView, type ViewCtx } from "./common"
 
+// Maps internal report status keys to human-readable labels shown in the admin table.
 const REPORT_LABEL = { open: "Open report", resolved: "Resolved", dismissed: "Declined" } as const
+// Resolves clickable detail URLs for reportable target types when a public page exists.
 const TARGET_HREF: Record<string, (id: string) => string | undefined> = {
   listing: (id) => `/opportunities/${id}`,
 }
 
+// Formats report items into table rows with moderation action buttons for open reports.
 const reportRows = (items: ReportView[], ctx: ViewCtx, removable: boolean) =>
   items.map((r) => [
     cell(`${r.targetType} ${r.targetId.slice(-6)}`, r.reason, TARGET_HREF[r.targetType]?.(r.targetId)),
@@ -47,6 +51,7 @@ const reportRows = (items: ReportView[], ctx: ViewCtx, removable: boolean) =>
     },
   ])
 
+// High-level platform counts for the admin landing view.
 const dashboard = live<Record<string, number>>({
   load: () => api.admin.overview(),
   build: (c) => [
@@ -63,6 +68,7 @@ const dashboard = live<Record<string, number>>({
   ],
 })
 
+// Paginated directory of all registered users and their verification state.
 const users = live<Paged<AdminUserView>>({
   load: () => api.admin.users(),
   build: (page) => [
@@ -76,6 +82,7 @@ const users = live<Paged<AdminUserView>>({
   ],
 })
 
+// Directory of all companies and event organizers with links to their public pages.
 const orgs = live<Paged<OrgView>>({
   load: () => api.admin.orgsList(),
   build: (page) => [
@@ -95,6 +102,7 @@ const orgs = live<Paged<OrgView>>({
   ],
 })
 
+// All opportunity listings with quick-remove moderation for active items.
 const listings = live<Paged<ListingView>>({
   load: () => api.admin.listings(),
   build: (page, ctx) => [
@@ -140,6 +148,7 @@ const reports = live<Paged<ReportView>>({
   ],
 })
 
+// Filtered view showing only unresolved reports that still require an admin decision.
 const moderation = live<Paged<ReportView>>({
   load: () => api.admin.reports({ status: "open" }),
   build: (page, ctx) => [
@@ -155,6 +164,7 @@ const moderation = live<Paged<ReportView>>({
   ],
 })
 
+// Queue of organizations requesting the Verified badge after submitting their details.
 const verification = live<OrgView[]>({
   load: () => api.admin.verifications(),
   build: (queue, ctx) => [
@@ -181,6 +191,7 @@ const verification = live<OrgView[]>({
   ],
 })
 
+// Immutable log of admin moderation and verification actions for accountability.
 const audit = live<Paged<AuditView>>({
   load: () => api.admin.audit(),
   build: (page) => [
@@ -194,6 +205,7 @@ const audit = live<Paged<AuditView>>({
   ],
 })
 
+// Registry mapping sidebar view keys to live admin view definitions.
 export const adminViews: Record<string, LiveView> = {
   dashboard,
   users,

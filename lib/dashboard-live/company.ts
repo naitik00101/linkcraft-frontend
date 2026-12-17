@@ -1,5 +1,6 @@
 /**
  * Company dashboard: post opportunities, applicant kanban, hiring pipeline.
+ * Provides live views for company accounts to manage listings, review applicants, and browse talent.
  */
 
 import type { ApplicationView, ListingView, OrgView, Paged } from "@linkcraft/contracts"
@@ -18,15 +19,18 @@ interface CompanyData {
   received: Paged<ApplicationView>
 }
 
+// Fetches the company's org profile, posted listings, and received applications in parallel for the overview.
 const load = async (): Promise<CompanyData> => {
   const [org, listings, received] = await Promise.all([
     api.orgs.mine("company"),
     api.listings.mine(),
     api.applications.received(),
   ])
+  // console.debug("[company-dashboard] loaded overview data", { hasOrg: !!org, listings: listings.length, received: received.total })
   return { org, listings, received }
 }
 
+// Company overview showing key hiring metrics and the 5 most recent applicants.
 const dashboard = live<CompanyData>({
   load,
   build: ({ org, listings, received }, ctx) => {
@@ -60,9 +64,11 @@ const dashboard = live<CompanyData>({
   },
 })
 
+// Opportunity creation form and table of existing listings; blocked until a company profile exists.
 const post = live<{ org: OrgView | null; listings: ListingView[] }>({
   load: async () => {
     const [org, listings] = await Promise.all([api.orgs.mine("company"), api.listings.mine()])
+    // console.debug("[company-post] loaded org and listings", { hasOrg: !!org, count: listings.length })
     return { org, listings }
   },
   build: ({ org, listings }, ctx) => [
@@ -84,6 +90,7 @@ const post = live<{ org: OrgView | null; listings: ListingView[] }>({
           { name: "deadline", label: "Apply by", type: "date" as const },
         ],
         onSubmit: async (v: Record<string, string>) => {
+          // console.debug("[company-post] creating listing", { type: v.type, title: v.title })
           await api.listings.create({
             type: v.type as "job",
             title: v.title,
@@ -128,10 +135,12 @@ const post = live<{ org: OrgView | null; listings: ListingView[] }>({
   ],
 })
 
+// Kanban board of incoming job/project applicants, excluding event staff applications.
 const applications = live<Paged<ApplicationView>>({
   load: () => api.applications.received({ kind: undefined }),
   build: (page, ctx) => {
     const apps = page.items.filter((a) => a.kind !== "staff")
+    // console.debug("[company-applications] filtered non-staff applications", { total: page.items.length, shown: apps.length })
     return [
       header("Applications", "Move applicants forward. They get an alert and an email on every change."),
       {
@@ -143,6 +152,7 @@ const applications = live<Paged<ApplicationView>>({
   },
 })
 
+// Searchable table of freelancers who have made their profiles public.
 const talent = live({
   load: () => api.profiles.freelancers({}),
   build: (page: Awaited<ReturnType<typeof api.profiles.freelancers>>) => [
@@ -156,6 +166,7 @@ const talent = live({
   ],
 })
 
+// Registry mapping company sidebar keys to their live dashboard views.
 export const companyViews: Record<string, LiveView> = {
   dashboard,
   profile: orgView("company"),

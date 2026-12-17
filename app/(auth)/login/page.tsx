@@ -1,5 +1,10 @@
 /**
  * Login page shell; the form itself lives in components/forms/login-form.
+ *
+ * Route: /login (inside the (auth) layout).
+ * Server component: only the heading, metadata and links. LoginForm is a client
+ * component because it handles typing, submit and the redirect after sign-in.
+ * Flow: LoginForm → useAuth().signIn → session cookie → router goes to ?next= or /dashboard/<first role>
  */
 
 import { Suspense } from "react"
@@ -14,6 +19,7 @@ export const metadata: Metadata = {
     "Log in to LinkCraft to manage your profile, applications and workspaces.",
 }
 
+/** Renders the heading, the login form and a link to sign up instead. */
 export default function LoginPage() {
   return (
     <>

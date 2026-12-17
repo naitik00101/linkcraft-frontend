@@ -1,5 +1,9 @@
 "use client"
 
+/**
+ * Public contact/support form (preview-only: validates fields locally without hitting a backend endpoint).
+ */
+
 import * as React from "react"
 import Link from "next/link"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -49,7 +53,13 @@ export function ContactForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit(() => setSent(true))} noValidate>
+    <form
+      onSubmit={handleSubmit(() => {
+        // console.debug("[contact-form] preview submit")
+        setSent(true)
+      })}
+      noValidate
+    >
       <div className="frm2">
         <FormField id="n" label="Your name" error={errors.name?.message}>
           <Input id="n" autoComplete="name" {...register("name")} />

@@ -1,5 +1,9 @@
 "use client"
 
+/**
+ * Password reset completion form that reads the `?token=` query param and sets a new password.
+ */
+
 import * as React from "react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
@@ -17,6 +21,7 @@ import { FormField } from "@/components/ui/form-field"
 import { PasswordInput } from "@/components/ui/password-input"
 import { AuthDone } from "@/components/forms/auth-done"
 
+// Validates the reset token from the URL and lets the user choose a new password.
 export function ResetPasswordForm() {
   const token = useSearchParams().get("token")
   const [done, setDone] = React.useState(false)
@@ -50,12 +55,15 @@ export function ResetPasswordForm() {
     )
   }
 
+  // Submits the URL token and new password to complete the reset flow.
   const onSubmit = handleSubmit(async ({ password }) => {
     setServerError(null)
     try {
+      // console.debug("[reset-password-form] submitting new password", { hasToken: !!token })
       await authApi.resetPassword({ token, password })
       setDone(true)
     } catch (error) {
+      // console.debug("[reset-password-form] reset failed", error)
       setServerError(errorMessage(error))
     }
   })

@@ -4,6 +4,7 @@
 
 import * as z from "zod"
 
+// Validates the public contact/support form before sending an inquiry.
 export const contactSchema = z.object({
   name: z.string().min(1, "Enter your name."),
   email: z
@@ -14,6 +15,7 @@ export const contactSchema = z.object({
   message: z.string().min(10, "Write at least 10 characters."),
 })
 
+// Validates public event attendee registration fields and required consent checkbox.
 export const registrationSchema = z.object({
   name: z.string().min(1, "Enter your name."),
   email: z

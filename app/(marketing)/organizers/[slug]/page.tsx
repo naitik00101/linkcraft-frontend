@@ -26,14 +26,17 @@ interface OrganizerPage {
 
 export const revalidate = 60
 
+// Populates SEO title and meta description from the organizer profile; returns empty metadata if not found.
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const page = await serverGet<OrganizerPage>(`/organizers/${(await params).slug}`)
   if (!page) return {}
   return { title: page.org.name, description: page.org.about.slice(0, 155) }
 }
 
+// Server-rendered public organizer profile showing trust status, about text, and published events.
 export default async function OrganizerPage({ params }: PageProps) {
   const page = await serverGet<OrganizerPage>(`/organizers/${(await params).slug}`)
+  // console.debug("[organizer-page] loaded", { slug: (await params).slug, found: !!page })
   if (!page) notFound()
   const { org, events } = page
 

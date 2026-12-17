@@ -26,14 +26,17 @@ interface CompanyPage {
 
 export const revalidate = 60
 
+// Populates SEO title and meta description from the company profile; returns empty metadata if not found.
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const page = await serverGet<CompanyPage>(`/companies/${(await params).slug}`)
   if (!page) return {}
   return { title: page.org.name, description: page.org.about.slice(0, 155) }
 }
 
+// Server-rendered public company profile showing trust status, about text, and open opportunities.
 export default async function CompanyPage({ params }: PageProps) {
   const page = await serverGet<CompanyPage>(`/companies/${(await params).slug}`)
+  // console.debug("[company-page] loaded", { slug: (await params).slug, found: !!page })
   if (!page) notFound()
   const { org, listings } = page
 

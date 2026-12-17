@@ -1,5 +1,11 @@
 /**
  * Public event detail page with registration form and staffing roles, cached for 60s.
+ *
+ * Route: /events/<slug>. Linked from the events list, explore and organizer pages.
+ * Server component: event data is public, so it is fetched on the server for SEO and a
+ * fast first paint. RegistrationForm, ApplyButton and GateButton are the client parts.
+ * Flow: serverGet('/events/:slug') → toEventItem() (API shape → UI shape) → this page
+ *       → RegistrationForm (attend) / ApplyButton (staff roles) / GateButton (contact)
  */
 
 import type { Metadata } from "next"
@@ -18,17 +24,21 @@ import { Hero } from "@/components/hero"
 import { Icons } from "@/components/icons"
 
 interface PageProps {
+  /** slug = the event's URL name, e.g. "founders-meetup-pune". */
   params: Promise<{ slug: string }>
 }
 
+// Re-build the cached page at most once a minute so seats left and status stay fairly fresh.
 export const revalidate = 60
 
 // Shared by metadata and page; null means the event does not exist.
 async function find(slug: string) {
   const view = await serverGet<EventView>(`/events/${slug}`)
+  // console.debug("[event] loaded", slug, Boolean(view))
   return view ? toEventItem(view) : null
 }
 
+/** Tab title and search snippet, e.g. "Founders Meetup in Pune". Empty when the event is missing. */
 export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
@@ -40,18 +50,26 @@ export async function generateMetadata({
   }
 }
 
+// Badge colour for each registration status: green = open, amber = waitlist, red = full.
 const STATUS_VARIANT = {
   "Registration open": "success",
   Waitlist: "warning",
   Full: "destructive",
 } as const
 
+/**
+ * Renders one event: cover, details, schedule, venue, staffing roles, partner asks,
+ * and a side card for registration. Calls notFound() when the slug does not exist.
+ */
 export default async function EventPage({ params }: PageProps) {
   const ev = await find((await params).slug)
   if (!ev) notFound()
+  // Cover colours are picked from the title length, so the same event always gets the same gradient.
   const [a, b] = coverAt(ev.title.length)
+  // Percent of seats already taken; drives the width of the seat bar.
   const pct = Math.round(((ev.cap - ev.left) * 100) / ev.cap)
   const eligibility = "Open to everyone aged 18 and over."
+  // When the event is on waitlist the form button says so, otherwise it is a normal register.
   const action = ev.status === "Waitlist" ? "Join the waitlist" : "Register"
 
   return (
@@ -59,11 +77,14 @@ export default async function EventPage({ params }: PageProps) {
       <Hero variant="nav" />
       <main className="pt">
         <div className="w" style={{ maxWidth: 1120 }}>
+          {/* Breadcrumb back to the events list. */}
           <div className="crumb">
             <Link href="/events">Events</Link> / {ev.title}
           </div>
+          {/* Two columns: event details on the left, registration card (aside) on the right. */}
           <div className="dl">
             <div>
+              {/* Header card: gradient cover, badges, title, organizer, date/time/venue. */}
               <div className="pc" style={{ padding: 0, overflow: "hidden" }}>
                 <div
                   style={{
@@ -135,6 +156,7 @@ export default async function EventPage({ params }: PageProps) {
                 <p>{ev.about}</p>
               </div>
 
+              {/* Schedule: one row per time slot of the day. */}
               <div className="pc">
                 <h2>Schedule</h2>
                 <div className="sch">
@@ -157,6 +179,8 @@ export default async function EventPage({ params }: PageProps) {
                 </p>
               </div>
 
+              {/* Staffing roles: only shown when the organizer is hiring. Each role has its own
+                  Apply button; it is disabled when no positions are left (n === 0). */}
               {ev.staff.length > 0 && (
                 <div className="pc">
                   <h2>Work at this event</h2>
@@ -185,6 +209,7 @@ export default async function EventPage({ params }: PageProps) {
                       </div>
                     </div>
                   ))}
+                  {/* Shows applicants the stages their staffing application goes through. */}
                   <div className="flow">
                     <span>Applied</span>
                     <i>›</i>
@@ -197,6 +222,8 @@ export default async function EventPage({ params }: PageProps) {
                 </div>
               )}
 
+              {/* Partner asks (speakers, sponsors...). "Get in touch" is a GateButton: it only
+                  opens the sign-in dialog for now, there is no contact flow behind it yet. */}
               {ev.work.length > 0 && (
                 <div className="pc">
                   <h2>Work with the organizer</h2>
@@ -219,6 +246,7 @@ export default async function EventPage({ params }: PageProps) {
               )}
             </div>
 
+            {/* Registration card: status, capacity, seat bar, then the form (or a "Full" notice). */}
             <aside className="side">
               <div className="pc">
                 <h2 style={{ fontSize: 17 }}>
@@ -244,6 +272,7 @@ export default async function EventPage({ params }: PageProps) {
                 <p className="mut" style={{ fontSize: 13, marginBottom: 14 }}>
                   {seatsLabel(ev)}
                 </p>
+                {/* Full events get a disabled button instead of the form, so nobody can register. */}
                 {ev.status === "Full" ? (
                   <>
                     <p className="mut" style={{ margin: "10px 0" }}>

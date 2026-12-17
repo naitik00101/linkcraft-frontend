@@ -1,5 +1,9 @@
 "use client"
 
+/**
+ * Multi-role sign-up form with URL-preselected role support and email verification confirmation state.
+ */
+
 import * as React from "react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
@@ -17,6 +21,7 @@ import { Input } from "@/components/ui/input"
 import { PasswordInput } from "@/components/ui/password-input"
 import { AuthDone } from "@/components/forms/auth-done"
 
+// Selectable account roles presented during onboarding; users can pick multiple roles at once.
 const ROLES: { value: SignupRole; label: string }[] = [
   { value: "member", label: "Find work or events" },
   { value: "freelancer", label: "Freelance" },
@@ -24,6 +29,7 @@ const ROLES: { value: SignupRole; label: string }[] = [
   { value: "organizer", label: "Organize events" },
 ]
 
+// Handles account registration and switches to a verification prompt once the API succeeds.
 export function SignupForm() {
   const searchParams = useSearchParams()
   const preselected = searchParams.get("role")
@@ -61,12 +67,15 @@ export function SignupForm() {
     )
   }
 
+  // Submits registration details (omitting the UI-only `terms` checkbox) and stores email to show confirmation.
   const onSubmit = handleSubmit(async ({ name, email, password, roles }) => {
     setServerError(null)
     try {
+      // console.debug("[signup-form] submitting registration", { email, roles })
       await authApi.signUp({ name, email, password, roles })
       setEmail(email)
     } catch (error) {
+      // console.debug("[signup-form] registration failed", error)
       setServerError(errorMessage(error))
     }
   })

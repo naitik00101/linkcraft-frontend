@@ -1,3 +1,7 @@
+/**
+ * Thin client wrappers for authentication endpoints (sign-up, sign-in, verification, password reset, session).
+ */
+
 import type {
   AuthResponse,
   AuthUser,
@@ -11,12 +15,17 @@ import type {
 
 import { apiRequest } from "@/lib/api/client"
 
+// Grouped auth API calls; `auth: true` attaches the bearer/cookie session when required by the backend.
 export const authApi = {
-  signUp: (dto: SignUpDto) =>
-    apiRequest<MessageResponse>("/auth/sign-up", { method: "POST", body: dto }),
+  signUp: (dto: SignUpDto) => {
+    // console.debug("[authApi] signUp", dto.email)
+    return apiRequest<MessageResponse>("/auth/sign-up", { method: "POST", body: dto })
+  },
 
-  signIn: (dto: SignInDto) =>
-    apiRequest<AuthResponse>("/auth/sign-in", { method: "POST", body: dto }),
+  signIn: (dto: SignInDto) => {
+    // console.debug("[authApi] signIn", dto.email)
+    return apiRequest<AuthResponse>("/auth/sign-in", { method: "POST", body: dto })
+  },
 
   verifyEmail: (token: string) =>
     apiRequest<MessageResponse>("/auth/verify-email", { query: { token } }),
@@ -46,8 +55,10 @@ export const authApi = {
       auth: true,
     }),
 
-  signOut: () =>
-    apiRequest<MessageResponse>("/auth/sign-out", { method: "POST" }),
+  signOut: () => {
+    // console.debug("[authApi] signOut")
+    return apiRequest<MessageResponse>("/auth/sign-out", { method: "POST" })
+  },
 
   me: () => apiRequest<AuthUser>("/auth/me", { auth: true }),
 }

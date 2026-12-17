@@ -1,5 +1,6 @@
 /**
  * Profile editor views shared by member and freelancer dashboards.
+ * Renders the completeness meter and structured form for headline, skills, portfolio, and experience.
  */
 
 import type { MyProfileView } from "@linkcraft/contracts"
@@ -11,6 +12,7 @@ import { header } from "@/data/dashboard/helpers"
 
 import { lines, live, pipes, type ViewCtx } from "./common"
 
+// Shorthand builder for profile form field configs.
 const field = (
   name: string,
   label: string,
@@ -18,6 +20,7 @@ const field = (
   extra: Record<string, unknown> = {}
 ) => ({ name, label, value, ...extra })
 
+// Builds the completeness progress bar and full profile form, parsing pipe-delimited portfolio/experience lines on save.
 export function profileBlocks(profile: MyProfileView, ctx: ViewCtx, title: string): Block[] {
   return [
     header(title, "Your public profile. Freelancers appear in search once a headline is set."),
@@ -33,6 +36,7 @@ export function profileBlocks(profile: MyProfileView, ctx: ViewCtx, title: strin
       title: "Profile",
       submitLabel: "Save profile",
       onSubmit: async (v) => {
+        // console.debug("[profile] saving profile", { isPublic: v.isPublic === "yes", skills: v.skills })
         await api.profiles.update({
           headline: v.headline,
           about: v.about,
@@ -93,6 +97,7 @@ export function profileBlocks(profile: MyProfileView, ctx: ViewCtx, title: strin
   ]
 }
 
+// Creates a live view that fetches the user's own profile and renders the editor with the given title.
 export const profileView = (title: string) =>
   live({
     load: () => api.profiles.mine(),

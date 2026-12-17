@@ -1,3 +1,11 @@
+/**
+ * /contact page: help and contact form plus a side card with safety and reporting notes.
+ *
+ * Server component: the text is static. ContactForm is the only client part
+ * (it validates input and shows a thank-you state).
+ * Flow: ContactForm → validation (contactSchema) → local "sent" state. No API call is made yet.
+ */
+
 import type { Metadata } from "next"
 
 import { ContactForm } from "@/components/forms/contact-form"
@@ -9,6 +17,7 @@ export const metadata: Metadata = {
     "Contact LinkCraft for help with your account, to report a profile or listing, or to ask about running events and hiring.",
 }
 
+// [heading, text] pairs for the right-hand side card. Kept as data so adding a note is one line.
 const ASIDE = [
   [
     "Report something",
@@ -18,6 +27,7 @@ const ASIDE = [
   ["Safety", "If you are in danger, contact local emergency services first."],
 ]
 
+/** Renders the contact hero, the form card and the side notes card. */
 export default function ContactPage() {
   return (
     <>
@@ -27,6 +37,7 @@ export default function ContactPage() {
       />
       <main className="pt">
         <div className="w" style={{ maxWidth: 1000 }}>
+          {/* Two-column grid: form on the left, notes on the right (stacks on small screens). */}
           <div className="contactg">
             <div className="fcard">
               <ContactForm />

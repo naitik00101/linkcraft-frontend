@@ -1,5 +1,9 @@
 "use client"
 
+/**
+ * Forgot-password request form that sends a reset link and shows a generic confirmation screen.
+ */
+
 import * as React from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
@@ -12,6 +16,7 @@ import { FormField } from "@/components/ui/form-field"
 import { Input } from "@/components/ui/input"
 import { AuthDone } from "@/components/forms/auth-done"
 
+// Renders the email input for requesting a password reset link, then swaps to a confirmation message.
 export function ResetForm() {
   const [email, setEmail] = React.useState<string | null>(null)
   const [serverError, setServerError] = React.useState<string | null>(null)
@@ -34,12 +39,15 @@ export function ResetForm() {
     )
   }
 
+  // Requests a reset email; on success, stores the email to render the check-your-inbox state.
   const onSubmit = handleSubmit(async (data) => {
     setServerError(null)
     try {
+      // console.debug("[reset-form] requesting password reset", data.email)
       await authApi.forgotPassword(data)
       setEmail(data.email)
     } catch (error) {
+      // console.debug("[reset-form] reset request failed", error)
       setServerError(errorMessage(error))
     }
   })

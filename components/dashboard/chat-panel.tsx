@@ -8,6 +8,7 @@ import { ActionButton } from "@/components/dashboard/action-button"
 
 type ChatBlock = Extract<Block, { type: "chat" }>
 
+// Renders a preview conversation list on the left and the active message thread on the right.
 export function ChatPanel({
   people,
   messages,

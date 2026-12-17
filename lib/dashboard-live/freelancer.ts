@@ -1,5 +1,6 @@
 /**
  * Freelancer dashboard: profile publishing, proposals and availability.
+ * Builds live views for freelancers to manage services, browse projects, and track sent proposals.
  */
 
 import type { ApplicationView, ListingView, MyProfileView, OverviewResponse, Paged } from "@linkcraft/contracts"
@@ -18,6 +19,7 @@ interface Data {
   proposals: Paged<ApplicationView>
 }
 
+// Freelancer home view combining engagement counts, profile completeness, and recent proposals.
 const dashboard = live<Data>({
   load: async () => {
     const [overview, profile, proposals] = await Promise.all([
@@ -25,6 +27,7 @@ const dashboard = live<Data>({
       api.profiles.mine(),
       api.applications.mine({ kind: "proposal" }),
     ])
+    // console.debug("[freelancer-dashboard] loaded", { completeness: profile.completeness, proposals: proposals.total })
     return { overview, profile, proposals }
   },
   build: ({ overview, profile, proposals }, ctx) => [
@@ -59,6 +62,7 @@ const dashboard = live<Data>({
   ],
 })
 
+// Line-based editor for packaged freelancer services displayed on their public profile.
 const services = live<MyProfileView>({
   load: () => api.profiles.mine(),
   build: (profile, ctx) => [
@@ -77,6 +81,8 @@ const services = live<MyProfileView>({
         },
       ],
       onSubmit: async (v) => {
+        // Parse "Title | Price | Delivery time" lines into structured service objects for the API.
+        // console.debug("[freelancer-services] saving services", lines(v.services).length)
         await api.profiles.update({
           services: lines(v.services).map((l) => {
             const [title, price = "", time = ""] = pipes(l)
@@ -90,6 +96,7 @@ const services = live<MyProfileView>({
   ],
 })
 
+// Lists open freelance project listings so freelancers can jump straight to a proposal.
 const projects = live<Paged<ListingView>>({
   load: () => api.listings.list({ type: "project" }),
   build: (page) => [
@@ -109,6 +116,7 @@ const projects = live<Paged<ListingView>>({
   ],
 })
 
+// Table of all proposals submitted by the freelancer and their current review status.
 const proposals = live<Paged<ApplicationView>>({
   load: () => api.applications.mine({ kind: "proposal" }),
   build: (page, ctx) => [
@@ -117,6 +125,7 @@ const proposals = live<Paged<ApplicationView>>({
   ],
 })
 
+// Registry mapping freelancer sidebar keys to their live dashboard views.
 export const freelancerViews: Record<string, LiveView> = {
   dashboard,
   profile: profileView("Profile and portfolio"),
