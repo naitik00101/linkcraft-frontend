@@ -1,0 +1,132 @@
+/**
+ * Freelancer dashboard: profile publishing, proposals and availability.
+ */
+
+import type { ApplicationView, ListingView, MyProfileView, OverviewResponse, Paged } from "@linkcraft/contracts"
+
+import { api } from "@/lib/api/domain"
+import { header } from "@/data/dashboard/helpers"
+
+import { cell, comingSoon, fmtDate, live, statusLabel, type LiveView } from "./common"
+import { applicationsTable, messagesView, settingsView } from "./member"
+import { profileView } from "./profile"
+import { lines, pipes } from "./common"
+
+interface Data {
+  overview: OverviewResponse
+  profile: MyProfileView
+  proposals: Paged<ApplicationView>
+}
+
+const dashboard = live<Data>({
+  load: async () => {
+    const [overview, profile, proposals] = await Promise.all([
+      api.engagement.overview(),
+      api.profiles.mine(),
+      api.applications.mine({ kind: "proposal" }),
+    ])
+    return { overview, profile, proposals }
+  },
+  build: ({ overview, profile, proposals }, ctx) => [
+    header(`Welcome back, ${ctx.user.name.split(" ")[0]}`, "Your profile, proposals and conversations."),
+    {
+      type: "stats",
+      items: [
+        ["Proposals sent", String(proposals.total)],
+        ["Accepted", String(proposals.items.filter((p) => p.status === "hired").length)],
+        ["Profile complete", `${profile.completeness}%`],
+        ["Unread alerts", String(overview.counts.unread)],
+      ],
+    },
+    {
+      type: "panel",
+      title: "Recent proposals",
+      link: { label: "View all", view: "proposals" },
+      children: [
+        proposals.items.length
+          ? {
+              type: "rows",
+              items: proposals.items.slice(0, 5).map((a) => [
+                a.target.title,
+                a.orgName,
+                statusLabel(a.status, a.kind),
+                fmtDate(a.createdAt),
+              ]),
+            }
+          : { type: "text", text: "No proposals yet. Find a project and send your first one." },
+      ],
+    },
+  ],
+})
+
+const services = live<MyProfileView>({
+  load: () => api.profiles.mine(),
+  build: (profile, ctx) => [
+    header("My services", "What clients can hire you for. Shown on your public profile."),
+    {
+      type: "form",
+      title: "Services",
+      submitLabel: "Save services",
+      fields: [
+        {
+          name: "services",
+          label: "One service per line: Title | Price | Delivery time",
+          type: "textarea",
+          full: true,
+          value: profile.services.map((s) => `${s.title} | ${s.price} | ${s.time}`).join("\n"),
+        },
+      ],
+      onSubmit: async (v) => {
+        await api.profiles.update({
+          services: lines(v.services).map((l) => {
+            const [title, price = "", time = ""] = pipes(l)
+            return { title, price, time }
+          }),
+        })
+        ctx.reload()
+        return "Services saved"
+      },
+    },
+  ],
+})
+
+const projects = live<Paged<ListingView>>({
+  load: () => api.listings.list({ type: "project" }),
+  build: (page) => [
+    header("Find projects", "Open freelance projects. Open one to send a proposal."),
+    {
+      type: "table",
+      title: "Open projects",
+      columns: ["Project", "Company", "Category", "Pay", "Mode"],
+      rows: page.items.map((l) => [
+        cell(l.title, undefined, `/opportunities/${l.id}`),
+        l.org.name,
+        l.category,
+        l.pay || "Not disclosed",
+        l.mode,
+      ]),
+    },
+  ],
+})
+
+const proposals = live<Paged<ApplicationView>>({
+  load: () => api.applications.mine({ kind: "proposal" }),
+  build: (page, ctx) => [
+    header("Proposals", "Proposals move Sent, Shortlisted, then Accepted."),
+    applicationsTable("Your proposals", page.items, ctx),
+  ],
+})
+
+export const freelancerViews: Record<string, LiveView> = {
+  dashboard,
+  profile: profileView("Profile and portfolio"),
+  services,
+  projects,
+  proposals,
+  active: comingSoon("Active projects"),
+  clients: comingSoon("Inquiries and clients"),
+  reviews: comingSoon("Reviews", "Reviews appear after a project is completed on LinkCraft."),
+  earnings: comingSoon("Earnings", "Payments are not part of the first release."),
+  messages: messagesView,
+  settings: settingsView,
+}

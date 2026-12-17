@@ -1,0 +1,163 @@
+/**
+ * Shared building blocks for dashboard views: context, action wrappers, kanban/table helpers and text parsers for form fields.
+ */
+
+import {
+  STATUS_TRANSITIONS,
+  type ApplicationKind,
+  type ApplicationStatus,
+  type ApplicationView,
+  type AuthUser,
+} from "@linkcraft/contracts"
+
+import type { ActionDef, Block, TableCell } from "@/types/dashboard"
+import { header } from "@/data/dashboard/helpers"
+
+export interface ViewCtx {
+  user: AuthUser
+  reload: () => void
+}
+
+export interface LiveView<D = unknown> {
+  load: () => Promise<D>
+  build: (data: D, ctx: ViewCtx) => Block[]
+}
+
+/** Registers a view. The cast keeps each view's data type private to the view. */
+export const live = <D>(view: LiveView<D>): LiveView =>
+  view as unknown as LiveView
+
+export const comingSoon = (
+  title: string,
+  text = "This view is not part of the first release. It will show real data when it ships."
+): LiveView =>
+  live({
+    load: async () => null,
+    build: () => [header(title), { type: "empty", title: "Coming soon", text }],
+  })
+
+const FINAL: Record<ApplicationKind, string> = {
+  application: "Hired",
+  proposal: "Accepted",
+  staff: "Confirmed",
+}
+const LABEL: Record<Exclude<ApplicationStatus, "hired">, string> = {
+  applied: "Applied",
+  shortlisted: "Shortlisted",
+  in_conversation: "In conversation",
+  rejected: "Rejected",
+  withdrawn: "Withdrawn",
+}
+const MOVE: Record<string, string> = {
+  shortlisted: "Shortlist",
+  in_conversation: "Start conversation",
+  rejected: "Reject",
+}
+const MOVE_FINAL: Record<ApplicationKind, string> = {
+  application: "Hire",
+  proposal: "Accept",
+  staff: "Confirm",
+}
+
+export const statusLabel = (
+  status: ApplicationStatus,
+  kind: ApplicationKind
+): string => (status === "hired" ? FINAL[kind] : LABEL[status])
+
+export const fmtDate = (iso: string): string =>
+  new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })
+
+export const fmtDateTime = (iso: string): string =>
+  new Date(iso).toLocaleString("en-IN", {
+    day: "numeric",
+    month: "short",
+    hour: "numeric",
+    minute: "2-digit",
+  })
+
+/** An action that calls the API, then refreshes the view. */
+export const act = (
+  label: string,
+  ctx: ViewCtx,
+  run: () => Promise<unknown>,
+  options: { message?: string; variant?: "light"; confirm?: string } = {}
+): ActionDef => ({
+  label,
+  variant: options.variant,
+  confirm: options.confirm,
+  run: async () => {
+    await run()
+    ctx.reload()
+    return options.message ?? `${label}: done`
+  },
+})
+
+export const lines = (text = ""): string[] =>
+  text
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean)
+
+export const pipes = (line: string): string[] =>
+  line.split("|").map((p) => p.trim())
+
+export const targetTitle = (a: ApplicationView): string =>
+  a.target.roleName ? `${a.target.roleName} · ${a.target.title}` : a.target.title
+
+export const targetHref = (a: ApplicationView): string | undefined =>
+  a.target.type === "listing" ? `/opportunities/${a.target.id}` : undefined
+
+export const cell = (text: string, sub?: string, href?: string): TableCell => ({
+  text,
+  sub,
+  href,
+})
+
+/** Buttons that move an application forward. Only the owner sees them. */
+export function moveActions(
+  a: ApplicationView,
+  ctx: ViewCtx,
+  setStatus: (id: string, status: string) => Promise<unknown>
+): ActionDef[] {
+  return STATUS_TRANSITIONS[a.status].map((next) =>
+    act(
+      next === "hired" ? MOVE_FINAL[a.kind] : MOVE[next],
+      ctx,
+      () => setStatus(a.id, next),
+      {
+        variant: next === "rejected" ? "light" : undefined,
+        message: `${a.applicant.name}: ${statusLabel(next, a.kind)}`,
+      }
+    )
+  )
+}
+
+const KANBAN_COLUMNS: ApplicationStatus[] = [
+  "applied",
+  "shortlisted",
+  "in_conversation",
+  "hired",
+  "rejected",
+]
+
+export function kanban(
+  apps: ApplicationView[],
+  ctx: ViewCtx,
+  setStatus: (id: string, status: string) => Promise<unknown>
+): Block {
+  return {
+    type: "kanban",
+    columns: KANBAN_COLUMNS.map((status) => {
+      const inColumn = apps.filter((a) => a.status === status)
+      return {
+        title: statusLabel(status, apps[0]?.kind ?? "application"),
+        cards: inColumn.map((a) => [
+          a.applicant.name,
+          [targetTitle(a), a.note].filter(Boolean).join(" · "),
+          fmtDate(a.createdAt),
+          moveActions(a, ctx, setStatus),
+        ]),
+      }
+    }),
+  }
+}

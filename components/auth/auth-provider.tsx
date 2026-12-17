@@ -1,0 +1,92 @@
+"use client"
+
+/**
+ * Holds the signed-in user for the whole app and restores it on page load from the session cookie + /me.
+ */
+
+import * as React from "react"
+import type { AuthUser, SignInDto } from "@linkcraft/contracts"
+
+import { authApi } from "@/lib/api/auth"
+import { setErrorHandler, setUnauthorizedHandler } from "@/lib/api/client"
+import { toast } from "@/hooks/use-toast"
+import { hasSessionCookie } from "@/lib/auth/session"
+
+type AuthStatus = "loading" | "authenticated" | "unauthenticated"
+
+interface AuthContextValue {
+  user: AuthUser | null
+  status: AuthStatus
+  signIn: (dto: SignInDto) => Promise<AuthUser>
+  signOut: () => Promise<void>
+}
+
+const AuthContext = React.createContext<AuthContextValue | null>(null)
+
+export function useAuth(): AuthContextValue {
+  const value = React.useContext(AuthContext)
+  if (!value) throw new Error("useAuth must be used inside <AuthProvider>")
+  return value
+}
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [user, setUser] = React.useState<AuthUser | null>(null)
+  const [status, setStatus] = React.useState<AuthStatus>("loading")
+
+  // Runs once on mount: wires the API client's 401/error hooks, then restores the session if a cookie exists.
+  React.useEffect(() => {
+    // When the API client gives up refreshing a token, drop local auth state so RequireAuth redirects.
+    setUnauthorizedHandler(() => {
+      setUser(null)
+      setStatus("unauthenticated")
+    })
+
+    // One place shows network/server/rate-limit errors so components don't each need a toast.
+    setErrorHandler((message) => toast(message))
+
+    // `cancelled` stops a late /me response from updating state after unmount.
+    let cancelled = false
+    if (!hasSessionCookie()) {
+      // No cookie means no point calling /me; skip the network round trip.
+      setStatus("unauthenticated")
+    } else {
+      // console.debug("[auth] restoring session via /me")
+      authApi
+        .me()
+        .then((me) => {
+          if (cancelled) return
+          setUser(me)
+          setStatus("authenticated")
+        })
+        .catch(() => {
+          if (cancelled) return
+          setUser(null)
+          setStatus("unauthenticated")
+        })
+    }
+    return () => {
+      cancelled = true
+      setUnauthorizedHandler(null)
+      setErrorHandler(null)
+    }
+  }, [])
+
+  const signIn = React.useCallback(async (dto: SignInDto) => {
+    const { user } = await authApi.signIn(dto)
+    setUser(user)
+    setStatus("authenticated")
+    return user
+  }, [])
+
+  const signOut = React.useCallback(async () => {
+    await authApi.signOut()
+    // Full reload (not router.push) so every in-memory cache from the old user is wiped.
+    window.location.replace("/login")
+  }, [])
+
+  const value = React.useMemo(
+    () => ({ user, status, signIn, signOut }),
+    [user, status, signIn, signOut]
+  )
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+}

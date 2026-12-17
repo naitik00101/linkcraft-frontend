@@ -1,0 +1,259 @@
+/**
+ * Member dashboard: overview, applications, saved items, messages, notifications and settings.
+ */
+
+import {
+  type ApplicationView,
+  type EventView,
+  type Paged,
+  type RegistrationView,
+  type SaveView,
+  type OverviewResponse,
+  SIGNUP_ROLES,
+} from "@linkcraft/contracts"
+
+import { api } from "@/lib/api/domain"
+import type { Block, TableCell } from "@/types/dashboard"
+import { header } from "@/data/dashboard/helpers"
+
+import {
+  act,
+  cell,
+  comingSoon,
+  fmtDate,
+  live,
+  statusLabel,
+  targetHref,
+  targetTitle,
+  type LiveView,
+  type ViewCtx,
+} from "./common"
+import { profileView } from "./profile"
+
+type Registration = RegistrationView & { event: EventView }
+
+export function applicationsTable(
+  title: string,
+  apps: ApplicationView[],
+  ctx: ViewCtx,
+  withdrawable = true
+): Block {
+  return {
+    type: "table",
+    title,
+    columns: ["Opportunity", "Organization", "Applied", "Status", ""],
+    statusColumn: 3,
+    searchPlaceholder: "Search applications",
+    rows: apps.map((a): TableCell[] => [
+      cell(targetTitle(a), a.kind === "proposal" ? "Proposal" : a.kind === "staff" ? "Event staff" : "Application", targetHref(a)),
+      a.orgName,
+      fmtDate(a.createdAt),
+      statusLabel(a.status, a.kind),
+      {
+        actions:
+          withdrawable && ["applied", "shortlisted", "in_conversation"].includes(a.status)
+            ? [
+                act("Withdraw", ctx, () => api.applications.withdraw(a.id), {
+                  variant: "light",
+                  confirm: "Withdraw this application?",
+                  message: "Application withdrawn",
+                }),
+              ]
+            : [],
+      },
+    ]),
+  }
+}
+
+function registrationRows(regs: Registration[]) {
+  return regs.map((r): [string, string, string, string] => [
+    r.event.title,
+    `${fmtDate(r.event.startsAt)} · ${r.event.city || "Online"}`,
+    r.status === "registered" ? "Registered" : "Waitlist",
+    "",
+  ])
+}
+
+interface MemberDashboardData {
+  overview: OverviewResponse
+  apps: Paged<ApplicationView>
+  regs: Registration[]
+}
+
+const dashboard = live<MemberDashboardData>({
+  load: async () => {
+    const [overview, apps, regs] = await Promise.all([
+      api.engagement.overview(),
+      api.applications.mine(),
+      api.events.myRegistrations(),
+    ])
+    return { overview, apps, regs }
+  },
+  build: ({ overview, apps, regs }, ctx) => {
+    const c = overview.counts
+    return [
+      header(`Welcome back, ${ctx.user.name.split(" ")[0]}`, "Your applications, events and saved items."),
+      {
+        type: "stats",
+        items: [
+          ["Applications sent", String(c.sent)],
+          ["Shortlisted or talking", String(c.shortlisted)],
+          ["Saved", String(c.saved)],
+          ["Unread alerts", String(c.unread)],
+        ],
+      },
+      {
+        type: "grid",
+        layout: "e2",
+        children: [
+          {
+            type: "panel",
+            title: "Recent applications",
+            link: { label: "View all", view: "applications" },
+            children: [
+              apps.items.length
+                ? {
+                    type: "rows",
+                    items: apps.items.slice(0, 5).map((a) => [
+                      targetTitle(a),
+                      a.orgName,
+                      statusLabel(a.status, a.kind),
+                      fmtDate(a.createdAt),
+                    ]),
+                  }
+                : { type: "text", text: "You have not applied to anything yet. Explore opportunities to get started." },
+            ],
+          },
+          {
+            type: "panel",
+            title: "My events",
+            link: { label: "View all", view: "events" },
+            children: [
+              regs.length
+                ? { type: "rows", items: registrationRows(regs).slice(0, 5) }
+                : { type: "text", text: "No event registrations yet." },
+            ],
+          },
+        ],
+      },
+    ]
+  },
+})
+
+const applications = live<Paged<ApplicationView>>({
+  load: () => api.applications.mine(),
+  build: (page, ctx) => [
+    header("Applications", "Everything you applied to. Status changes also arrive as alerts and emails."),
+    applicationsTable("Your applications", page.items, ctx),
+  ],
+})
+
+const events = live<Registration[]>({
+  load: () => api.events.myRegistrations(),
+  build: (regs) => [
+    header("My events", "Events you registered for with this account's email."),
+    {
+      type: "table",
+      title: "Registrations",
+      columns: ["Event", "When", "City", "Status"],
+      statusColumn: 3,
+      rows: regs.map((r) => [
+        cell(r.event.title, r.event.org.name, `/events/${r.event.slug}`),
+        fmtDate(r.event.startsAt),
+        r.event.city || "Online",
+        r.status === "registered" ? "Registered" : "Waitlist",
+      ]),
+    },
+  ],
+})
+
+const saved = live<SaveView[]>({
+  load: () => api.engagement.saves(),
+  build: (items, ctx) => [
+    header("Saved", "Opportunities, events and freelancers you bookmarked."),
+    {
+      type: "table",
+      title: "Saved items",
+      columns: ["Item", "Type", "Details", ""],
+      rows: items.map((s) => [
+        cell(s.title, undefined, s.href),
+        s.targetType,
+        s.subtitle,
+        {
+          actions: [
+            act("Remove", ctx, () => api.engagement.unsave({ targetType: s.targetType, targetId: s.targetId }), {
+              variant: "light",
+              message: "Removed from saved",
+            }),
+          ],
+        },
+      ]),
+    },
+  ],
+})
+
+const messages = live({
+  load: async () => null,
+  build: () => [header("Messages", "Conversations tied to your applications."), { type: "messages" }],
+})
+
+export const settings = live({
+  load: async () => null,
+  build: (_data, ctx): Block[] => {
+    const missing = SIGNUP_ROLES.filter((r) => !ctx.user.roles.includes(r))
+    return [
+      header("Settings"),
+      {
+        type: "grid",
+        layout: "e2",
+        children: [
+          {
+            type: "panel",
+            title: "Account",
+            children: [
+              {
+                type: "rows",
+                items: [
+                  [ctx.user.name, ctx.user.email, ctx.user.isEmailVerified ? "Verified" : "Unverified"],
+                  ...ctx.user.roles.map((r): [string, string] => [r, "Workspace"]),
+                ],
+              },
+            ],
+          },
+          {
+            type: "panel",
+            title: "Add a role",
+            children: [
+              missing.length
+                ? {
+                    type: "text",
+                    text: "One account, many roles. Each role adds a workspace.",
+                    actions: missing.map((role) =>
+                      act(`Add ${role}`, ctx, async () => {
+                        await api.profiles.addRole(role)
+                        window.location.reload()
+                      }, { variant: "light", message: `${role} added` })
+                    ),
+                  }
+                : { type: "text", text: "You already have every role." },
+            ],
+          },
+        ],
+      },
+      { type: "change-password" },
+    ]
+  },
+})
+
+export const memberViews: Record<string, LiveView> = {
+  dashboard,
+  profile: profileView("Profile"),
+  applications,
+  events,
+  connections: comingSoon("Connections"),
+  messages,
+  saved,
+  settings,
+}
+
+export { messages as messagesView, settings as settingsView }
