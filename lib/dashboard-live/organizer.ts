@@ -1,5 +1,8 @@
 /**
  * Organizer dashboard: create events, staff roles, registrations and staff applicants.
+ *
+ * Each view is registered with `live({ load, build })`: `load` fetches data via `api.*` and `build`
+ * produces declarative `Block[]` for the shared dashboard shell.
  */
 
 import type { ApplicationView, EventView, OrgView, Paged, RegistrationView } from "@linkcraft/contracts"
@@ -12,15 +15,25 @@ import { act, cell, comingSoon, fmtDate, fmtDateTime, kanban, lines, live, pipes
 import { messagesView, settingsView } from "./member"
 import { needsOrg, orgView } from "./org"
 
-type Registration = RegistrationView & { event: string }
+// Registration enriched with its parent event title and ID so actions can target the event.
+type Registration = RegistrationView & { event: string; eventId: string }
 
+// Fetches registrations across the organizer's first 20 events in parallel and flattens them into one list.
 const loadRegistrations = async (events: EventView[]): Promise<Registration[]> => {
+  // console.debug("[organizer] loading registrations for", events.length, "events")
   const lists = await Promise.all(
-    events.slice(0, 20).map(async (e) => (await api.events.registrations(e.id)).map((r) => ({ ...r, event: e.title })))
+    events.slice(0, 20).map(async (e) =>
+      (await api.events.registrations(e.id)).map((r) => ({
+        ...r,
+        event: e.title,
+        eventId: e.id,
+      }))
+    )
   )
   return lists.flat()
 }
 
+// Overview stats: published events, total registered attendees, staff applicants, and drafts.
 const dashboard = live<{ events: EventView[]; apps: Paged<ApplicationView> }>({
   load: async () => {
     const [events, apps] = await Promise.all([api.events.mine(), api.applications.received({ kind: "staff" })])
@@ -40,6 +53,7 @@ const dashboard = live<{ events: EventView[]; apps: Paged<ApplicationView> }>({
   ],
 })
 
+// Event creation form (requires an organizer org profile first).
 const create = live<OrgView | null>({
   load: () => api.orgs.mine("organizer"),
   build: (org, ctx) =>
@@ -97,6 +111,7 @@ const create = live<OrgView | null>({
     ],
 })
 
+// List of organizer events with Publish (drafts) and Cancel (active events) actions.
 const manage = live<EventView[]>({
   load: () => api.events.mine(),
   build: (events, ctx) => [
@@ -132,6 +147,7 @@ const manage = live<EventView[]>({
   ],
 })
 
+// Staff roles defined across the organizer's events and how many slots are filled.
 const staff = live<EventView[]>({
   load: () => api.events.mine(),
   build: (events) => [
@@ -153,6 +169,7 @@ const staff = live<EventView[]>({
   ],
 })
 
+// Kanban board of staff applicants; moving a card calls api.applications.setStatus.
 const applications = live<Paged<ApplicationView>>({
   load: () => api.applications.received({ kind: "staff" }),
   build: (page, ctx) => [
@@ -161,20 +178,42 @@ const applications = live<Paged<ApplicationView>>({
   ],
 })
 
+// Full attendee registration table across events, with a per-row Cancel registration action.
 const registrations = live<Registration[]>({
   load: async () => loadRegistrations(await api.events.mine()),
-  build: (regs) => [
+  build: (regs, ctx) => [
     header("Registrations"),
     {
       type: "table",
       title: "Everyone who registered",
-      columns: ["Name", "Email", "Event", "Registered", "Status"],
+      columns: ["Name", "Email", "Event", "Registered", "Status", ""],
       statusColumn: 4,
-      rows: regs.map((r) => [r.name, r.email, r.event, fmtDate(r.createdAt), r.status === "registered" ? "Registered" : "Waitlist"]),
+      rows: regs.map((r) => [
+        r.name,
+        r.email,
+        r.event,
+        fmtDate(r.createdAt),
+        r.status === "registered" ? "Registered" : "Waitlist",
+        {
+          actions: [
+            act(
+              "Cancel registration",
+              ctx,
+              () => api.events.cancelRegistration(r.eventId, r.id),
+              {
+                variant: "light",
+                confirm: "Cancel this registration?",
+                message: "Registration cancelled",
+              }
+            ),
+          ],
+        },
+      ]),
     },
   ],
 })
 
+// Confirmed attendees only (excludes waitlist entries).
 const participants = live<Registration[]>({
   load: async () => loadRegistrations(await api.events.mine()),
   build: (regs) => {

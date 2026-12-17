@@ -1,5 +1,8 @@
 /**
- * Member dashboard: overview, applications, saved items, messages, notifications and settings.
+ * Member dashboard: overview, applications, event registrations, saved items, messages, notifications and settings.
+ *
+ * Each view is registered with `live({ load, build })`: `load` fetches the data from `api.*` and `build`
+ * turns that data into declarative `Block[]` rendered by the shared dashboard shell.
  */
 
 import {
@@ -30,8 +33,13 @@ import {
 } from "./common"
 import { profileView } from "./profile"
 
+// Registration record enriched with its parent event details (returned by /me/registrations).
 type Registration = RegistrationView & { event: EventView }
 
+/**
+ * Shared applications table used by both the member and freelancer dashboards.
+ * Shows a Withdraw button when the application is still active (applied, shortlisted, or in conversation).
+ */
 export function applicationsTable(
   title: string,
   apps: ApplicationView[],
@@ -65,6 +73,7 @@ export function applicationsTable(
   }
 }
 
+// Formats registrations into compact 4-column summary rows for the overview panel.
 function registrationRows(regs: Registration[]) {
   return regs.map((r): [string, string, string, string] => [
     r.event.title,
@@ -80,8 +89,10 @@ interface MemberDashboardData {
   regs: Registration[]
 }
 
+// Overview: fetches summary counts, recent applications, and event registrations in parallel.
 const dashboard = live<MemberDashboardData>({
   load: async () => {
+    // console.debug("[member] loading overview, applications, and registrations")
     const [overview, apps, regs] = await Promise.all([
       api.engagement.overview(),
       api.applications.mine(),
@@ -140,6 +151,7 @@ const dashboard = live<MemberDashboardData>({
   },
 })
 
+// Full applications list with search and withdraw actions.
 const applications = live<Paged<ApplicationView>>({
   load: () => api.applications.mine(),
   build: (page, ctx) => [
@@ -148,25 +160,44 @@ const applications = live<Paged<ApplicationView>>({
   ],
 })
 
+// Events the member registered for, with a per-row button to cancel the registration.
 const events = live<Registration[]>({
-  load: () => api.events.myRegistrations(),
-  build: (regs) => [
+  load: async () => {
+    // console.debug("[member] loading my event registrations")
+    return api.events.myRegistrations()
+  },
+  build: (regs, ctx) => [
     header("My events", "Events you registered for with this account's email."),
     {
       type: "table",
       title: "Registrations",
-      columns: ["Event", "When", "City", "Status"],
+      columns: ["Event", "When", "City", "Status", ""],
       statusColumn: 3,
       rows: regs.map((r) => [
         cell(r.event.title, r.event.org.name, `/events/${r.event.slug}`),
         fmtDate(r.event.startsAt),
         r.event.city || "Online",
         r.status === "registered" ? "Registered" : "Waitlist",
+        {
+          actions: [
+            act(
+              "Cancel registration",
+              ctx,
+              () => api.events.cancelRegistration(r.event.id, r.id),
+              {
+                variant: "light",
+                confirm: "Cancel this registration?",
+                message: "Registration cancelled",
+              }
+            ),
+          ],
+        },
       ]),
     },
   ],
 })
 
+// Bookmarked opportunities, events, and freelancers with quick unsave actions.
 const saved = live<SaveView[]>({
   load: () => api.engagement.saves(),
   build: (items, ctx) => [
@@ -197,6 +228,7 @@ const messages = live({
   build: () => [header("Messages", "Conversations tied to your applications."), { type: "messages" }],
 })
 
+// Account settings, workspace role switcher, and password change form (reused across roles).
 export const settings = live({
   load: async () => null,
   build: (_data, ctx): Block[] => {
