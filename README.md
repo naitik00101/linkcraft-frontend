@@ -7,12 +7,11 @@ All names, companies, prices, dates and reviews are **sample content**.
 ## Run it
 
 ```bash
-cp .env.example .env.local
 npm install
 npm run dev
 ```
 
-Start `backend` first (default `http://localhost:4000`). `API_ORIGIN` in `.env.local` points to it, and Next proxies `/api/*` there, so the browser sees one origin. If this app runs on a port other than 3000, set `FRONTEND_URL` and `ALLOWED_ORIGINS` to it in the backend `.env`.
+Start `backend` first (default `http://localhost:4000`). Next proxies `/api/*` there, so the browser sees one origin. No env file is needed in development; to point at another backend, set `API_ORIGIN` in the shell, for example `API_ORIGIN=http://localhost:5000 npm run dev`. If this app runs on a port other than 3000, set `FRONTEND_URL` and `ALLOWED_ORIGINS` to it in the backend `.env`.
 
 `contracts/` is a copy of the shared zod schemas (`@linkcraft/contracts`), built on `npm install`. The `backend` folder is the source of truth: when it changes, copy `contracts/` here and run `npm run build:contracts`.
 
