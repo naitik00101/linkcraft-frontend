@@ -1,7 +1,7 @@
 "use client"
 
 /**
- * Marketing site headers: the in-hero nav (with mobile menu) and the sticky bar shown after scrolling.
+ * Always-visible top header shown on every marketing page: logo, main nav and auth actions.
  */
 
 import { useEffect, useState } from "react"
@@ -35,8 +35,8 @@ function AuthActions() {
   )
 }
 
-/** Navigation inside the hero card, with the mobile menu. */
-export function HeroNav() {
+/** Plain white top bar: logo, nav and auth actions, with a mobile menu below 820px. */
+export function SiteHeader() {
   const [open, setOpen] = useState(false)
   const isActive = useIsActive()
   const pathname = usePathname()
@@ -44,7 +44,7 @@ export function HeroNav() {
   useEffect(() => setOpen(false), [pathname])
 
   return (
-    <>
+    <header className="topbar">
       <div className="hnav">
         <Logo />
         <MainNav />
@@ -75,28 +75,6 @@ export function HeroNav() {
           <b>Sign up free</b>
         </Link>
       </div>
-    </>
-  )
-}
-
-/** Fixed bar that slides in once the hero has scrolled away. */
-export function StickyHeader() {
-  const [show, setShow] = useState(false)
-  useEffect(() => {
-    const onScroll = () => setShow(window.scrollY > 380)
-    // Run once so a page restored mid-scroll shows the right state immediately.
-    onScroll()
-    window.addEventListener("scroll", onScroll, { passive: true })
-    return () => window.removeEventListener("scroll", onScroll)
-  }, [])
-
-  return (
-    <div className={"sticky" + (show ? " show" : "")}>
-      <div className="hnav">
-        <Logo />
-        <MainNav />
-        <AuthActions />
-      </div>
-    </div>
+    </header>
   )
 }

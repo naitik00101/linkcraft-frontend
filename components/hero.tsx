@@ -1,6 +1,5 @@
 import Link from "next/link"
 
-import { HeroNav } from "@/components/site-header"
 import { ThreadsVideo } from "@/components/threads-video"
 
 interface HeroProps {
@@ -29,7 +28,6 @@ export function Hero({
           style={variant === "nav" ? { paddingBottom: 6 } : undefined}
         >
           {variant === "video" && <ThreadsVideo />}
-          <HeroNav />
           {variant !== "nav" && (
             <header className="h">
               {pill && (

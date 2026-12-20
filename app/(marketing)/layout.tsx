@@ -10,7 +10,7 @@
 
 import { GateProvider } from "@/components/gate-provider"
 import { SiteFooter } from "@/components/site-footer"
-import { StickyHeader } from "@/components/site-header"
+import { SiteHeader } from "@/components/site-header"
 
 /**
  * Wraps a public page with the site header, footer and sign-in gate.
@@ -24,7 +24,7 @@ export default function MarketingLayout({
   return (
     // GateProvider is outermost so the header and the page can both trigger the sign-in gate.
     <GateProvider>
-      <StickyHeader />
+      <SiteHeader />
       {children}
       <SiteFooter />
     </GateProvider>

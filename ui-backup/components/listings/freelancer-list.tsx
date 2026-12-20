@@ -1,0 +1,107 @@
+"use client"
+
+/**
+ * Freelancers page: filters + paged public freelancer list.
+ */
+
+import * as React from "react"
+
+import { AVAILABILITY, CATEGORIES } from "@/config/taxonomy"
+import { toFreelancer } from "@/lib/adapters"
+import { api } from "@/lib/api/domain"
+import { useSearchTerm } from "@/hooks/use-list-search"
+import { usePaged } from "@/hooks/use-paged"
+import { Skeleton } from "@/components/ui/skeleton"
+import { FreelancerRow } from "@/components/freelancer-row"
+
+import {
+  CheckboxGroup,
+  FilterGroup,
+  FilterPanel,
+  type Selection,
+} from "./filter-panel"
+import { ListError, LoadMore } from "./list-state"
+import { NoResults } from "./no-results"
+
+const CATEGORY_OPTIONS = CATEGORIES.map((value) => ({ value }))
+const AVAILABILITY_OPTIONS = AVAILABILITY.map((value) => ({ value }))
+
+export function FreelancerList() {
+  const q = useSearchTerm()
+  const [selection, setSelection] = React.useState<Selection>({})
+
+  const query = { q, category: selection.cat, availability: selection.avail }
+  const list = usePaged(
+    (page) => api.profiles.freelancers({ ...query, page }),
+    JSON.stringify(query)
+  )
+  const reset = () => setSelection({})
+
+  return (
+    <div className="xl">
+      <FilterPanel onReset={reset}>
+        <FilterGroup title="Category">
+          <CheckboxGroup
+            name="cat"
+            options={CATEGORY_OPTIONS}
+            selection={selection}
+            onSelectionChange={setSelection}
+          />
+        </FilterGroup>
+        <FilterGroup title="Availability">
+          <CheckboxGroup
+            name="avail"
+            options={AVAILABILITY_OPTIONS}
+            selection={selection}
+            onSelectionChange={setSelection}
+          />
+        </FilterGroup>
+      </FilterPanel>
+
+      <section aria-label="Freelancers">
+        <div className="fres">
+          <p className="cnt" aria-live="polite">
+            <b>{list.total}</b> {list.total === 1 ? "freelancer" : "freelancers"}
+            {q && (
+              <>
+                {" "}
+                for “<b>{q}</b>”
+              </>
+            )}
+          </p>
+          <p className="hint">
+            Verified means the profile passed review. Unverified profiles are
+            labeled.
+          </p>
+        </div>
+
+        {list.error ? (
+          <ListError message={list.error} onRetry={list.reload} />
+        ) : list.loading && list.items.length === 0 ? (
+          <div className="grid2 skl on" aria-hidden="true">
+            <Skeleton />
+            <Skeleton />
+          </div>
+        ) : list.items.length === 0 ? (
+          <NoResults
+            icon="users"
+            title="No freelancers match"
+            description="Try a different skill or clear the availability filter."
+            onReset={reset}
+          />
+        ) : (
+          <>
+            <div className="flist">
+              {list.items.map((p, i) => (
+                <FreelancerRow key={p.id} freelancer={toFreelancer(p)} index={i} />
+              ))}
+            </div>
+            {list.hasMore && (
+              <LoadMore loading={list.loading} onClick={list.loadMore} />
+            )}
+          </>
+        )}
+      </section>
+    </div>
+  )
+}

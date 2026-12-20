@@ -46,7 +46,7 @@ export default function RootLayout({
         {/* Fonts are loaded from Google Fonts. Swap for next/font/google if you want them self-hosted. */}
         {/* eslint-disable-next-line @next/next/no-page-custom-font */}
         <link
-          href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@500;600;700&display=swap"
           rel="stylesheet"
         />
       </head>
