@@ -20,6 +20,7 @@ import { FormField } from "@/components/ui/form-field"
 import { Input } from "@/components/ui/input"
 import { PasswordInput } from "@/components/ui/password-input"
 import { AuthDone } from "@/components/forms/auth-done"
+import { GoogleSignInButton } from "@/components/auth/google-sign-in-button"
 
 // Selectable account roles presented during onboarding; users can pick multiple roles at once.
 const ROLES: { value: SignupRole; label: string }[] = [
@@ -153,6 +154,8 @@ export function SignupForm() {
       <Button type="submit" size="lg" block disabled={isSubmitting}>
         {isSubmitting ? "Creating account…" : "Create account"}
       </Button>
+      <p className="divider">or</p>
+      <GoogleSignInButton next={searchParams.get("next")} />
     </form>
   )
 }

@@ -285,6 +285,7 @@ dialog h3{font-size:20px;font-weight:500;font-family:var(--fh)}
 .auth .logo{justify-content:center;margin-bottom:22px}.auth h1{font-family:var(--fh);font-size:26px;margin:0 0 6px;text-align:center}.auth .lead{text-align:center;color:var(--mut);margin-bottom:22px;font-size:15px}
 .auth .alt{text-align:center;font-size:14px;color:var(--mut);margin-top:18px}.auth .alt a{color:var(--brand2);text-decoration:underline;text-underline-offset:3px}
 .auth .btn.r{width:100%}
+.divider{display:flex;align-items:center;gap:12px;margin:18px 0;color:var(--mut);font-size:13px;text-transform:uppercase;letter-spacing:.04em}.divider::before,.divider::after{content:"";flex:1;height:1px;background:rgba(10,23,64,.14)}
 .prev{margin-top:22px;padding-top:18px;border-top:1px dashed rgba(10,23,64,.18);font-size:13px;color:var(--mut)}.prev div{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.prev a{padding:5px 11px;border-radius:99px;background:#eaf3fe;color:var(--brand2);font-weight:500}
 .contactg{display:grid;gap:24px}@media(min-width:900px){.contactg{grid-template-columns:1.4fr 1fr}}
 .fcard{background:#fff;border-radius:16px;padding:28px;box-shadow:0 0 0 1px var(--ring),0 10px 22px -10px rgba(10,23,64,.09)}

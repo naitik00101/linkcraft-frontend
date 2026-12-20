@@ -20,6 +20,7 @@ import { FormField } from "@/components/ui/form-field"
 import { Input } from "@/components/ui/input"
 import { PasswordInput } from "@/components/ui/password-input"
 import { useAuth } from "@/components/auth/auth-provider"
+import { GoogleSignInButton } from "@/components/auth/google-sign-in-button"
 
 // Renders email/password sign-in and redirects either to `next` or the user's primary role dashboard.
 export function LoginForm() {
@@ -108,6 +109,8 @@ export function LoginForm() {
       <Button type="submit" size="lg" block disabled={isSubmitting}>
         {isSubmitting ? "Logging in…" : "Log in"}
       </Button>
+      <p className="divider">or</p>
+      <GoogleSignInButton next={next} />
     </form>
   )
 }

@@ -18,6 +18,7 @@ interface AuthContextValue {
   user: AuthUser | null
   status: AuthStatus
   signIn: (dto: SignInDto) => Promise<AuthUser>
+  completeGoogleSignIn: (code: string) => Promise<AuthUser>
   signOut: () => Promise<void>
 }
 
@@ -78,6 +79,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return user
   }, [])
 
+  const completeGoogleSignIn = React.useCallback(async (code: string) => {
+    const { user } = await authApi.googleExchange(code)
+    setUser(user)
+    setStatus("authenticated")
+    return user
+  }, [])
+
   const signOut = React.useCallback(async () => {
     await authApi.signOut()
     // Full reload (not router.push) so every in-memory cache from the old user is wiped.
@@ -85,8 +93,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   const value = React.useMemo(
-    () => ({ user, status, signIn, signOut }),
-    [user, status, signIn, signOut]
+    () => ({ user, status, signIn, completeGoogleSignIn, signOut }),
+    [user, status, signIn, completeGoogleSignIn, signOut]
   )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

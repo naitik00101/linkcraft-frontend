@@ -27,6 +27,9 @@ export const authApi = {
     return apiRequest<AuthResponse>("/auth/sign-in", { method: "POST", body: dto })
   },
 
+  googleExchange: (code: string) =>
+    apiRequest<AuthResponse>("/auth/google/exchange", { method: "POST", body: { code } }),
+
   verifyEmail: (token: string) =>
     apiRequest<MessageResponse>("/auth/verify-email", { query: { token } }),
 
