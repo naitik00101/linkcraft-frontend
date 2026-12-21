@@ -32,6 +32,11 @@ export function LiveMessages() {
   const activeId = active?.applicationId
 
   React.useEffect(() => {
+    const app = new URLSearchParams(window.location.search).get("app")
+    if (app) setSelected(app)
+  }, [])
+
+  React.useEffect(() => {
     if (!activeId) return
     let current = true
     let latest: string | undefined

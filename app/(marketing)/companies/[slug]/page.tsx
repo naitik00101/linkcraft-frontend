@@ -9,10 +9,16 @@ import type { ListingView, OrgView } from "@linkcraft/contracts"
 
 import { toOpportunity, trustLabel } from "@/lib/adapters"
 import { serverGet } from "@/lib/api/server"
+import {
+  buildMetadata,
+  organizationJsonLd,
+  summarizeDescription,
+} from "@/lib/seo"
 import { Hero } from "@/components/hero"
 import { Icons } from "@/components/icons"
 import { OpportunityCard } from "@/components/opportunity-card"
 import { ReportButton } from "@/components/report-button"
+import { JsonLd } from "@/components/seo/json-ld"
 import { TrustBadge } from "@/components/talent-card"
 
 interface PageProps {
@@ -30,7 +36,14 @@ export const revalidate = 60
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const page = await serverGet<CompanyPage>(`/companies/${(await params).slug}`)
   if (!page) return {}
-  return { title: page.org.name, description: page.org.about.slice(0, 155) }
+  return buildMetadata({
+    title: page.org.name,
+    description: summarizeDescription(
+      page.org.about,
+      `${page.org.name} on LinkCraft.`
+    ),
+    path: `/companies/${page.org.slug}`,
+  })
 }
 
 // Server-rendered public company profile showing trust status, about text, and open opportunities.
@@ -42,6 +55,7 @@ export default async function CompanyPage({ params }: PageProps) {
 
   return (
     <>
+      <JsonLd data={organizationJsonLd(org)} />
       <Hero variant="nav" />
       <main className="pt">
         <div className="w">

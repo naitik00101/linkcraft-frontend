@@ -43,22 +43,42 @@ interface OnboardingState {
   bio: string
   skills: string
   availability: string
+  isPublic: boolean
 }
+
+const resolveIntent = (roles?: string[]): SignupRole =>
+  roles?.find(
+    (r): r is SignupRole =>
+      r === "member" ||
+      r === "freelancer" ||
+      r === "company" ||
+      r === "organizer"
+  ) ?? "member"
 
 export function OnboardingWizard() {
   const router = useRouter()
-  const { user } = useAuth()
+  const { user, refreshUser } = useAuth()
   const [step, setStep] = React.useState<Step>(1)
   const [submitting, setSubmitting] = React.useState(false)
   const [serverError, setServerError] = React.useState<string | null>(null)
+  const intentChanged = React.useRef(false)
   const [form, setForm] = React.useState<OnboardingState>({
-    intent: user?.roles[0] && user.roles[0] !== "admin" ? user.roles[0] : "member",
+    intent: resolveIntent(user?.roles),
     headline: "",
     city: "",
     bio: "",
     skills: "",
     availability: "",
+    isPublic: true,
   })
+
+  React.useEffect(() => {
+    if (!user || intentChanged.current) return
+    const nextIntent = resolveIntent(user.roles)
+    setForm((prev) =>
+      prev.intent === nextIntent ? prev : { ...prev, intent: nextIntent }
+    )
+  }, [user])
 
   const updateField = <K extends keyof OnboardingState>(
     key: K,
@@ -78,7 +98,7 @@ export function OnboardingWizard() {
     setSubmitting(true)
     try {
       // Add the chosen role if the signed-in account does not already have it.
-      if (user && !user.roles.includes(form.intent)) {
+      if (!user || !user.roles.includes(form.intent)) {
         await api.profiles.addRole(form.intent)
       }
 
@@ -93,11 +113,13 @@ export function OnboardingWizard() {
         about: form.bio.trim(),
         skills,
         availability: form.availability,
+        ...(form.intent === "freelancer" ? { isPublic: form.isPublic } : {}),
       }
 
       await api.profiles.updateMe(payload)
+      await refreshUser()
       toast("Profile saved")
-      router.replace("/dashboard")
+      router.replace(`/dashboard/${form.intent}`)
     } catch (error) {
       if (!isReportedGlobally(error)) {
         setServerError(errorMessage(error))
@@ -128,7 +150,10 @@ export function OnboardingWizard() {
                   name="intent"
                   value={item.value}
                   checked={form.intent === item.value}
-                  onChange={() => updateField("intent", item.value)}
+                  onChange={() => {
+                    intentChanged.current = true
+                    updateField("intent", item.value)
+                  }}
                 />
                 {item.label}
               </label>
@@ -208,6 +233,17 @@ export function OnboardingWizard() {
               ))}
             </Select>
           </FormField>
+
+          {form.intent === "freelancer" && (
+            <label className="chk">
+              <input
+                type="checkbox"
+                checked={form.isPublic}
+                onChange={(e) => updateField("isPublic", e.target.checked)}
+              />
+              <span>List my profile in the Freelancers directory</span>
+            </label>
+          )}
         </>
       )}
 

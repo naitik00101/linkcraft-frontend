@@ -1,6 +1,6 @@
 /**
  * Public listing detail page, rendered on the server from the API and cached for 60s.
- thi *
+ *
  * Route: /opportunities/<id>. Linked from Explore, the home page and company pages.
  * Server component: the listing is public, so it is fetched on the server for fast
  * first paint and SEO. Only Apply/Save/Report are client components (they need the user).
@@ -15,12 +15,18 @@ import type { ListingView } from "@linkcraft/contracts"
 
 import { toOpportunity, trustLabel } from "@/lib/adapters"
 import { serverGet } from "@/lib/api/server"
+import {
+  buildMetadata,
+  jobPostingJsonLd,
+  summarizeDescription,
+} from "@/lib/seo"
 import { Badge } from "@/components/ui/badge"
 import { ApplyButton } from "@/components/apply-button"
 import { Hero } from "@/components/hero"
 import { Icons } from "@/components/icons"
 import { ReportButton } from "@/components/report-button"
 import { SaveButton } from "@/components/save-button"
+import { JsonLd } from "@/components/seo/json-ld"
 import { TrustBadge } from "@/components/talent-card"
 
 interface PageProps {
@@ -46,10 +52,14 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const listing = await serverGet<ListingView>(`/listings/${(await params).id}`)
   // Missing listing: return no metadata; the page below will show the 404.
   if (!listing) return {}
-  return {
+  return buildMetadata({
     title: `${listing.title} at ${listing.org.name}`,
-    description: listing.description.slice(0, 155),
-  }
+    description: summarizeDescription(
+      listing.description,
+      `${listing.title} at ${listing.org.name} on LinkCraft.`
+    ),
+    path: `/opportunities/${listing.id}`,
+  })
 }
 
 /**
@@ -68,6 +78,7 @@ export default async function OpportunityPage({ params }: PageProps) {
 
   return (
     <>
+      <JsonLd data={jobPostingJsonLd(listing)} />
       <Hero variant="nav" />
       <main className="pt">
         <div className="w">

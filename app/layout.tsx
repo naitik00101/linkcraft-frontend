@@ -11,17 +11,59 @@
 import type { Metadata } from "next"
 
 import "./globals.css"
+import { siteConfig } from "@/config/site"
+import { DEFAULT_OG_IMAGE, getSiteUrl } from "@/lib/seo"
 import { AuthProvider } from "@/components/auth/auth-provider"
 import { EngagementProvider } from "@/components/engagement-provider"
 
+const defaultTitle = `${siteConfig.name}: where connections become opportunities`
+
 // Default SEO tags. Child pages set only their own title; "template" adds "| LinkCraft" after it.
 export const metadata: Metadata = {
+  metadataBase: getSiteUrl(),
   title: {
-    default: "LinkCraft: where connections become opportunities",
-    template: "%s | LinkCraft",
+    default: defaultTitle,
+    template: `%s | ${siteConfig.name}`,
   },
-  description:
-    "LinkCraft is a startup marketplace: find jobs, freelance projects, events and collaborators, and build a profile people can trust.",
+  description: siteConfig.description,
+  keywords: [
+    "LinkCraft",
+    "startup marketplace",
+    "jobs",
+    "freelance projects",
+    "freelancers",
+    "events",
+    "founders",
+    "co-founders",
+    "collaboration",
+  ],
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    siteName: siteConfig.name,
+    title: defaultTitle,
+    description: siteConfig.description,
+    url: "/",
+    images: [{ url: DEFAULT_OG_IMAGE, alt: siteConfig.name }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: defaultTitle,
+    description: siteConfig.description,
+    images: [DEFAULT_OG_IMAGE],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
 }
 
 /**

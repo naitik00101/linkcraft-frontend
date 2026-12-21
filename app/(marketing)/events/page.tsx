@@ -11,16 +11,18 @@ import { Suspense } from "react"
 import type { Metadata } from "next"
 import Link from "next/link"
 
+import { buildMetadata } from "@/lib/seo"
 import { buttonVariants } from "@/components/ui/button"
 import { Hero } from "@/components/hero"
 import { HeroSearch } from "@/components/hero-search"
 import { EventList } from "@/components/listings/event-list"
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildMetadata({
   title: "Discover events",
   description:
     "Find startup events by city and category. Register to attend, apply for staffing roles, or see who is looking for speakers and partners.",
-}
+  path: "/events",
+})
 
 /** Renders the hero with search, the events list and the "Running an event?" band. */
 export default function Page() {

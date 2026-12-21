@@ -16,6 +16,7 @@ import { useRouter, useSearchParams } from "next/navigation"
 
 import { authApi } from "@/lib/api/auth"
 import { errorMessage } from "@/lib/api/client"
+import { useAuth } from "@/components/auth/auth-provider"
 import { AuthDone } from "@/components/forms/auth-done"
 
 type State =
@@ -25,6 +26,7 @@ type State =
 
 export function VerifyEmail() {
   const router = useRouter()
+  const { refreshUser } = useAuth()
   const token = useSearchParams().get("token")
   const [state, setState] = React.useState<State>(
     token
@@ -39,7 +41,8 @@ export function VerifyEmail() {
     started.current = true
     authApi
       .verifyEmail(token)
-      .then(() => {
+      .then(async () => {
+        await Promise.resolve(refreshUser()).catch(() => undefined)
         setState({ status: "verified" })
         // Send newly verified users to onboarding so they can set up their profile first.
         router.replace("/onboarding")
@@ -47,7 +50,7 @@ export function VerifyEmail() {
       .catch((error) =>
         setState({ status: "failed", message: errorMessage(error) })
       )
-  }, [router, token])
+  }, [refreshUser, router, token])
 
   if (state.status === "verified") {
     return (

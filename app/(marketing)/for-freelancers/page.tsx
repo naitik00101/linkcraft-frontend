@@ -1,15 +1,17 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 
+import { buildMetadata } from "@/lib/seo"
 import { buttonVariants } from "@/components/ui/button"
 import { Hero } from "@/components/hero"
 import { ThreadsVideo } from "@/components/threads-video"
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildMetadata({
   title: "For freelancers",
   description:
     "Freelancer page: build a portfolio profile, list your services, find projects, send proposals and collect reviews.",
-}
+  path: "/for-freelancers",
+})
 
 export default function Page() {
   return (

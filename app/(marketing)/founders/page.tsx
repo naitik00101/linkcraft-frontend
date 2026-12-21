@@ -2,16 +2,18 @@ import type { Metadata } from "next"
 import Image from "next/image"
 import Link from "next/link"
 
+import { buildMetadata } from "@/lib/seo"
 import { buttonVariants } from "@/components/ui/button"
 import { Hero } from "@/components/hero"
 import { Icon, Icons, type IconName } from "@/components/icons"
 import { ThreadsVideo } from "@/components/threads-video"
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildMetadata({
   title: "For founders and companies",
   description:
     "Founders and companies page: create a company page, post roles and projects, review applicants and find talent.",
-}
+  path: "/founders",
+})
 
 /** Entry tiles under the founders hero, each pointing at the matching flow. */
 const FOUNDER_TILES: { icon: IconName; title: string; href: string }[] = [

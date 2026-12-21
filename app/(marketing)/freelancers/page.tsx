@@ -10,15 +10,17 @@
 import { Suspense } from "react"
 import type { Metadata } from "next"
 
+import { buildMetadata } from "@/lib/seo"
 import { Hero } from "@/components/hero"
 import { HeroSearch } from "@/components/hero-search"
 import { FreelancerList } from "@/components/listings/freelancer-list"
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildMetadata({
   title: "Find freelancers",
   description:
     "Browse freelancer profiles by skill, category and availability. See services, portfolios and reviews from completed projects.",
-}
+  path: "/freelancers",
+})
 
 /** Renders the hero with the search box and the freelancer results list. */
 export default function Page() {

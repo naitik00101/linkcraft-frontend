@@ -15,8 +15,9 @@ import {
   SIGNUP_ROLES,
 } from "@linkcraft/contracts"
 
+import type { ActionDef, Block, TableCell } from "@/types/dashboard"
 import { api } from "@/lib/api/domain"
-import type { Block, TableCell } from "@/types/dashboard"
+import { displayName, firstName } from "@/lib/utils"
 import { header } from "@/data/dashboard/helpers"
 
 import {
@@ -25,6 +26,8 @@ import {
   comingSoon,
   fmtDate,
   live,
+  messageAction,
+  registrationStatusLabel,
   statusLabel,
   targetHref,
   targetTitle,
@@ -44,7 +47,8 @@ export function applicationsTable(
   title: string,
   apps: ApplicationView[],
   ctx: ViewCtx,
-  withdrawable = true
+  withdrawable = true,
+  workspace: "member" | "freelancer" = "member"
 ): Block {
   return {
     type: "table",
@@ -52,24 +56,28 @@ export function applicationsTable(
     columns: ["Opportunity", "Organization", "Applied", "Status", ""],
     statusColumn: 3,
     searchPlaceholder: "Search applications",
-    rows: apps.map((a): TableCell[] => [
-      cell(targetTitle(a), a.kind === "proposal" ? "Proposal" : a.kind === "staff" ? "Event staff" : "Application", targetHref(a)),
-      a.orgName,
-      fmtDate(a.createdAt),
-      statusLabel(a.status, a.kind),
-      {
-        actions:
-          withdrawable && ["applied", "shortlisted", "in_conversation"].includes(a.status)
-            ? [
-                act("Withdraw", ctx, () => api.applications.withdraw(a.id), {
-                  variant: "light",
-                  confirm: "Withdraw this application?",
-                  message: "Application withdrawn",
-                }),
-              ]
-            : [],
-      },
-    ]),
+    rows: apps.map((a): TableCell[] => {
+      const actions: ActionDef[] = []
+      if (a.status === "shortlisted" || a.status === "in_conversation") {
+        actions.push(messageAction(a.id, workspace))
+      }
+      if (withdrawable && ["applied", "shortlisted", "in_conversation"].includes(a.status)) {
+        actions.push(
+          act("Withdraw", ctx, () => api.applications.withdraw(a.id), {
+            variant: "light",
+            confirm: "Withdraw this application?",
+            message: "Application withdrawn",
+          })
+        )
+      }
+      return [
+        cell(targetTitle(a), a.kind === "proposal" ? "Proposal" : a.kind === "staff" ? "Event staff" : "Application", targetHref(a)),
+        a.orgName,
+        fmtDate(a.createdAt),
+        statusLabel(a.status, a.kind),
+        { actions },
+      ]
+    }),
   }
 }
 
@@ -78,7 +86,7 @@ function registrationRows(regs: Registration[]) {
   return regs.map((r): [string, string, string, string] => [
     r.event.title,
     `${fmtDate(r.event.startsAt)} · ${r.event.city || "Online"}`,
-    r.status === "registered" ? "Registered" : "Waitlist",
+    registrationStatusLabel(r.status),
     "",
   ])
 }
@@ -103,7 +111,7 @@ const dashboard = live<MemberDashboardData>({
   build: ({ overview, apps, regs }, ctx) => {
     const c = overview.counts
     return [
-      header(`Welcome back, ${ctx.user.name.split(" ")[0]}`, "Your applications, events and saved items."),
+      header(`Welcome back, ${firstName(ctx.user)}`, "Your applications, events and saved items."),
       {
         type: "stats",
         items: [
@@ -177,20 +185,23 @@ const events = live<Registration[]>({
         cell(r.event.title, r.event.org.name, `/events/${r.event.slug}`),
         fmtDate(r.event.startsAt),
         r.event.city || "Online",
-        r.status === "registered" ? "Registered" : "Waitlist",
+        registrationStatusLabel(r.status),
         {
-          actions: [
-            act(
-              "Cancel registration",
-              ctx,
-              () => api.events.cancelRegistration(r.event.id, r.id),
-              {
-                variant: "light",
-                confirm: "Cancel this registration?",
-                message: "Registration cancelled",
-              }
-            ),
-          ],
+          actions:
+            r.status !== "cancelled"
+              ? [
+                  act(
+                    "Cancel registration",
+                    ctx,
+                    () => api.events.cancelRegistration(r.event.id, r.id),
+                    {
+                      variant: "light",
+                      confirm: "Cancel this registration?",
+                      message: "Registration cancelled",
+                    }
+                  ),
+                ]
+              : [],
         },
       ]),
     },
@@ -246,7 +257,7 @@ export const settings = live({
               {
                 type: "rows",
                 items: [
-                  [ctx.user.name, ctx.user.email, ctx.user.isEmailVerified ? "Verified" : "Unverified"],
+                  [displayName(ctx.user), ctx.user.email, ctx.user.isEmailVerified ? "Verified" : "Unverified"],
                   ...ctx.user.roles.map((r): [string, string] => [r, "Workspace"]),
                 ],
               },

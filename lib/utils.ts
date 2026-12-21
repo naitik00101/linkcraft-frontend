@@ -7,13 +7,26 @@ export function cn(...inputs: ClassValue[]) {
   return clsx(inputs)
 }
 
-export const initials = (name: string): string =>
-  name
-    .split(" ")
-    .slice(0, 2)
-    .map((w) => w[0])
-    .join("")
-    .toUpperCase()
+export const initials = (name?: string | null): string => {
+  const parts = name?.trim().split(/\s+/).filter(Boolean) ?? []
+  if (parts.length === 0) return "M"
+  return (
+    parts
+      .slice(0, 2)
+      .map((w) => w[0])
+      .join("")
+      .toUpperCase() || "M"
+  )
+}
+
+export const displayName = (
+  user?: { name?: string | null; email?: string | null } | null
+): string =>
+  user?.name?.trim() || user?.email?.split("@")[0]?.trim() || "Member"
+
+export const firstName = (
+  user?: { name?: string | null; email?: string | null } | null
+): string => displayName(user).split(/\s+/)[0] || "there"
 
 export const unique = (values: string[]): string[] =>
   Array.from(new Set(values)).sort()

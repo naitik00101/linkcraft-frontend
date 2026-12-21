@@ -93,6 +93,8 @@ export const api = {
     mine: () => get<ListingView[]>("/me/listings"),
     create: (dto: ListingBodyDto) =>
       send<ListingView>("POST", "/listings", dto),
+    update: (id: string, dto: Partial<ListingBodyDto>) =>
+      send<ListingView>("PATCH", `/listings/${id}`, dto),
     close: (id: string, reason: string) =>
       send<ListingView>("POST", `/listings/${id}/close`, { reason }),
   },
@@ -124,6 +126,8 @@ export const api = {
     list: (query: Query) => apiRequest<Paged<EventView>>("/events", { query }),
     mine: () => get<EventView[]>("/me/events"),
     create: (dto: EventBodyDto) => send<EventView>("POST", "/events", dto),
+    update: (id: string, dto: Partial<EventBodyDto>) =>
+      send<EventView>("PATCH", `/events/${id}`, dto),
     publish: (id: string) => send<EventView>("POST", `/events/${id}/publish`),
     cancel: (id: string) => send<EventView>("POST", `/events/${id}/cancel`),
     // Public registration endpoint (does not require an authenticated session).

@@ -5,18 +5,63 @@
 
 import type { ApplicationView, ListingView, MyProfileView, OverviewResponse, Paged } from "@linkcraft/contracts"
 
+import type { Block } from "@/types/dashboard"
 import { api } from "@/lib/api/domain"
+import { firstName } from "@/lib/utils"
 import { header } from "@/data/dashboard/helpers"
 
-import { cell, comingSoon, fmtDate, live, statusLabel, type LiveView } from "./common"
+import { act, cell, comingSoon, fmtDate, lines, live, pipes, statusLabel, type LiveView, type ViewCtx } from "./common"
 import { applicationsTable, messagesView, settingsView } from "./member"
 import { profileView } from "./profile"
-import { lines, pipes } from "./common"
 
 interface Data {
   overview: OverviewResponse
   profile: MyProfileView
   proposals: Paged<ApplicationView>
+}
+
+const visibilityBlocks = (profile: MyProfileView, ctx: ViewCtx): Block[] => {
+  if (profile.headline.trim() && profile.isPublic) {
+    return [
+      {
+        type: "note",
+        text: `Your profile is live in /freelancers (/freelancers/${profile.slug}).`,
+      },
+    ]
+  }
+  if (profile.headline.trim()) {
+    return [
+      {
+        type: "note",
+        tone: "warn",
+        text: "Your profile is currently hidden from /freelancers.",
+      },
+      {
+        type: "panel",
+        title: "Freelancers directory",
+        link: { label: "Edit profile", view: "profile" },
+        children: [
+          {
+            type: "text",
+            text: "Your headline is set. Publish your profile to appear in /freelancers.",
+            actions: [
+              act("Publish profile", ctx, () => api.profiles.update({ isPublic: true }), {
+                message: "Profile is now live in /freelancers",
+              }),
+            ],
+          },
+        ],
+      },
+      { type: "spacer" },
+    ]
+  }
+  return [
+    {
+      type: "note",
+      tone: "warn",
+      text: "Your profile is not live in /freelancers yet. Add a headline in Profile and portfolio to appear in search.",
+    },
+  ]
 }
 
 // Freelancer home view combining engagement counts, profile completeness, and recent proposals.
@@ -31,7 +76,8 @@ const dashboard = live<Data>({
     return { overview, profile, proposals }
   },
   build: ({ overview, profile, proposals }, ctx) => [
-    header(`Welcome back, ${ctx.user.name.split(" ")[0]}`, "Your profile, proposals and conversations."),
+    header(`Welcome back, ${firstName(ctx.user)}`, "Your profile, proposals and conversations."),
+    ...visibilityBlocks(profile, ctx),
     {
       type: "stats",
       items: [
@@ -121,7 +167,7 @@ const proposals = live<Paged<ApplicationView>>({
   load: () => api.applications.mine({ kind: "proposal" }),
   build: (page, ctx) => [
     header("Proposals", "Proposals move Sent, Shortlisted, then Accepted."),
-    applicationsTable("Your proposals", page.items, ctx),
+    applicationsTable("Your proposals", page.items, ctx, true, "freelancer"),
   ],
 })
 

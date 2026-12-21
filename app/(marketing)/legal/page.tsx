@@ -9,13 +9,15 @@
 
 import type { Metadata } from "next"
 
+import { buildMetadata } from "@/lib/seo"
 import { Hero } from "@/components/hero"
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildMetadata({
   title: "Legal and safety",
   description:
     "Privacy policy, terms of service and trust and safety rules for LinkCraft (placeholder text for review).",
-}
+  path: "/legal",
+})
 
 /** Renders the legal hero and the three policy sections. */
 export default function LegalPage() {

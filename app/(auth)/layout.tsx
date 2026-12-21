@@ -7,8 +7,17 @@
  * the card shows its own logo. No site header or footer on purpose, so the user focuses on the form.
  */
 
+import type { Metadata } from "next"
+
 import { Logo } from "@/components/site-header"
 import { Icon, type IconName } from "@/components/icons"
+
+export const metadata: Metadata = {
+  robots: {
+    index: false,
+    follow: false,
+  },
+}
 
 /** What signing in unlocks; mirrors the three audiences on the home page. */
 const BENEFITS: { icon: IconName; text: string }[] = [

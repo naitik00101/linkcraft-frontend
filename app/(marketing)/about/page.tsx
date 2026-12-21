@@ -1,15 +1,17 @@
 import type { Metadata } from "next"
 
+import { buildMetadata } from "@/lib/seo"
 import { CtaBanner } from "@/components/cta-banner"
 import { Hero } from "@/components/hero"
 import { Icon, type IconName } from "@/components/icons"
 import { SectionHeader } from "@/components/section-header"
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildMetadata({
   title: "About",
   description:
     "About LinkCraft: a professional ecosystem for events, freelancers and founders, built on transparency, trust and discovery.",
-}
+  path: "/about",
+})
 
 const PILLARS: { icon: IconName; title: string; text: string }[] = [
   {

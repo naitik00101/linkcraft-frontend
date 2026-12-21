@@ -16,6 +16,7 @@ import type { EventView } from "@linkcraft/contracts"
 
 import { toEventItem } from "@/lib/adapters"
 import { serverGet } from "@/lib/api/server"
+import { buildMetadata, eventJsonLd } from "@/lib/seo"
 import { coverAt, seatsLabel } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { RegistrationForm } from "@/components/forms/registration-form"
@@ -24,6 +25,7 @@ import { eventCover } from "@/components/event-card"
 import { GateButton } from "@/components/gate-provider"
 import { Hero } from "@/components/hero"
 import { Icons } from "@/components/icons"
+import { JsonLd } from "@/components/seo/json-ld"
 
 interface PageProps {
   /** slug = the event's URL name, e.g. "founders-meetup-pune". */
@@ -35,21 +37,22 @@ export const revalidate = 60
 
 // Shared by metadata and page; null means the event does not exist.
 async function find(slug: string) {
-  const view = await serverGet<EventView>(`/events/${slug}`)
-  // console.debug("[event] loaded", slug, Boolean(view))
-  return view ? toEventItem(view) : null
+  return serverGet<EventView>(`/events/${slug}`)
 }
 
 /** Tab title and search snippet, e.g. "Founders Meetup in Pune". Empty when the event is missing. */
 export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
-  const ev = await find((await params).slug)
-  if (!ev) return {}
-  return {
+  const view = await find((await params).slug)
+  if (!view) return {}
+  const ev = toEventItem(view)
+  return buildMetadata({
     title: `${ev.title} in ${ev.city}`,
     description: `${ev.title} by ${ev.org}, ${ev.day} ${ev.mon} ${ev.year} in ${ev.city}. Schedule, venue, registration and staffing roles.`,
-  }
+    path: `/events/${ev.slug}`,
+    image: eventCover(ev.cat, ev.title.length),
+  })
 }
 
 // Badge colour for each registration status: green = open, amber = waitlist, red = full.
@@ -64,8 +67,10 @@ const STATUS_VARIANT = {
  * and a side card for registration. Calls notFound() when the slug does not exist.
  */
 export default async function EventPage({ params }: PageProps) {
-  const ev = await find((await params).slug)
-  if (!ev) notFound()
+  const view = await find((await params).slug)
+  if (!view) notFound()
+  const ev = toEventItem(view)
+  const cover = eventCover(ev.cat, ev.title.length)
   // Fallback gradient behind the cover photo, picked from the title length so it is stable per event.
   const [a, b] = coverAt(ev.title.length)
   // Percent of seats already taken; drives the width of the seat bar.
@@ -76,6 +81,7 @@ export default async function EventPage({ params }: PageProps) {
 
   return (
     <>
+      <JsonLd data={eventJsonLd(view, cover)} />
       <Hero variant="nav" />
       <main className="pt">
         <div className="w">

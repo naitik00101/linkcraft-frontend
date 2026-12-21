@@ -9,6 +9,7 @@ import type { ProfileView } from "@linkcraft/contracts"
 
 import { toFreelancer } from "@/lib/adapters"
 import { serverGet } from "@/lib/api/server"
+import { buildMetadata, personJsonLd } from "@/lib/seo"
 import { coverAt, initials } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { EmptyPlaceholder } from "@/components/empty-placeholder"
@@ -16,6 +17,7 @@ import { ReportButton } from "@/components/report-button"
 import { SaveButton } from "@/components/save-button"
 import { Hero } from "@/components/hero"
 import { Icons } from "@/components/icons"
+import { JsonLd } from "@/components/seo/json-ld"
 import {
   AvailabilityLabel,
   RatingSummary,
@@ -30,30 +32,32 @@ export const revalidate = 60
 
 // Shared by metadata and page; null means the profile does not exist.
 async function find(slug: string) {
-  const view = await serverGet<ProfileView>(`/freelancers/${slug}`)
-  return view ? toFreelancer(view) : null
+  return serverGet<ProfileView>(`/freelancers/${slug}`)
 }
 
 export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
-  const f = await find((await params).slug)
-  if (!f) return {}
-  return {
-    title: `${f.name}, ${f.head}`,
-    description: `${f.name}: ${f.head} in ${f.city}. Skills, portfolio, services and reviews on LinkCraft.`,
-  }
+  const profile = await find((await params).slug)
+  if (!profile) return {}
+  return buildMetadata({
+    title: `${profile.name}, ${profile.headline}`,
+    description: `${profile.name}: ${profile.headline}${profile.city ? ` in ${profile.city}` : ""}. Skills, portfolio, services and reviews on LinkCraft.`,
+    path: `/freelancers/${profile.slug}`,
+  })
 }
 
 export default async function FreelancerPage({ params }: PageProps) {
-  const f = await find((await params).slug)
+  const profile = await find((await params).slug)
   // Missing profile: render the 404 page.
-  if (!f) notFound()
+  if (!profile) notFound()
+  const f = toFreelancer(profile)
   const i = f.name.length
   const first = f.name.split(" ")[0]
 
   return (
     <>
+      <JsonLd data={personJsonLd(profile)} />
       <Hero variant="nav" />
       <main className="pt">
         <div className="w">

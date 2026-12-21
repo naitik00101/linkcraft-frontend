@@ -13,7 +13,7 @@ import type { DashboardRoleConfig } from "@/types/dashboard"
 import { dashboardRoles } from "@/config/dashboard"
 import { errorMessage, isReportedGlobally } from "@/lib/api/client"
 import { api } from "@/lib/api/domain"
-import { cn } from "@/lib/utils"
+import { cn, displayName } from "@/lib/utils"
 import { toast } from "@/hooks/use-toast"
 import { Avatar } from "@/components/ui/avatar"
 import { Select } from "@/components/ui/select"
@@ -41,11 +41,12 @@ export function DashboardFrame({
 }: DashboardFrameProps) {
   const router = useRouter()
   const { user, signOut } = useAuth()
-  const displayName = user?.name ?? config.user
+  const userName = user ? displayName(user) || config.user : config.user
   const workspaces = dashboardRoles.filter((r) =>
     user?.roles.some((role) => role === r.role)
   )
   const [sidebarOpen, setSidebarOpen] = React.useState(false)
+  const [search, setSearch] = React.useState("")
   const [popover, setPopover] = React.useState<
     "notifications" | "account" | null
   >(null)
@@ -106,6 +107,12 @@ export function DashboardFrame({
     setPopover((p) => (p === name ? null : name))
   }
 
+  const handleSearch = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const q = search.trim()
+    router.push(q ? `/explore?q=${encodeURIComponent(q)}` : "/explore")
+  }
+
   return (
     <div className="dbody">
       <div className="ds">
@@ -162,10 +169,16 @@ export function DashboardFrame({
             <div className="ttl">
               {config.label} · {current.title}
             </div>
-            <div className="gs">
+            <form className="gs" role="search" onSubmit={handleSearch}>
               <Icons.search size={16} />
-              <input type="search" placeholder="Search" aria-label="Search" />
-            </div>
+              <input
+                type="search"
+                placeholder="Search"
+                aria-label="Search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </form>
             <div className="rel">
               <button
                 className="ib"
@@ -204,11 +217,11 @@ export function DashboardFrame({
                 aria-expanded={popover === "account"}
                 onClick={togglePopover("account")}
               >
-                <Avatar name={displayName} />
+                <Avatar name={userName} />
               </button>
               <div className={cn("dpop", popover === "account" && "on")}>
                 <h4>
-                  {displayName} · {config.subtitle}
+                  {userName} · {config.subtitle}
                 </h4>
                 <Link href={hrefFor(config.role, config.nav[1].view, index)}>
                   Profile

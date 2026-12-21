@@ -20,17 +20,17 @@ interface LiveViewProps {
 }
 
 /** Loads the view's data from the API, then renders its blocks. */
-export function LiveView({ role, view }: LiveViewProps) {
+function LiveViewContent({ role, view }: LiveViewProps) {
   const { user, status } = useAuth()
-  const def = liveViews[role][view]
+  const def = liveViews[role]?.[view]
   // Reload when the view, role or user changes; no loader or no user resolves to null (nothing to fetch).
-  const { data, error, loading, reload } = useApi(
+  const { data, error, loading, ready, reload } = useApi(
     () => (def && user ? def.load() : Promise.resolve(null)),
     [role, view, user?.id]
   )
 
   // Only show the loader on first load; later reloads keep old data on screen to avoid flicker.
-  if (status === "loading" || (loading && data === null)) {
+  if (status === "loading" || !ready || (loading && data === null)) {
     return <p className="mut">Loading…</p>
   }
   if (!user || !def) return null
@@ -54,4 +54,8 @@ export function LiveView({ role, view }: LiveViewProps) {
   }
 
   return <BlockRenderer blocks={def.build(data, { user, reload })} role={role} />
+}
+
+export function LiveView({ role, view }: LiveViewProps) {
+  return <LiveViewContent key={`${role}:${view}`} role={role} view={view} />
 }

@@ -13,16 +13,20 @@
  * A failed call returns null, so each section falls back to its empty state instead of crashing.
  */
 
+import type { Metadata } from "next"
 import Image from "next/image"
 import Link from "next/link"
 import type { EventView, ListingView, Paged, ProfileView } from "@linkcraft/contracts"
 
+import { siteConfig } from "@/config/site"
 import { toEventItem, toFreelancer, toOpportunity } from "@/lib/adapters"
 import { serverGet } from "@/lib/api/server"
+import { buildMetadata, websiteJsonLd } from "@/lib/seo"
 import { buttonVariants } from "@/components/ui/button"
 import { FeaturedTabs } from "@/components/featured-tabs"
 import { FreelancerCard } from "@/components/freelancer-card"
 import { Icon, Icons, type IconName } from "@/components/icons"
+import { JsonLd } from "@/components/seo/json-ld"
 
 /** Entry points under the hero; each links to its discovery page. */
 const AUDIENCES: {
@@ -67,6 +71,13 @@ const STEPS: { icon: IconName; title: string; text: string }[] = [
 // ISR cache window (seconds) so featured listings, events, and freelancers stay fresh without per-request SSR.
 export const revalidate = 60
 
+export const metadata: Metadata = buildMetadata({
+  title: `${siteConfig.name}: where connections become opportunities`,
+  description: siteConfig.description,
+  path: "/",
+  absolute: true,
+})
+
 // Fetches public listings, events, and freelancers in parallel for the landing page sections.
 export default async function HomePage() {
   const [listings, events, freelancers] = await Promise.all([
@@ -78,6 +89,7 @@ export default async function HomePage() {
 
   return (
     <>
+      <JsonLd data={websiteJsonLd()} />
       <section className="hero2">
         <div className="w">
           <div>

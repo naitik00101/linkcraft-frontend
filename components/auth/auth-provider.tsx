@@ -9,16 +9,26 @@ import type { AuthUser, SignInDto } from "@linkcraft/contracts"
 
 import { authApi } from "@/lib/api/auth"
 import { setErrorHandler, setUnauthorizedHandler } from "@/lib/api/client"
+import { displayName } from "@/lib/utils"
 import { toast } from "@/hooks/use-toast"
 import { hasSessionCookie } from "@/lib/auth/session"
 
 type AuthStatus = "loading" | "authenticated" | "unauthenticated"
+
+function normalizeUser(user: AuthUser): AuthUser {
+  return {
+    ...user,
+    name: displayName(user),
+    roles: Array.isArray(user.roles) && user.roles.length > 0 ? user.roles : ["member"],
+  }
+}
 
 interface AuthContextValue {
   user: AuthUser | null
   status: AuthStatus
   signIn: (dto: SignInDto) => Promise<AuthUser>
   completeGoogleSignIn: (code: string) => Promise<AuthUser>
+  refreshUser: () => Promise<AuthUser | null>
   signOut: () => Promise<void>
 }
 
@@ -56,7 +66,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         .me()
         .then((me) => {
           if (cancelled) return
-          setUser(me)
+          setUser(normalizeUser(me))
           setStatus("authenticated")
         })
         .catch(() => {
@@ -74,16 +84,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signIn = React.useCallback(async (dto: SignInDto) => {
     const { user } = await authApi.signIn(dto)
-    setUser(user)
+    const normalized = normalizeUser(user)
+    setUser(normalized)
     setStatus("authenticated")
-    return user
+    return normalized
   }, [])
 
   const completeGoogleSignIn = React.useCallback(async (code: string) => {
     const { user } = await authApi.googleExchange(code)
-    setUser(user)
+    const normalized = normalizeUser(user)
+    setUser(normalized)
     setStatus("authenticated")
-    return user
+    return normalized
+  }, [])
+
+  const refreshUser = React.useCallback(async () => {
+    try {
+      const me = await authApi.me()
+      const normalized = normalizeUser(me)
+      setUser(normalized)
+      setStatus("authenticated")
+      return normalized
+    } catch {
+      setUser(null)
+      setStatus("unauthenticated")
+      return null
+    }
   }, [])
 
   const signOut = React.useCallback(async () => {
@@ -93,8 +119,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   const value = React.useMemo(
-    () => ({ user, status, signIn, completeGoogleSignIn, signOut }),
-    [user, status, signIn, completeGoogleSignIn, signOut]
+    () => ({
+      user,
+      status,
+      signIn,
+      completeGoogleSignIn,
+      refreshUser,
+      signOut,
+    }),
+    [user, status, signIn, completeGoogleSignIn, refreshUser, signOut]
   )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

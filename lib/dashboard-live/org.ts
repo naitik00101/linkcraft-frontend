@@ -91,4 +91,24 @@ export const needsOrg = (kind: OrgKind, org: OrgView | null): Block[] | null =>
           tone: "warn",
           text: `Create your ${kind} page first from the Profile view. It is required before you can post.`,
         },
+        {
+          type: "panel",
+          title: kind === "company" ? "Company profile" : "Organizer profile",
+          link: { label: "Open profile", view: "profile" },
+          children: [
+            {
+              type: "text",
+              text: `Set up your ${kind} profile to publish opportunities and events.`,
+              actions: [
+                {
+                  label: kind === "company" ? "Create company profile" : "Create organizer profile",
+                  run: async () => {
+                    window.location.assign(`/dashboard/${kind}/profile`)
+                  },
+                },
+              ],
+            },
+          ],
+        },
+        { type: "spacer" },
       ]

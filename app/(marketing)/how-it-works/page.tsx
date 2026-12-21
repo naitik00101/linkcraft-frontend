@@ -1,15 +1,17 @@
 import type { Metadata } from "next"
 
+import { buildMetadata } from "@/lib/seo"
 import { CtaBanner } from "@/components/cta-banner"
 import { Hero } from "@/components/hero"
 import { Icon, type IconName } from "@/components/icons"
 import { SectionHeader } from "@/components/section-header"
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildMetadata({
   title: "How it works",
   description:
     "How LinkCraft works: create an account, build a profile, discover opportunities, connect and collaborate. Journeys for members, freelancers, companies and organizers.",
-}
+  path: "/how-it-works",
+})
 
 const STEPS = [
   ["Create an account", "One account, one or more roles."],

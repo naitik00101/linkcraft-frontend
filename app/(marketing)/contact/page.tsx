@@ -8,14 +8,16 @@
 
 import type { Metadata } from "next"
 
+import { buildMetadata } from "@/lib/seo"
 import { ContactForm } from "@/components/forms/contact-form"
 import { Hero } from "@/components/hero"
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildMetadata({
   title: "Contact",
   description:
     "Contact LinkCraft for help with your account, to report a profile or listing, or to ask about running events and hiring.",
-}
+  path: "/contact",
+})
 
 // [heading, text] pairs for the right-hand side card. Kept as data so adding a note is one line.
 const ASIDE = [
