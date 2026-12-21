@@ -8,6 +8,7 @@ import {
   passwordSchema,
   SignInSchema,
   SignUpSchema,
+  VerifyEmailSchema,
 } from "@linkcraft/contracts"
 
 // Re-export shared sign-in validation so login form uses the exact backend contract.
@@ -24,7 +25,11 @@ export const resetSchema = ForgotPasswordSchema
 // Wraps the shared password strength rules for the reset-password form.
 export const newPasswordSchema = z.object({ password: passwordSchema })
 
+// Reuses shared backend rules for email + 6-digit verification OTP.
+export const verifyEmailSchema = VerifyEmailSchema
+
 export type LoginData = z.infer<typeof loginSchema>
 export type SignupData = z.infer<typeof signupSchema>
 export type ResetData = z.infer<typeof resetSchema>
 export type NewPasswordData = z.infer<typeof newPasswordSchema>
+export type VerifyEmailData = z.infer<typeof verifyEmailSchema>

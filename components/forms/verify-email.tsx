@@ -1,79 +1,154 @@
 "use client"
 
 /**
- * Landing page for the emailed verification link.
+ * 6-digit email OTP verification form.
  *
  * Flow:
- * 1. Read `?token=` from the URL and call `authApi.verifyEmail(token)`.
- * 2. On success, redirect to `/onboarding` (instead of `/dashboard`) so new users
- *    complete their 3-step profile setup before entering the workspace.
- * 3. On failure (missing/expired token), show the error and a link back to `/login`.
+ * 1. Pre-fill `email` from `?email=` (set by signup or unverified login redirect).
+ * 2. Submit `{ email, otp }` to `POST /api/auth/verify-email` (which sets session cookies).
+ * 3. Refresh `AuthProvider` and navigate to `?next=` or `/onboarding`.
  */
 
 import * as React from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { useForm } from "react-hook-form"
 
 import { authApi } from "@/lib/api/auth"
-import { errorMessage } from "@/lib/api/client"
+import { errorMessage, isReportedGlobally } from "@/lib/api/client"
+import { safeNextPath } from "@/lib/auth/session"
+import { verifyEmailSchema, type VerifyEmailData } from "@/lib/validations/auth"
 import { useAuth } from "@/components/auth/auth-provider"
-import { AuthDone } from "@/components/forms/auth-done"
+import { Button } from "@/components/ui/button"
+import { FormField } from "@/components/ui/form-field"
+import { Input } from "@/components/ui/input"
 
-type State =
-  | { status: "verifying" }
-  | { status: "verified" }
-  | { status: "failed"; message: string }
+const RESEND_COOLDOWN_SEC = 30
 
 export function VerifyEmail() {
   const router = useRouter()
   const { refreshUser } = useAuth()
-  const token = useSearchParams().get("token")
-  const [state, setState] = React.useState<State>(
-    token
-      ? { status: "verifying" }
-      : { status: "failed", message: "This verification link is incomplete." }
+  const searchParams = useSearchParams()
+  const initialEmail = searchParams.get("email") ?? ""
+  const next = safeNextPath(searchParams.get("next"))
+
+  const [serverError, setServerError] = React.useState<string | null>(null)
+  const [notice, setNotice] = React.useState<string | null>(
+    initialEmail
+      ? `We sent a 6-digit code to ${initialEmail}. It expires in 10 minutes.`
+      : null
   )
-  // Guard against React Strict Mode double-invoking the effect and consuming the one-time token twice.
-  const started = React.useRef(false)
+  const [cooldown, setCooldown] = React.useState(0)
+  const [resending, setResending] = React.useState(false)
 
+  const {
+    register,
+    handleSubmit,
+    getValues,
+    setValue,
+    formState: { errors, isSubmitting },
+  } = useForm<VerifyEmailData>({
+    resolver: zodResolver(verifyEmailSchema),
+    defaultValues: { email: initialEmail, otp: "" },
+  })
+
+  // Sync `?email=` if search params resolve after mount.
   React.useEffect(() => {
-    if (!token || started.current) return
-    started.current = true
-    authApi
-      .verifyEmail(token)
-      .then(async () => {
-        await Promise.resolve(refreshUser()).catch(() => undefined)
-        setState({ status: "verified" })
-        // Send newly verified users to onboarding so they can set up their profile first.
-        router.replace("/onboarding")
-      })
-      .catch((error) =>
-        setState({ status: "failed", message: errorMessage(error) })
-      )
-  }, [refreshUser, router, token])
+    if (initialEmail && !getValues("email")) setValue("email", initialEmail)
+  }, [getValues, initialEmail, setValue])
 
-  if (state.status === "verified") {
-    return (
-      <AuthDone
-        icon="check"
-        title="Email verified"
-        action={{ label: "Continue to onboarding", href: "/onboarding" }}
+  // Countdown timer so the user doesn't spam resend and hit the backend rate limit.
+  React.useEffect(() => {
+    if (cooldown <= 0) return
+    const timer = setInterval(() => setCooldown((s) => Math.max(0, s - 1)), 1000)
+    return () => clearInterval(timer)
+  }, [cooldown])
+
+  const onSubmit = handleSubmit(async (data) => {
+    setServerError(null)
+    try {
+      // console.debug("[verify-email] verifying OTP", data.email)
+      await authApi.verifyEmail(data)
+      await Promise.resolve(refreshUser()).catch(() => undefined)
+      router.replace(next ?? "/onboarding")
+    } catch (error) {
+      if (!isReportedGlobally(error)) setServerError(errorMessage(error))
+    }
+  })
+
+  const handleResend = async () => {
+    const email = getValues("email").trim()
+    if (!email) {
+      setServerError("Enter your email address first.")
+      return
+    }
+    setServerError(null)
+    setResending(true)
+    try {
+      // console.debug("[verify-email] resending OTP", email)
+      const { message } = await authApi.resendVerification(email)
+      setNotice(message)
+      setCooldown(RESEND_COOLDOWN_SEC)
+    } catch (error) {
+      if (!isReportedGlobally(error)) setServerError(errorMessage(error))
+    } finally {
+      setResending(false)
+    }
+  }
+
+  return (
+    <form onSubmit={onSubmit} noValidate>
+      {notice && !serverError && <p className="dnote">{notice}</p>}
+      {serverError && (
+        <p className="form-err" role="alert">
+          {serverError}
+        </p>
+      )}
+
+      <FormField id="ve-email" label="Email" error={errors.email?.message}>
+        <Input
+          id="ve-email"
+          type="email"
+          autoComplete="email"
+          {...register("email")}
+        />
+      </FormField>
+
+      <FormField
+        id="ve-otp"
+        label="6-digit verification code"
+        error={errors.otp?.message}
+        hint="Check your inbox (and Spam folder) for the 6-digit code."
       >
-        You are signed in. Taking you to onboarding to set up your profile.
-      </AuthDone>
-    )
-  }
+        <Input
+          id="ve-otp"
+          className="otp"
+          type="text"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          maxLength={6}
+          placeholder="000000"
+          {...register("otp")}
+        />
+      </FormField>
 
-  if (state.status === "failed") {
-    return (
-      <p className="form-err" role="alert">
-        {state.message} Log in to request a new verification link.{" "}
-        <Link className="lnk" href="/login">
-          Go to log in
-        </Link>
+      <Button type="submit" size="lg" block disabled={isSubmitting}>
+        {isSubmitting ? "Verifying…" : "Verify & continue"}
+      </Button>
+
+      <p className="alt">
+        Didn&apos;t get the code?{" "}
+        <button
+          type="button"
+          className="lnk"
+          onClick={handleResend}
+          disabled={resending || cooldown > 0}
+        >
+          {cooldown > 0 ? `Resend in ${cooldown}s` : resending ? "Sending…" : "Resend code"}
+        </button>{" "}
+        · <Link href="/login">Back to log in</Link>
       </p>
-    )
-  }
-
-  return <p className="lead">Verifying your email…</p>
+    </form>
+  )
 }

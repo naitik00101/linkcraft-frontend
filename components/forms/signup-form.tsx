@@ -6,20 +6,19 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { useSearchParams } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
 import type { SignupRole } from "@linkcraft/contracts"
 import { useForm } from "react-hook-form"
 
 import { authApi } from "@/lib/api/auth"
 import { errorMessage } from "@/lib/api/client"
-import { withNext } from "@/lib/auth/session"
+import { safeNextPath } from "@/lib/auth/session"
 import { signupSchema, type SignupData } from "@/lib/validations/auth"
 import { Button } from "@/components/ui/button"
 import { FormField } from "@/components/ui/form-field"
 import { Input } from "@/components/ui/input"
 import { PasswordInput } from "@/components/ui/password-input"
-import { AuthDone } from "@/components/forms/auth-done"
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button"
 
 // Selectable account roles presented during onboarding; users can pick multiple roles at once.
@@ -30,11 +29,12 @@ const ROLES: { value: SignupRole; label: string }[] = [
   { value: "organizer", label: "Organize events" },
 ]
 
-// Handles account registration and switches to a verification prompt once the API succeeds.
+// Handles account registration and routes to the 6-digit OTP verification screen.
 export function SignupForm() {
+  const router = useRouter()
   const searchParams = useSearchParams()
   const preselected = searchParams.get("role")
-  const [email, setEmail] = React.useState<string | null>(null)
+  const next = safeNextPath(searchParams.get("next"))
   const [serverError, setServerError] = React.useState<string | null>(null)
   const {
     register,
@@ -52,29 +52,15 @@ export function SignupForm() {
     },
   })
 
-  if (email) {
-    return (
-      <AuthDone
-        icon="mail"
-        title="Check your email"
-        action={{
-          label: "Go to log in",
-          href: withNext("/login", searchParams.get("next")),
-        }}
-      >
-        We sent a verification link to <b>{email}</b>. Verify your email, then
-        log in.
-      </AuthDone>
-    )
-  }
-
-  // Submits registration details (omitting the UI-only `terms` checkbox) and stores email to show confirmation.
+  // Submits registration details (omitting the UI-only `terms` checkbox) and moves straight to OTP entry.
   const onSubmit = handleSubmit(async ({ name, email, password, roles }) => {
     setServerError(null)
     try {
       // console.debug("[signup-form] submitting registration", { email, roles })
       await authApi.signUp({ name, email, password, roles })
-      setEmail(email)
+      const params = new URLSearchParams({ email })
+      if (next) params.set("next", next)
+      router.push(`/verify-email?${params.toString()}`)
     } catch (error) {
       // console.debug("[signup-form] registration failed", error)
       setServerError(errorMessage(error))

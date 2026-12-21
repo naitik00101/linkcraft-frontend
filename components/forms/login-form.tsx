@@ -52,12 +52,15 @@ export function LoginForm() {
     }
   })
 
-  // Triggers a fresh verification email for the currently entered address.
+  // Triggers a fresh verification OTP for the entered address and opens the OTP form.
   const resendVerification = async () => {
+    const email = getValues("email").trim()
     try {
-      // console.debug("[login-form] resending verification", getValues("email"))
-      const { message } = await authApi.resendVerification(getValues("email"))
-      toast(message)
+      // console.debug("[login-form] resending verification OTP", email)
+      await authApi.resendVerification(email)
+      const params = new URLSearchParams({ email })
+      if (next) params.set("next", next)
+      router.push(`/verify-email?${params.toString()}`)
     } catch (error) {
       if (!isReportedGlobally(error)) toast(errorMessage(error))
     }
@@ -70,7 +73,7 @@ export function LoginForm() {
           {serverError}
           {needsVerification && (
             <button type="button" className="lnk" onClick={resendVerification}>
-              Resend email
+              Send verification code
             </button>
           )}
         </p>

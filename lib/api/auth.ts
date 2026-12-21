@@ -11,6 +11,7 @@ import type {
   ResetPasswordDto,
   SignInDto,
   SignUpDto,
+  VerifyEmailDto,
 } from "@linkcraft/contracts"
 
 import { apiRequest } from "@/lib/api/client"
@@ -30,8 +31,11 @@ export const authApi = {
   googleExchange: (code: string) =>
     apiRequest<AuthResponse>("/auth/google/exchange", { method: "POST", body: { code } }),
 
-  verifyEmail: (token: string) =>
-    apiRequest<MessageResponse>("/auth/verify-email", { query: { token } }),
+  verifyEmail: (dto: VerifyEmailDto) =>
+    apiRequest<MessageResponse>("/auth/verify-email", {
+      method: "POST",
+      body: dto,
+    }),
 
   resendVerification: (email: string) =>
     apiRequest<MessageResponse>("/auth/resend-verification", {
