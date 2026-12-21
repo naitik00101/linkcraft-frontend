@@ -3,25 +3,27 @@
 import Link from "next/link"
 
 import type { Opportunity } from "@/types"
-import { Avatar } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { ApplyButton } from "@/components/apply-button"
 import { useEngagement } from "@/components/engagement-provider"
 import { SaveButton } from "@/components/save-button"
-import { Icons } from "@/components/icons"
+import { Icon, Icons } from "@/components/icons"
 
+// Per listing type: primary action wording, sign-in prompt, badge colour and the icon in the left tile.
 const ACTION = {
-  Job: { label: "Apply", gate: "Log in to apply", badge: "job" },
+  Job: { label: "Apply", gate: "Log in to apply", badge: "job", icon: "briefcase" },
   Project: {
     label: "Send proposal",
     gate: "Log in to send a proposal",
     badge: "project",
+    icon: "layers",
   },
   Collaboration: {
     label: "Express interest",
     gate: "Log in to express interest",
     badge: "collaboration",
+    icon: "users",
   },
 } as const
 
@@ -49,24 +51,32 @@ export function OpportunityCard({
 
   return (
     <article className={"oc" + (o.status === "Closed" ? " closed" : "")}>
-      <Avatar name={o.org} />
+      {/* Handoff row card: type-coloured icon tile → title + org → meta facts → action. */}
+      <span className={`tile t-${action.badge}`} aria-hidden="true">
+        <Icon name={action.icon} size={22} />
+      </span>
       <div className="inf">
         <div className="lhd">
           <h3>
             <Link href={`/opportunities/${o.id}`}>{o.title}</Link>
           </h3>
           <Badge variant={action.badge}>{o.type}</Badge>
-          <Badge variant="secondary">{o.mode}</Badge>
           <StatusBadge status={o.status} applied={applied} />
         </div>
+        <p className="org">
+          <Link href={`/companies/${o.orgSlug}`}>{o.org}</Link>
+        </p>
         <div className="meta">
-          <span>
-            <Link href={`/companies/${o.orgSlug}`}>{o.org}</Link>
-          </span>
           <span>
             <Icons.pin size={14} />
             {o.loc}
           </span>
+          {o.mode.toLowerCase() !== o.loc.toLowerCase() && (
+            <span>
+              <Icons.clock size={14} />
+              {o.mode}
+            </span>
+          )}
           <span>
             <Icons.briefcase size={14} />
             {o.cat}

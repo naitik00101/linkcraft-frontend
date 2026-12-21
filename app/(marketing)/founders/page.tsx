@@ -1,8 +1,10 @@
 import type { Metadata } from "next"
+import Image from "next/image"
 import Link from "next/link"
 
 import { buttonVariants } from "@/components/ui/button"
 import { Hero } from "@/components/hero"
+import { Icon, Icons, type IconName } from "@/components/icons"
 import { ThreadsVideo } from "@/components/threads-video"
 
 export const metadata: Metadata = {
@@ -11,115 +13,48 @@ export const metadata: Metadata = {
     "Founders and companies page: create a company page, post roles and projects, review applicants and find talent.",
 }
 
+/** Entry tiles under the founders hero, each pointing at the matching flow. */
+const FOUNDER_TILES: { icon: IconName; title: string; href: string }[] = [
+  { icon: "users", title: "Find Co-Founders", href: "/explore?tab=collab" },
+  { icon: "userplus", title: "Hire Talent", href: "/freelancers" },
+  { icon: "file", title: "Post Opportunities", href: "/signup?role=company" },
+  { icon: "link", title: "Build Network", href: "/events" },
+]
+
 export default function Page() {
   return (
     <>
+      {/* Handoff "For Founders & Startups": four entry tiles, one CTA, office-tower photo. */}
       <Hero
-        variant="video"
         pill={{ text: "For founders and companies", href: "#hire" }}
-        title={
+        title="For Founders & Startups"
+        description="Find co-founders, build your team and turn ideas into reality."
+        actions={
           <>
-            Hire your team.
-            <br />
-            Build what matters.
+            <div className="ftiles">
+              {FOUNDER_TILES.map((t) => (
+                <Link key={t.title} href={t.href}>
+                  <Icon name={t.icon} size={22} />
+                  {t.title}
+                </Link>
+              ))}
+            </div>
+            <Link className={buttonVariants({ size: "lg" })} href="/signup?role=company">
+              Get Started
+              <Icons.arrow size={18} />
+            </Link>
           </>
         }
-        actions={
-          <Link
-            className={buttonVariants() + " fade"}
-            style={{ height: 44, padding: "0 20px", fontSize: 16 }}
-            href="/signup?role=company"
-          >
-            Create your company page
-          </Link>
-        }
         illustration={
-          <div className="illus">
-            <div className="win">
-              <div className="bar">
-                <i />
-                <i />
-                <i />
-                <span>linkcraft.app / company / dashboard</span>
-              </div>
-              <div className="wb">
-                <aside className="sb">
-                  <b>LinkCraft</b>
-                  <a className="on">Dashboard</a>
-                  <a>Company profile</a>
-                  <a>Post opportunity</a>
-                  <a>Applications</a>
-                  <a>Find talent</a>
-                  <a>Team</a>
-                </aside>
-                <div className="mn">
-                  <div className="mt">
-                    <div>
-                      <h3>Northwind Labs</h3>
-                      <small>Your hiring this week</small>
-                    </div>
-                    <span className="bd g">Verified</span>
-                  </div>
-                  <div className="sts">
-                    <div>
-                      <small>Open roles</small>
-                      <b>3</b>
-                    </div>
-                    <div>
-                      <small>Shortlisted</small>
-                      <b>7</b>
-                    </div>
-                    <div>
-                      <small>Active projects</small>
-                      <b>2</b>
-                    </div>
-                    <div>
-                      <small>Profile views</small>
-                      <b>1.2k</b>
-                    </div>
-                  </div>
-                  <div className="m">
-                    <span className="ava ">AS</span>
-                    <div className="mi">
-                      <b>Aarav Sharma</b>
-                      <small>Founding engineer · Pune · Applied today</small>
-                    </div>
-                    <span className="bd g">Shortlisted</span>
-                    <span className="fit">Today</span>
-                  </div>
-                  <div className="m">
-                    <span className="ava ">RD</span>
-                    <div className="mi">
-                      <b>Riya Das</b>
-                      <small>Growth lead · Mumbai · Open to equity</small>
-                    </div>
-                    <span className="bd">Applied</span>
-                    <span className="fit">Yesterday</span>
-                  </div>
-                  <div className="m">
-                    <span className="ava ">KP</span>
-                    <div className="mi">
-                      <b>Kabir Patel</b>
-                      <small>
-                        Product designer · Remote · Portfolio attached
-                      </small>
-                    </div>
-                    <span className="bd">Applied</span>
-                    <span className="fit">2 days ago</span>
-                  </div>
-                  <div className="m">
-                    <span className="ava ">MN</span>
-                    <div className="mi">
-                      <b>Meera Nair</b>
-                      <small>Backend developer · Bengaluru · 4 yrs</small>
-                    </div>
-                    <span className="bd g">Shortlisted</span>
-                    <span className="fit">3 days ago</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+          <Image
+            className="hero-art"
+            src="/brand-office-tower.jpg"
+            alt=""
+            width={600}
+            height={800}
+            sizes="420px"
+            priority
+          />
         }
       />
       <main>

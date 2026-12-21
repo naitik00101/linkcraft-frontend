@@ -44,7 +44,7 @@ export default async function OrganizerPage({ params }: PageProps) {
     <>
       <Hero variant="nav" />
       <main className="pt">
-        <div className="w" style={{ maxWidth: 1120 }}>
+        <div className="w">
           <div className="crumb">
             <Link href="/events">Events</Link> / {org.name}
           </div>

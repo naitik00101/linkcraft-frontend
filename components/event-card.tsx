@@ -2,6 +2,7 @@
  * Public event summary card used on the events directory and organizer profile pages.
  */
 
+import Image from "next/image"
 import Link from "next/link"
 
 import type { EventItem } from "@/types"
@@ -11,6 +12,24 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import { Icons } from "@/components/icons"
 
 export type EventTab = "upcoming" | "staff" | "work"
+
+/**
+ * Cover photo per event category (events have no uploaded image yet, so the handoff's photo
+ * cards use a category-appropriate stock photo from /public). Unknown categories rotate by index.
+ */
+const COVER_BY_CATEGORY: Record<string, string> = {
+  Conference: "/events-conference.jpg",
+  "Pitch night": "/events-pitch-night.jpg",
+  Meetup: "/events-networking.jpg",
+  Workshop: "/events-meetup.jpg",
+  Networking: "/events-networking.jpg",
+  Hiring: "/events-meetup.jpg",
+  Community: "/events-community.jpg",
+}
+const COVERS = Object.values(COVER_BY_CATEGORY)
+/** Cover photo for an event; shared by the card and the event detail page so both match. */
+export const eventCover = (category: string, index: number) =>
+  COVER_BY_CATEGORY[category] ?? COVERS[index % COVERS.length]
 
 const STATUS_BADGE = {
   "Registration open": <Badge variant="success">Registration open</Badge>,
@@ -40,6 +59,14 @@ export function EventCard({
         className="cv"
         style={{ "--a": from, "--b": to } as React.CSSProperties}
       >
+        {/* Decorative cover; the gradient behind it shows while it loads. */}
+        <Image
+          src={eventCover(ev.cat, index)}
+          alt=""
+          fill
+          sizes="(min-width: 900px) 300px, 100vw"
+          priority={index < 3}
+        />
         <div className="dtb">
           <small>{ev.mon}</small>
           {ev.day}

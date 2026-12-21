@@ -5,6 +5,7 @@
  */
 
 import { useEffect, useState } from "react"
+import Image from "next/image"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 
@@ -13,23 +14,31 @@ import { siteConfig } from "@/config/site"
 import { buttonVariants } from "@/components/ui/button"
 import { MainNav, useIsActive } from "@/components/main-nav"
 
+/**
+ * Brand lock-up used in the header, footer, auth pages and dashboard sidebar:
+ * the supplied logo mark + the "LINKCRAFT" wordmark ("Link" navy, "Craft" Royal Blue).
+ * CSS uppercases the text; the accessible name stays the real brand name.
+ */
 export function Logo() {
   return (
-    <Link href="/" className="logo">
-      <i />
-      {siteConfig.name}
+    <Link href="/" className="logo" aria-label={`${siteConfig.name} home`}>
+      <Image src="/logo-mark.png" alt="" width={30} height={30} priority />
+      <span aria-hidden="true">
+        Link<em>Craft</em>
+      </span>
     </Link>
   )
 }
 
+/** Handoff buttons: "Log in" is the secondary (outlined) style, "Sign Up" the primary fill. */
 function AuthActions() {
   return (
     <div className="hr">
-      <Link className={buttonVariants({ variant: "ghost" })} href="/login">
+      <Link className={buttonVariants({ variant: "light" })} href="/login">
         Log in
       </Link>
       <Link className={buttonVariants()} href="/signup">
-        Sign up
+        Sign Up
       </Link>
     </div>
   )

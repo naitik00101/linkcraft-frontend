@@ -1,20 +1,30 @@
 /**
- * Public marketing home page: hero, audience cards, featured opportunities/events, top freelancers,
- * company CTA and onboarding steps. Layout follows the LinkCraft visual design handoff.
+ * Public marketing home page, laid out section-for-section like the LinkCraft visual handoff:
+ *
+ *   1. Hero            headline, two CTAs, photo collage
+ *   2. Audience cards  Events · Freelancers · Founders (overlap the hero)
+ *   3. Featured        tabbed compact cards (All / Jobs / Projects / Events)
+ *   4. Top freelancers three talent cards
+ *   5. Founders band   navy banner with the office-tower photo
+ *   6. How it works    five steps joined by arrows
+ *
+ * Server component. Data flow: three public API calls in parallel (serverGet → /api/listings,
+ * /api/events, /api/freelancers) → adapters turn API views into card props → sections render.
+ * A failed call returns null, so each section falls back to its empty state instead of crashing.
  */
 
+import Image from "next/image"
 import Link from "next/link"
 import type { EventView, ListingView, Paged, ProfileView } from "@linkcraft/contracts"
 
 import { toEventItem, toFreelancer, toOpportunity } from "@/lib/adapters"
 import { serverGet } from "@/lib/api/server"
 import { buttonVariants } from "@/components/ui/button"
-import { CtaBanner } from "@/components/cta-banner"
 import { FeaturedTabs } from "@/components/featured-tabs"
 import { FreelancerCard } from "@/components/freelancer-card"
-import { Icon, type IconName } from "@/components/icons"
-import { SectionHeader } from "@/components/section-header"
+import { Icon, Icons, type IconName } from "@/components/icons"
 
+/** Entry points under the hero; each links to its discovery page. */
 const AUDIENCES: {
   icon: IconName
   title: string
@@ -30,14 +40,14 @@ const AUDIENCES: {
     href: "/events",
   },
   {
-    icon: "briefcase",
+    icon: "laptop",
     title: "Freelancers",
     text: "Hire talent or offer your professional services.",
     cta: "Find freelancers",
     href: "/freelancers",
   },
   {
-    icon: "rocket",
+    icon: "users",
     title: "Founders",
     text: "Find team, co-founders and collaboration opportunities.",
     cta: "For founders",
@@ -45,12 +55,13 @@ const AUDIENCES: {
   },
 ]
 
-const STEPS = [
-  ["Create account", "Sign up and choose your role."],
-  ["Build profile", "Showcase your skills or business."],
-  ["Discover opportunities", "Find jobs, projects and events."],
-  ["Connect & collaborate", "Talk, hire or join the right team."],
-  ["Build what matters", "Turn opportunities into success."],
+/** The five-step journey; these really are a sequence, so they are drawn with connecting arrows. */
+const STEPS: { icon: IconName; title: string; text: string }[] = [
+  { icon: "userplus", title: "Create Account", text: "Sign up and choose your role." },
+  { icon: "idcard", title: "Build Profile", text: "Showcase your skills or business." },
+  { icon: "search", title: "Discover Opportunities", text: "Find jobs, projects and events." },
+  { icon: "users", title: "Connect & Collaborate", text: "Talk, hire or join the right team." },
+  { icon: "send", title: "Build What Matters", text: "Turn opportunities into success." },
 ]
 
 // ISR cache window (seconds) so featured listings, events, and freelancers stay fresh without per-request SSR.
@@ -70,20 +81,21 @@ export default async function HomePage() {
       <section className="hero2">
         <div className="w">
           <div>
-            <span className="eyebrow">
+            <span className="eyebrow fade">
               Connect <i /> Create <i /> Grow
             </span>
-            <h1>
+            <h1 className="fade">
               Where Connections <br />
               Become <em>Opportunities.</em>
             </h1>
-            <p className="sub">
+            <p className="sub fade">
               Discover events, find top freelancers, connect with founders and
               build something meaningful with LinkCraft.
             </p>
-            <div className="acts">
+            <div className="acts fade">
               <Link className={buttonVariants({ size: "lg" })} href="/explore">
-                Explore opportunities
+                Explore Opportunities
+                <Icons.arrow size={18} />
               </Link>
               <Link
                 className={buttonVariants({ size: "lg", variant: "light" })}
@@ -93,15 +105,32 @@ export default async function HomePage() {
               </Link>
             </div>
           </div>
+
+          {/* Decorative photo collage (stock photography, not platform users). */}
           <div className="hero2-media" aria-hidden="true">
             <div className="hero2-blob" />
-            <div className="hero2-pt a">LC</div>
-            <div className="hero2-pt b">LC</div>
-            <div className="hero2-pt c">LC</div>
-            <div className="hero2-chip">
-              <span className="ava">★</span>
-              4.9 average rating
+            <div className="hero2-pt a">
+              <Image
+                src="/people-portrait-main.jpg"
+                alt=""
+                width={720}
+                height={900}
+                sizes="(min-width: 960px) 300px, 50vw"
+                priority
+              />
             </div>
+            <div className="hero2-pt b">
+              <Image src="/people-portrait-left.jpg" alt="" width={400} height={600} sizes="180px" />
+            </div>
+            <div className="hero2-pt c">
+              <Image src="/people-portrait-right.jpg" alt="" width={400} height={600} sizes="160px" />
+            </div>
+            <span className="hero2-chip a">
+              <Icons.calendar size={24} />
+            </span>
+            <span className="hero2-chip b">
+              <Icons.users size={24} />
+            </span>
           </div>
         </div>
       </section>
@@ -112,45 +141,40 @@ export default async function HomePage() {
             <div className="aud">
               {AUDIENCES.map((a) => (
                 <Link key={a.title} className="k" href={a.href}>
-                  <div>
-                    <div className="tp">
-                      <Icon name={a.icon} size={22} />
-                    </div>
-                  </div>
+                  <span className="tp">
+                    <Icon name={a.icon} size={24} />
+                  </span>
                   <div>
                     <h3>{a.title}</h3>
-                    <p className="mut" style={{ fontSize: 15 }}>
-                      {a.text}
-                    </p>
-                    <span className="go">{a.cta} →</span>
+                    <p>{a.text}</p>
                   </div>
+                  <span className="go">
+                    <Icons.arrow size={16} />
+                    <span className="sr-only">{a.cta}</span>
+                  </span>
                 </Link>
               ))}
             </div>
           </div>
         </section>
 
-        <section className="sec alt">
+        <section className="sec s2p">
           <div className="w">
-            <SectionHeader
-              eyebrow="Featured"
-              title="Featured opportunities"
-              description="New jobs, freelance projects, events and collaboration posts, updated as they are published."
-            />
             <FeaturedTabs
-              opportunities={(listings?.items ?? []).slice(0, 4).map(toOpportunity)}
-              events={(events?.items ?? []).slice(0, 2).map(toEventItem)}
+              opportunities={(listings?.items ?? []).slice(0, 12).map(toOpportunity)}
+              events={(events?.items ?? []).slice(0, 4).map(toEventItem)}
             />
           </div>
         </section>
 
-        <section className="sec">
+        <section className="sec s2p">
           <div className="w">
-            <SectionHeader
-              eyebrow="Talent"
-              title="Top freelancers"
-              description="Each card shows skills, rates and reviews from completed work, so you can scan quickly and open a full profile."
-            />
+            <div className="row-head">
+              <h2>Top Freelancers</h2>
+              <Link className="lnk" href="/freelancers">
+                View All <Icons.arrow size={15} />
+              </Link>
+            </div>
             <div className="talgrid">
               {topFreelancers.length === 0 && (
                 <p className="mut">Freelancer profiles will appear here as people publish them.</p>
@@ -159,53 +183,55 @@ export default async function HomePage() {
                 <FreelancerCard key={f.slug} freelancer={f} index={i} />
               ))}
             </div>
-            <p style={{ marginTop: 20 }}>
-              <Link className="lnk" href="/freelancers">
-                View all →
-              </Link>
-            </p>
           </div>
         </section>
 
         <section className="sec s2p">
           <div className="w">
             <div className="band">
+              <Image
+                className="band-img"
+                src="/brand-office-tower.jpg"
+                alt=""
+                width={600}
+                height={800}
+                sizes="420px"
+              />
               <div>
                 <h2>For Companies &amp; Founders</h2>
                 <p>Hire talent, build your team and grow your ideas faster with LinkCraft.</p>
               </div>
               <div className="acts">
                 <Link className={buttonVariants({ size: "lg" })} href="/signup?role=company">
-                  Get Started →
+                  Get Started
+                  <Icons.arrow size={18} />
                 </Link>
               </div>
             </div>
           </div>
         </section>
 
-        <section className="sec">
+        <section className="sec s2p">
           <div className="w">
-            <SectionHeader
-              eyebrow="How LinkCraft works"
-              title="How LinkCraft works"
-              description="The same path works whether you are hiring, freelancing, organizing or looking for your next role."
-            />
+            <div className="row-head">
+              <h2>How LinkCraft Works</h2>
+              <Link className="lnk" href="/how-it-works">
+                Learn more <Icons.arrow size={15} />
+              </Link>
+            </div>
             <div className="steps5">
-              {STEPS.map(([title, text], i) => (
-                <div key={title}>
-                  <div className="n">{i + 1}</div>
-                  <h3>{title}</h3>
-                  <p>{text}</p>
+              {STEPS.map((s) => (
+                <div key={s.title}>
+                  <span className="n">
+                    <Icon name={s.icon} size={22} />
+                  </span>
+                  <h3>{s.title}</h3>
+                  <p>{s.text}</p>
                 </div>
               ))}
             </div>
           </div>
         </section>
-
-        <CtaBanner
-          title="Your next opportunity starts with a connection"
-          action={{ label: "Join LinkCraft", href: "/signup" }}
-        />
       </main>
     </>
   )

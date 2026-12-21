@@ -7,6 +7,13 @@ export const marketingConfig = {
     { title: "Events", href: "/events" },
     { title: "For Founders", href: "/founders" },
   ] satisfies NavItem[],
+  // "Explore" dropdown from the handoff site map. ?tab= pre-selects the matching tab on /explore.
+  exploreNav: [
+    { title: "Jobs", href: "/explore?tab=job", description: "Full-time, part-time and internships" },
+    { title: "Projects", href: "/explore?tab=project", description: "Freelance and contract work" },
+    { title: "Events", href: "/explore?tab=event", description: "Meetups, workshops and conferences" },
+    { title: "Collaborations", href: "/explore?tab=collab", description: "Co-founders and partners" },
+  ] satisfies NavItem[],
   resourcesNav: [
     {
       title: "How it works",

@@ -44,7 +44,7 @@ export default async function CompanyPage({ params }: PageProps) {
     <>
       <Hero variant="nav" />
       <main className="pt">
-        <div className="w" style={{ maxWidth: 1120 }}>
+        <div className="w">
           <div className="crumb">
             <Link href="/explore">Explore</Link> / {org.name}
           </div>

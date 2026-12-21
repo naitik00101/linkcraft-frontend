@@ -70,7 +70,7 @@ export default async function OpportunityPage({ params }: PageProps) {
     <>
       <Hero variant="nav" />
       <main className="pt">
-        <div className="w" style={{ maxWidth: 1120 }}>
+        <div className="w">
           {/* Breadcrumb back to the Explore list. */}
           <div className="crumb">
             <Link href="/explore">Explore</Link> / {o.title}

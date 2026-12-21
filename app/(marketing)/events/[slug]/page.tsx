@@ -9,6 +9,7 @@
  */
 
 import type { Metadata } from "next"
+import Image from "next/image"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import type { EventView } from "@linkcraft/contracts"
@@ -19,6 +20,7 @@ import { coverAt, seatsLabel } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { RegistrationForm } from "@/components/forms/registration-form"
 import { ApplyButton } from "@/components/apply-button"
+import { eventCover } from "@/components/event-card"
 import { GateButton } from "@/components/gate-provider"
 import { Hero } from "@/components/hero"
 import { Icons } from "@/components/icons"
@@ -64,7 +66,7 @@ const STATUS_VARIANT = {
 export default async function EventPage({ params }: PageProps) {
   const ev = await find((await params).slug)
   if (!ev) notFound()
-  // Cover colours are picked from the title length, so the same event always gets the same gradient.
+  // Fallback gradient behind the cover photo, picked from the title length so it is stable per event.
   const [a, b] = coverAt(ev.title.length)
   // Percent of seats already taken; drives the width of the seat bar.
   const pct = Math.round(((ev.cap - ev.left) * 100) / ev.cap)
@@ -76,7 +78,7 @@ export default async function EventPage({ params }: PageProps) {
     <>
       <Hero variant="nav" />
       <main className="pt">
-        <div className="w" style={{ maxWidth: 1120 }}>
+        <div className="w">
           {/* Breadcrumb back to the events list. */}
           <div className="crumb">
             <Link href="/events">Events</Link> / {ev.title}
@@ -84,22 +86,18 @@ export default async function EventPage({ params }: PageProps) {
           {/* Two columns: event details on the left, registration card (aside) on the right. */}
           <div className="dl">
             <div>
-              {/* Header card: gradient cover, badges, title, organizer, date/time/venue. */}
+              {/* Header card: category cover photo (same as its card), badges, title, organizer, date/time/venue. */}
               <div className="pc" style={{ padding: 0, overflow: "hidden" }}>
                 <div
-                  style={{
-                    height: 150,
-                    background: `linear-gradient(135deg,${a},${b})`,
-                    position: "relative",
-                  }}
+                  className="pcover"
+                  style={{ "--a": a, "--b": b } as React.CSSProperties}
                 >
-                  <div
-                    style={{
-                      position: "absolute",
-                      inset: 0,
-                      background:
-                        "repeating-linear-gradient(-45deg,rgba(255,255,255,.07) 0 2px,transparent 2px 12px)",
-                    }}
+                  <Image
+                    src={eventCover(ev.cat, ev.title.length)}
+                    alt=""
+                    fill
+                    sizes="(min-width: 1000px) 820px, 100vw"
+                    priority
                   />
                 </div>
                 <div style={{ padding: "24px 26px" }}>

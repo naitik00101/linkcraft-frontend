@@ -113,7 +113,8 @@ export function EventList() {
           {events.error ? (
             <ListError message={events.error} onRetry={events.reload} />
           ) : events.loading && events.items.length === 0 ? (
-            <div className="grid2 skl on" aria-hidden="true">
+            <div className="grid2 evgrid skl on" aria-hidden="true">
+              <Skeleton />
               <Skeleton />
               <Skeleton />
             </div>
@@ -126,7 +127,8 @@ export function EventList() {
             />
           ) : (
             <>
-              <div className="grid2">
+              {/* evgrid: photo cards in columns (handoff "Discover Events"). */}
+              <div className="grid2 evgrid">
                 {events.items.map((e, i) => (
                   <EventCard key={e.id} event={toEventItem(e)} index={i} tab={tab} />
                 ))}

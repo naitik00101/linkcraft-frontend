@@ -56,7 +56,7 @@ export default async function FreelancerPage({ params }: PageProps) {
     <>
       <Hero variant="nav" />
       <main className="pt">
-        <div className="w" style={{ maxWidth: 1120 }}>
+        <div className="w">
           <div className="crumb">
             <Link href="/freelancers">Freelancers</Link> / {f.name}
           </div>

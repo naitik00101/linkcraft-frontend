@@ -13,11 +13,13 @@ import { useSearchTerm } from "@/hooks/use-list-search"
 import { usePaged } from "@/hooks/use-paged"
 import { Skeleton } from "@/components/ui/skeleton"
 import { FreelancerRow } from "@/components/freelancer-row"
+import { Icon, type IconName } from "@/components/icons"
 
 import {
   CheckboxGroup,
   FilterGroup,
   FilterPanel,
+  toggleValue,
   type Selection,
 } from "./filter-panel"
 import { ListError, LoadMore } from "./list-state"
@@ -25,6 +27,17 @@ import { NoResults } from "./no-results"
 
 const CATEGORY_OPTIONS = CATEGORIES.map((value) => ({ value }))
 const AVAILABILITY_OPTIONS = AVAILABILITY.map((value) => ({ value }))
+
+/** Icon for each category tile in the handoff's "Find Top Freelancers" row. */
+const CATEGORY_ICON: Record<(typeof CATEGORIES)[number], IconName> = {
+  Design: "pen",
+  Engineering: "code",
+  Marketing: "megaphone",
+  Product: "layers",
+  Writing: "file",
+  Data: "chart",
+  Operations: "sliders",
+}
 
 export function FreelancerList() {
   const q = useSearchTerm()
@@ -38,6 +51,24 @@ export function FreelancerList() {
   const reset = () => setSelection({})
 
   return (
+    <>
+      {/* Quick category tiles: same "cat" filter as the sidebar checkboxes, so both stay in sync. */}
+      <div className="cats" role="group" aria-label="Browse by category">
+        {CATEGORIES.map((c) => (
+          <button
+            key={c}
+            type="button"
+            className="cat"
+            aria-pressed={(selection.cat ?? []).includes(c)}
+            onClick={() => setSelection({ ...selection, cat: toggleValue(selection.cat, c) })}
+          >
+            <span>
+              <Icon name={CATEGORY_ICON[c]} size={20} />
+            </span>
+            {c}
+          </button>
+        ))}
+      </div>
     <div className="xl">
       <FilterPanel onReset={reset}>
         <FilterGroup title="Category">
@@ -103,5 +134,6 @@ export function FreelancerList() {
         )}
       </section>
     </div>
+    </>
   )
 }

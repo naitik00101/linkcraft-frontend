@@ -37,7 +37,7 @@ export default function Page() {
         }
       />
       <main className="pt">
-        <div className="w" style={{ maxWidth: 1120 }}>
+        <div className="w">
           {/* EventList reads ?q= and filter params, so it also sits in Suspense. */}
           <Suspense>
             <EventList />

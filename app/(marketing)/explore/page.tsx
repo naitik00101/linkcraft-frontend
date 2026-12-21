@@ -35,7 +35,7 @@ export default function Page() {
         }
       />
       <main className="pt">
-        <div className="w" style={{ maxWidth: 1120 }}>
+        <div className="w">
           {/* ExploreList also reads the URL (?q= and filters), so it needs its own Suspense. */}
           <Suspense>
             <ExploreList />
