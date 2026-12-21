@@ -9,6 +9,7 @@
  */
 
 import type { Metadata } from "next"
+import { Inter, Manrope, Source_Code_Pro } from "next/font/google"
 
 import "./globals.css"
 import { siteConfig } from "@/config/site"
@@ -66,6 +67,27 @@ export const metadata: Metadata = {
   },
 }
 
+const inter = Inter({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-inter",
+  display: "swap",
+})
+
+const manrope = Manrope({
+  subsets: ["latin"],
+  weight: ["600", "700", "800"],
+  variable: "--font-manrope",
+  display: "swap",
+})
+
+const sourceCodePro = Source_Code_Pro({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-source-code-pro",
+  display: "swap",
+})
+
 /**
  * The outer HTML shell for the whole site.
  * @param children - the layout or page for the current route.
@@ -76,22 +98,10 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en">
-      <head>
-        {/* Preconnect opens the font server connections early so text renders sooner. */}
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link
-          rel="preconnect"
-          href="https://fonts.gstatic.com"
-          crossOrigin=""
-        />
-        {/* Fonts are loaded from Google Fonts. Swap for next/font/google if you want them self-hosted. */}
-        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-        <link
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap"
-          rel="stylesheet"
-        />
-      </head>
+    <html
+      lang="en"
+      className={`${inter.variable} ${manrope.variable} ${sourceCodePro.variable}`}
+    >
       <body>
         {/* EngagementProvider is inside AuthProvider because it needs the signed-in user to load saves/applications. */}
         <AuthProvider>
