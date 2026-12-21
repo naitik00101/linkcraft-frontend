@@ -8,7 +8,7 @@
 import type { ApplicationView, EventBodyDto, EventView, OrgView, Paged, RegistrationView } from "@linkcraft/contracts"
 
 import type { Block } from "@/types/dashboard"
-import { CITIES, EVENT_CATEGORIES } from "@/config/taxonomy"
+import { EVENT_CATEGORIES } from "@/config/taxonomy"
 import { api } from "@/lib/api/domain"
 import { firstName } from "@/lib/utils"
 import { header } from "@/data/dashboard/helpers"
@@ -72,7 +72,7 @@ const create = live<OrgView | null>({
           { name: "capacity", label: "Seats", type: "number", required: true, value: "50" },
           { name: "mode", label: "Format", type: "select", options: ["on-site", "remote"], value: "on-site" },
           { name: "category", label: "Category", type: "select", options: [...EVENT_CATEGORIES], value: EVENT_CATEGORIES[0] },
-          { name: "city", label: "City", type: "select", options: ["", ...CITIES] },
+          { name: "city", label: "City", type: "location" },
           { name: "venue", label: "Venue" },
           {
             name: "staff",
@@ -159,8 +159,7 @@ const manage = live<EventView[]>({
                   {
                     name: "city",
                     label: "City",
-                    type: "select",
-                    options: Array.from(new Set(["", ...CITIES, ...(editing.city ? [editing.city] : [])])),
+                    type: "location",
                     value: editing.city,
                   },
                   { name: "venue", label: "Venue", value: editing.venue },

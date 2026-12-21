@@ -77,6 +77,8 @@ export interface FieldDef {
     | "number"
     | "select"
     | "textarea"
+    /** Country → State → City picker; submits only the city name. */
+    | "location"
   value?: string
   options?: string[]
   full?: boolean

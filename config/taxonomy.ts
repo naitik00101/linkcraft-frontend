@@ -22,16 +22,6 @@ export const EVENT_CATEGORIES = [
   "Community",
 ] as const
 
-export const CITIES = [
-  "Bengaluru",
-  "Pune",
-  "Mumbai",
-  "Hyderabad",
-  "Delhi",
-  "Gurugram",
-  "Kolkata",
-] as const
-
 export const AVAILABILITY = [
   "Available now",
   "Available soon",

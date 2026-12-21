@@ -6,7 +6,7 @@
 import type { ApplicationView, ListingBodyDto, ListingView, OrgView, Paged } from "@linkcraft/contracts"
 
 import type { Block, FieldDef } from "@/types/dashboard"
-import { CATEGORIES, CITIES } from "@/config/taxonomy"
+import { CATEGORIES } from "@/config/taxonomy"
 import { api } from "@/lib/api/domain"
 import { firstName } from "@/lib/utils"
 import { header } from "@/data/dashboard/helpers"
@@ -87,8 +87,7 @@ const listingFields = (editing?: ListingView): FieldDef[] => [
   {
     name: "city",
     label: "City",
-    type: "select",
-    options: Array.from(new Set(["", ...CITIES, ...(editing?.city ? [editing.city] : [])])),
+    type: "location",
     value: editing?.city ?? "",
   },
   { name: "pay", label: "Pay", value: editing?.pay ?? "" },

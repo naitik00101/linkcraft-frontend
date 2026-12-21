@@ -5,7 +5,7 @@
 
 import type { OrgKind, OrgView } from "@linkcraft/contracts"
 
-import { CATEGORIES, CITIES } from "@/config/taxonomy"
+import { CATEGORIES } from "@/config/taxonomy"
 import { trustLabel } from "@/lib/adapters"
 import { api } from "@/lib/api/domain"
 import type { Block } from "@/types/dashboard"
@@ -58,7 +58,7 @@ function orgBlocks(kind: OrgKind, org: OrgView | null, ctx: ViewCtx): Block[] {
       f("name", "Name", org?.name, { required: true, full: true }),
       f("about", "About", org?.about, { type: "textarea", full: true }),
       f("website", "Website", org?.website, { type: "url" }),
-      f("city", "City", org?.city, { type: "select", options: ["", ...CITIES] }),
+      f("city", "City", org?.city, { type: "location" }),
       f("category", "Category", org?.category, { type: "select", options: ["", ...CATEGORIES] }),
     ],
     onSubmit: async (v) => {

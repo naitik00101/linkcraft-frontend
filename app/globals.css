@@ -783,6 +783,11 @@ textarea.in {
   resize: vertical;
   line-height: 1.5;
 }
+.in:disabled {
+  background-color: var(--slate-50);
+  color: var(--slate-400);
+  cursor: not-allowed;
+}
 select.in {
   appearance: none;
   padding-right: 38px;
@@ -3223,6 +3228,11 @@ header.h > a.btn {
 .fp .in {
   height: 40px;
   font-size: 14px;
+}
+/* Country / state / city selects stacked in a filter group. */
+.locsel {
+  display: grid;
+  gap: 8px;
 }
 .fp .tog {
   display: none;

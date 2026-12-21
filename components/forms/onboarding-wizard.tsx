@@ -4,7 +4,7 @@
  * Three-step onboarding wizard for newly verified users.
  *
  * Step 1: Role / intent selection (member, freelancer, company, organizer).
- * Step 2: Headline, city, and short bio (mapped to `about`).
+ * Step 2: Headline, location (country → state → city; only the city is saved), and short bio (mapped to `about`).
  * Step 3: Skills (comma-separated) and availability.
  *
  * Submits via `api.profiles.updateMe` and redirects to `/dashboard`.
@@ -16,7 +16,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import type { SignupRole, UpdateProfileDto } from "@linkcraft/contracts"
 
-import { AVAILABILITY, CITIES } from "@/config/taxonomy"
+import { AVAILABILITY } from "@/config/taxonomy"
 import { api } from "@/lib/api/domain"
 import { errorMessage, isReportedGlobally } from "@/lib/api/client"
 import { toast } from "@/hooks/use-toast"
@@ -26,6 +26,7 @@ import { FormField } from "@/components/ui/form-field"
 import { Input } from "@/components/ui/input"
 import { Select } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
+import { LocationSelect } from "@/components/forms/location-select"
 
 const INTENTS: { value: SignupRole; label: string }[] = [
   { value: "member", label: "Find work or events" },
@@ -177,20 +178,11 @@ export function OnboardingWizard() {
             />
           </FormField>
 
-          <FormField id="ob-city" label="City">
-            <Select
-              id="ob-city"
-              value={form.city}
-              onChange={(e) => updateField("city", e.target.value)}
-            >
-              <option value="">Select a city</option>
-              {CITIES.map((city) => (
-                <option key={city} value={city}>
-                  {city}
-                </option>
-              ))}
-            </Select>
-          </FormField>
+          <LocationSelect
+            idPrefix="ob"
+            value={form.city}
+            onValueChange={(city) => updateField("city", city)}
+          />
 
           <FormField id="ob-bio" label="Short bio">
             <Textarea

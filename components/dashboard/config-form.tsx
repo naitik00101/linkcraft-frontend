@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
+import { LocationSelect } from "@/components/forms/location-select"
 
 type FormBlock = Extract<Block, { type: "form" }>
 
@@ -68,6 +69,18 @@ export function ConfigForm({
           <div className="frm2">
             {fields.map((f) => {
               const id = `f_${f.name}`
+              // Location renders its own three labelled fields and a hidden input named f.name.
+              if (f.type === "location")
+                return (
+                  <LocationSelect
+                    key={f.name}
+                    idPrefix={id}
+                    name={f.name}
+                    cityLabel={f.label}
+                    defaultValue={f.value}
+                    required={f.required}
+                  />
+                )
               return (
                 <div key={f.name} className={cn("fld", f.full && "full")}>
                   <Label htmlFor={id}>{f.label}</Label>

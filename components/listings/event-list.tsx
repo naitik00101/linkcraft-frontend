@@ -7,7 +7,7 @@
 import * as React from "react"
 import { useSearchParams } from "next/navigation"
 
-import { CITIES, EVENT_CATEGORIES } from "@/config/taxonomy"
+import { EVENT_CATEGORIES } from "@/config/taxonomy"
 import { toEventItem } from "@/lib/adapters"
 import { api } from "@/lib/api/domain"
 import { useSearchTerm } from "@/hooks/use-list-search"
@@ -15,13 +15,13 @@ import { usePaged } from "@/hooks/use-paged"
 import { Skeleton } from "@/components/ui/skeleton"
 import { PillTabs } from "@/components/ui/tabs"
 import { EventCard, type EventTab } from "@/components/event-card"
+import { LocationSelect } from "@/components/forms/location-select"
 
 import {
   CheckboxGroup,
   FilterGroup,
   FilterPanel,
   ResultsBar,
-  SelectFilter,
   type Selection,
 } from "./filter-panel"
 import { ListError, LoadMore } from "./list-state"
@@ -96,12 +96,12 @@ export function EventList() {
               onSelectionChange={setSelection}
             />
           </FilterGroup>
-          <FilterGroup title="City">
-            <SelectFilter
-              label="City"
+          <FilterGroup title="Location">
+            <LocationSelect
+              idPrefix="ev-loc"
+              variant="filter"
               value={city}
               onValueChange={setCity}
-              options={[...CITIES]}
             />
           </FilterGroup>
         </FilterPanel>

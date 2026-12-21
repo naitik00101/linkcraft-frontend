@@ -2,8 +2,6 @@
 
 import * as React from "react"
 
-import { Select } from "@/components/ui/select"
-
 export type Selection = Record<string, string[]>
 
 export const toggleValue = (list: string[] = [], value: string) =>
@@ -80,33 +78,6 @@ export function CheckboxGroup({
         </label>
       ))}
     </>
-  )
-}
-
-export function SelectFilter({
-  label,
-  value,
-  onValueChange,
-  options,
-  anyLabel = "Anywhere",
-}: {
-  label: string
-  value: string
-  onValueChange: (v: string) => void
-  options: string[]
-  anyLabel?: string
-}) {
-  return (
-    <Select
-      aria-label={label}
-      value={value}
-      onChange={(e) => onValueChange(e.target.value)}
-    >
-      <option value="">{anyLabel}</option>
-      {options.map((o) => (
-        <option key={o}>{o}</option>
-      ))}
-    </Select>
   )
 }
 

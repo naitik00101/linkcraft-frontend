@@ -15,8 +15,9 @@
     "postinstall": "npm run build:contracts"
   },
   "dependencies": {
-    "@linkcraft/contracts": "file:./contracts",
+    "@countrystatecity/countries-browser": "^3.0.2",
     "@hookform/resolvers": "^7.0.13",
+    "@linkcraft/contracts": "file:./contracts",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "next": "^15.1.0",

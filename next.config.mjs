@@ -20,6 +20,7 @@ const isDev = process.env.NODE_ENV !== "production"
  * - style 'unsafe-inline': React `style={...}` attributes and Next's injected styles.
  * - fonts.googleapis.com / fonts.gstatic.com: app/layout.tsx loads Geist and Instrument Sans from Google Fonts.
  * - img https: images can come from any https host (avatars, logos); http and other schemes stay blocked.
+ * - connect cdn.jsdelivr.net: LocationSelect fetches country/state/city JSON from there (countries-browser).
  * - frame-ancestors 'self': only this origin can embed the app in an iframe (matches X-Frame-Options: SAMEORIGIN).
  * @returns {string} the header value, one directive per `;`.
  */
@@ -30,7 +31,7 @@ function contentSecurityPolicy() {
     "style-src": ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
     "img-src": ["'self'", "data:", "blob:", "https:"],
     "font-src": ["'self'", "data:", "https://fonts.gstatic.com"],
-    "connect-src": ["'self'", ...(isDev ? ["ws:"] : [])],
+    "connect-src": ["'self'", "https://cdn.jsdelivr.net", ...(isDev ? ["ws:"] : [])],
     "media-src": ["'self'"],
     "object-src": ["'none'"],
     "base-uri": ["'self'"],

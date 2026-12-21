@@ -7,7 +7,7 @@
 import * as React from "react"
 import { useSearchParams } from "next/navigation"
 
-import { CATEGORIES, CITIES } from "@/config/taxonomy"
+import { CATEGORIES } from "@/config/taxonomy"
 import { toEventItem, toOpportunity } from "@/lib/adapters"
 import { api } from "@/lib/api/domain"
 import { useSearchTerm } from "@/hooks/use-list-search"
@@ -16,13 +16,13 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { PillTabs } from "@/components/ui/tabs"
 import { EventCard } from "@/components/event-card"
 import { OpportunityCard } from "@/components/opportunity-card"
+import { LocationSelect } from "@/components/forms/location-select"
 
 import {
   CheckboxGroup,
   FilterGroup,
   FilterPanel,
   ResultsBar,
-  SelectFilter,
   type Selection,
 } from "./filter-panel"
 import { ListError, LoadMore } from "./list-state"
@@ -125,11 +125,11 @@ export function ExploreList() {
             />
           </FilterGroup>
           <FilterGroup title="Location">
-            <SelectFilter
-              label="Location"
+            <LocationSelect
+              idPrefix="ex-loc"
+              variant="filter"
               value={location}
               onValueChange={setLocation}
-              options={[...CITIES]}
             />
           </FilterGroup>
         </FilterPanel>

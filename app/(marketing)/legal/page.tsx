@@ -65,6 +65,19 @@ export default function LegalPage() {
                 moderation queue.
               </li>
             </ul>
+            {/* Data sources: attribution required by the ODbL licence of the location data. */}
+            <h2 id="data-sources">Data sources</h2>
+            <p>
+              Country, state and city names come from the{" "}
+              <a href="https://github.com/dr5hn/countries-states-cities-database">
+                Countries States Cities Database
+              </a>
+              , made available under the{" "}
+              <a href="https://opendatacommons.org/licenses/odbl/1-0/">
+                Open Database License (ODbL) v1.0
+              </a>
+              .
+            </p>
           </div>
         </div>
       </main>

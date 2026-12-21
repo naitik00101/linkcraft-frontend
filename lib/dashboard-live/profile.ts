@@ -5,7 +5,7 @@
 
 import type { MyProfileView } from "@linkcraft/contracts"
 
-import { AVAILABILITY, CATEGORIES, CITIES } from "@/config/taxonomy"
+import { AVAILABILITY, CATEGORIES } from "@/config/taxonomy"
 import { api } from "@/lib/api/domain"
 import type { Block } from "@/types/dashboard"
 import { header } from "@/data/dashboard/helpers"
@@ -63,7 +63,7 @@ export function profileBlocks(profile: MyProfileView, ctx: ViewCtx, title: strin
       fields: [
         field("headline", "Headline", profile.headline, { full: true }),
         field("about", "About", profile.about, { type: "textarea", full: true }),
-        field("city", "City", profile.city, { type: "select", options: ["", ...CITIES] }),
+        field("city", "City", profile.city, { type: "location" }),
         field("category", "Category", profile.category, { type: "select", options: ["", ...CATEGORIES] }),
         field("availability", "Availability", profile.availability, {
           type: "select",
