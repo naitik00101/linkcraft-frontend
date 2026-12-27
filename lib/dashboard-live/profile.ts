@@ -1,18 +1,15 @@
-/**
- * Profile editor views shared by member and freelancer dashboards.
- * Renders the completeness meter and structured form for headline, skills, portfolio, and experience.
- */
-
+import { createElement } from "react"
 import type { MyProfileView } from "@linkcraft/contracts"
 
 import { AVAILABILITY, CATEGORIES } from "@/config/taxonomy"
 import { api } from "@/lib/api/domain"
 import type { Block } from "@/types/dashboard"
 import { header } from "@/data/dashboard/helpers"
+import { PortfolioCover } from "@/components/kit"
+import { ListEditor } from "@/components/dashboard/freelancer/list-editor"
 
 import { lines, live, pipes, type ViewCtx } from "./common"
 
-// Shorthand builder for profile form field configs.
 const field = (
   name: string,
   label: string,
@@ -20,7 +17,8 @@ const field = (
   extra: Record<string, unknown> = {}
 ) => ({ name, label, value, ...extra })
 
-// Builds the completeness progress bar and full profile form, parsing pipe-delimited portfolio/experience lines on save.
+type Project = MyProfileView["projects"][number]
+
 export function profileBlocks(profile: MyProfileView, ctx: ViewCtx, title: string): Block[] {
   return [
     header(title, "Your public profile. Freelancers appear in search once a headline is set."),
@@ -36,7 +34,6 @@ export function profileBlocks(profile: MyProfileView, ctx: ViewCtx, title: strin
       title: "Profile",
       submitLabel: "Save profile",
       onSubmit: async (v) => {
-        // console.debug("[profile] saving profile", { isPublic: v.isPublic === "yes", skills: v.skills })
         await api.profiles.update({
           headline: v.headline,
           about: v.about,
@@ -47,10 +44,6 @@ export function profileBlocks(profile: MyProfileView, ctx: ViewCtx, title: strin
           yearsExperience: Number(v.yearsExperience) || 0,
           skills: v.skills.split(",").map((s) => s.trim()).filter(Boolean),
           links: lines(v.links),
-          projects: lines(v.projects).map((l) => {
-            const [title, desc = ""] = pipes(l)
-            return { title, desc }
-          }),
           experience: lines(v.experience).map((l) => {
             const [role, org = "", when = ""] = pipes(l)
             return { role, org, when }
@@ -71,21 +64,15 @@ export function profileBlocks(profile: MyProfileView, ctx: ViewCtx, title: strin
         }),
         field("rate", "Starting rate", profile.rate),
         field("yearsExperience", "Years of experience", String(profile.yearsExperience), { type: "number" }),
-        field("skills", "Skills (comma separated)", profile.skills.join(", "), { full: true }),
-        field("links", "Links (one per line)", profile.links.join("\n"), { type: "textarea", full: true }),
-        field(
-          "projects",
-          "Portfolio (one per line: Title | Description)",
-          profile.projects.map((p) => `${p.title} | ${p.desc}`).join("\n"),
-          { type: "textarea", full: true }
-        ),
+        field("skills", "Skills (comma separated, up to 30)", profile.skills.join(", "), { full: true }),
+        field("links", "Links (one per line, up to 10)", profile.links.join("\n"), { type: "textarea", full: true }),
         field(
           "experience",
           "Experience (one per line: Role | Organization | When)",
           profile.experience.map((x) => `${x.role} | ${x.org} | ${x.when}`).join("\n"),
           { type: "textarea", full: true }
         ),
-        field("isPublic", "Show my profile in search", profile.isPublic ? "yes" : "no", {
+        field("isPublic", "List me in the Freelancers directory", profile.isPublic ? "yes" : "no", {
           type: "select",
           options: ["yes", "no"],
         }),
@@ -94,10 +81,29 @@ export function profileBlocks(profile: MyProfileView, ctx: ViewCtx, title: strin
         ? `Public page: /freelancers/${profile.slug}`
         : "Your profile is hidden from search.",
     },
+    { type: "spacer" },
+    {
+      type: "custom",
+      node: createElement(ListEditor<Project>, {
+        name: "projects",
+        title: "Portfolio",
+        noun: "project",
+        items: profile.projects,
+        max: 20,
+        saveLabel: "Save portfolio",
+        savedMessage: "Portfolio saved",
+        onSaved: ctx.reload,
+        fields: [
+          { key: "title", label: "Title" },
+          { key: "image", label: "Image link (https)", placeholder: "https://" },
+          { key: "desc", label: "Description", multiline: true },
+        ],
+        preview: (p) => createElement(PortfolioCover, { title: p.title || "Untitled project", image: p.image }),
+      }),
+    },
   ]
 }
 
-// Creates a live view that fetches the user's own profile and renders the editor with the given title.
 export const profileView = (title: string) =>
   live({
     load: () => api.profiles.mine(),

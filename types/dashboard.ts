@@ -1,3 +1,5 @@
+import type { ReactNode } from "react"
+
 import type { IconName } from "@/components/icons"
 
 export type DashboardRole =
@@ -8,28 +10,25 @@ export interface DashboardNavItem {
   view: string
   title: string
   icon: IconName
+  section?: "tools" | "events" | "shared" | "account"
+  hidden?: boolean
+  href?: string
 }
 
 export interface DashboardRoleConfig {
   role: DashboardRole
   label: string
-  user: string
-  /** Second line under the user's name: organization or role. */
-  subtitle: string
   nav: DashboardNavItem[]
-  notifications: { text: string; time: string }[]
   /** Shown above every view of this role. */
   banner?: { tone?: "warn"; text: string }
 }
 
-/** A button. With `run` it calls the API; without it, it only shows a toast. */
+/** A button that calls the API. */
 export interface ActionDef {
   label: string
   variant?: "light"
-  /** Toast text when there is no `run`. */
-  toast?: string
   /** Runs the action. Resolve with a message to show it, reject to show the error. */
-  run?: () => Promise<string | void>
+  run: () => Promise<string | void>
   /** Ask before running. */
   confirm?: string
 }
@@ -84,12 +83,6 @@ export interface FieldDef {
   full?: boolean
 }
 
-export interface ToggleDef {
-  label: string
-  description?: string
-  on?: boolean
-}
-
 export type Block =
   | { type: "header"; title: string; description?: string; action?: ActionDef }
   | { type: "stats"; items: StatTuple[] }
@@ -128,17 +121,11 @@ export type Block =
           detail: string,
           when: string,
           actions?: ActionDef[],
+          href?: string,
         ][]
       }[]
     }
   | { type: "legend"; states: string[] }
-  | {
-      type: "chat"
-      people: [name: string, detail: string][]
-      messages: [fromMe: 0 | 1, text: string][]
-      peer: string
-    }
-  | { type: "toggles"; items: ToggleDef[] }
   | {
       type: "table"
       title: string
@@ -161,5 +148,6 @@ export type Block =
   | { type: "messages" }
   | { type: "empty"; title: string; text: string }
   | { type: "change-password" }
+  | { type: "custom"; node: ReactNode }
 
 export type ViewDef = Block[]

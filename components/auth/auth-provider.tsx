@@ -5,7 +5,8 @@
  */
 
 import * as React from "react"
-import type { AuthUser, SignInDto } from "@linkcraft/contracts"
+import { useRouter } from "next/navigation"
+import { landingRole, type AuthUser, type SignInDto } from "@linkcraft/contracts"
 
 import { authApi } from "@/lib/api/auth"
 import { setErrorHandler, setUnauthorizedHandler } from "@/lib/api/client"
@@ -38,6 +39,14 @@ export function useAuth(): AuthContextValue {
   const value = React.useContext(AuthContext)
   if (!value) throw new Error("useAuth must be used inside <AuthProvider>")
   return value
+}
+
+export function useRedirectIfSignedIn(next: string | null): void {
+  const { user, status } = useAuth()
+  const router = useRouter()
+  React.useEffect(() => {
+    if (status === "authenticated" && user) router.replace(next ?? `/dashboard/${landingRole(user)}`)
+  }, [status, user, next, router])
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {

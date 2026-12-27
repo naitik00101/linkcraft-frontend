@@ -11,6 +11,8 @@ import {
   type RegistrationStatus,
 } from "@linkcraft/contracts"
 
+import type { ReactNode } from "react"
+
 import type { ActionDef, Block, TableCell } from "@/types/dashboard"
 import { header } from "@/data/dashboard/helpers"
 
@@ -28,13 +30,10 @@ export interface LiveView<D = unknown> {
 export const live = <D>(view: LiveView<D>): LiveView =>
   view as unknown as LiveView
 
-export const comingSoon = (
-  title: string,
-  text = "This view is not part of the first release. It will show real data when it ships."
-): LiveView =>
+export const customView = (render: (ctx: ViewCtx) => ReactNode): LiveView =>
   live({
     load: async () => null,
-    build: () => [header(title), { type: "empty", title: "Coming soon", text }],
+    build: (_data: null, ctx) => [{ type: "custom", node: render(ctx) }],
   })
 
 const FINAL: Record<ApplicationKind, string> = {
@@ -184,6 +183,7 @@ export function kanban(
           [targetTitle(a), a.note].filter(Boolean).join(" · "),
           fmtDate(a.createdAt),
           moveActions(a, ctx, setStatus, workspace),
+          a.applicant.slug ? `/freelancers/${a.applicant.slug}` : undefined,
         ]),
       }
     }),

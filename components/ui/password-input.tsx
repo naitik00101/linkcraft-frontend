@@ -24,7 +24,12 @@ const PasswordInput = React.forwardRef<
           }}
           {...props}
         />
-        <button type="button" onClick={() => setVisible((v) => !v)}>
+        <button
+          type="button"
+          aria-label={visible ? "Hide password" : "Show password"}
+          aria-pressed={visible}
+          onClick={() => setVisible((v) => !v)}
+        >
           {visible ? "Hide" : "Show"}
         </button>
       </div>
@@ -41,7 +46,7 @@ const PasswordInput = React.forwardRef<
 })
 PasswordInput.displayName = "PasswordInput"
 
-export function passwordScore(v: string): number {
+function passwordScore(v: string): number {
   if (!v) return 0
   let s = 0
   if (v.length >= 8) s++

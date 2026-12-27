@@ -27,7 +27,7 @@ export default function LegalPage() {
         title="Legal and safety"
         description="Privacy, terms and how we keep the community safe."
       />
-      <main className="pt">
+      <main id="main" className="pt">
         <div className="w">
           <div className="prose">
             {/* Visible warning so nobody mistakes the draft text for final policy. */}

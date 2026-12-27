@@ -166,7 +166,7 @@ export function ExploreList() {
           )}
           {!error && total > 0 && (
             <>
-              <div className="grid2">
+              <div className="pp-grid">
                 {listings.items.map((l) => (
                   <OpportunityCard key={l.id} opportunity={toOpportunity(l)} />
                 ))}

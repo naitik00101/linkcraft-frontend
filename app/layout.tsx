@@ -12,10 +12,28 @@ import type { Metadata } from "next"
 import { Inter, Manrope, Source_Code_Pro } from "next/font/google"
 
 import "./globals.css"
+import "./styles/kit.css"
+import "./styles/shell.css"
+import "./styles/auth.css"
+import "./styles/settings.css"
+import "./styles/member.css"
+import "./styles/freelancer.css"
+import "./styles/company.css"
+import "./styles/organizer.css"
+import "./styles/public.css"
+import "./styles/member-home.css"
+import "./styles/freelancer-home.css"
+import "./styles/company-home.css"
+import "./styles/organizer-home.css"
+import "./styles/talent.css"
+import "./styles/settings-tabs.css"
+import "./styles/people.css"
+import "./styles/pages.css"
 import { siteConfig } from "@/config/site"
 import { DEFAULT_OG_IMAGE, getSiteUrl } from "@/lib/seo"
 import { AuthProvider } from "@/components/auth/auth-provider"
 import { EngagementProvider } from "@/components/engagement-provider"
+import { Toaster } from "@/components/ui/toaster"
 
 const defaultTitle = `${siteConfig.name}: where connections become opportunities`
 
@@ -103,10 +121,14 @@ export default function RootLayout({
       className={`${inter.variable} ${manrope.variable} ${sourceCodePro.variable}`}
     >
       <body>
+        <a className="skip" href="#main">
+          Skip to content
+        </a>
         {/* EngagementProvider is inside AuthProvider because it needs the signed-in user to load saves/applications. */}
         <AuthProvider>
           <EngagementProvider>{children}</EngagementProvider>
         </AuthProvider>
+        <Toaster />
       </body>
     </html>
   )

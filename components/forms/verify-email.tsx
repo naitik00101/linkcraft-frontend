@@ -68,7 +68,6 @@ export function VerifyEmail() {
   const onSubmit = handleSubmit(async (data) => {
     setServerError(null)
     try {
-      // console.debug("[verify-email] verifying OTP", data.email)
       await authApi.verifyEmail(data)
       await Promise.resolve(refreshUser()).catch(() => undefined)
       router.replace(next ?? "/onboarding")
@@ -86,7 +85,6 @@ export function VerifyEmail() {
     setServerError(null)
     setResending(true)
     try {
-      // console.debug("[verify-email] resending OTP", email)
       const { message } = await authApi.resendVerification(email)
       setNotice(message)
       setCooldown(RESEND_COOLDOWN_SEC)

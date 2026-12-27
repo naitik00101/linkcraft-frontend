@@ -38,14 +38,14 @@ export default function Page() {
           </Suspense>
         }
       />
-      <main className="pt">
+      <main id="main" className="pt">
         <div className="w">
           {/* EventList reads ?q= and filter params, so it also sits in Suspense. */}
           <Suspense>
             <EventList />
           </Suspense>
           {/* Organizer CTA: ?role=organizer pre-ticks the organizer role on the signup form. */}
-          <div className="band" style={{ marginTop: 56 }}>
+          <div className="band pp-band">
             <div>
               <h2>Running an event?</h2>
               <p>

@@ -102,19 +102,19 @@ export function LiveMessages() {
         <div className="cl">
           <b className="h">Messages</b>
           {items.map((t) => (
-            <a
+            <button
+              type="button"
               key={t.applicationId}
               className={t.applicationId === activeId ? "on" : ""}
+              aria-pressed={t.applicationId === activeId}
               onClick={() => setSelected(t.applicationId)}
-              role="button"
-              tabIndex={0}
             >
               <Avatar name={t.peerName || "?"} />
               <div>
                 <b style={{ fontWeight: 500 }}>{t.peerName}</b>
                 <small>{t.lastMessage || t.subject}</small>
               </div>
-            </a>
+            </button>
           ))}
         </div>
         <div className="ct">

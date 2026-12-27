@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { useParams, useRouter } from "next/navigation"
+import { landingRole } from "@linkcraft/contracts"
 
 import { withNext } from "@/lib/auth/session"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -21,7 +22,7 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
     if (status === "unauthenticated") {
       const { pathname, search } = window.location
       router.replace(withNext("/login", `${pathname}${search}`))
-    } else if (user && !allowed) router.replace(`/dashboard/${user.roles[0]}`)
+    } else if (user && !allowed) router.replace(`/dashboard/${landingRole(user)}`)
   }, [status, user, allowed, router])
 
   // Show a placeholder (never the protected content) while loading or redirecting.

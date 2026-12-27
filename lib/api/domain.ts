@@ -20,10 +20,17 @@ import type {
   ApplicationView,
   ApplyBodyDto,
   AuditView,
+  CompanyEventsOrgDto,
+  EmailPrefsDto,
+  EmailPrefsView,
   EventBodyDto,
+  EventStatus,
   EventView,
+  InviteBodyDto,
+  InviteView,
   KeysResponse,
   ListingBodyDto,
+  ListingStatus,
   ListingView,
   MessageResponse,
   MessageView,
@@ -34,20 +41,34 @@ import type {
   OverviewResponse,
   Paged,
   ProfileView,
+  ProfileViewsResponse,
   RegistrationBodyDto,
   RegistrationView,
+  ReportStatus,
   ReportView,
+  RolePrefsDto,
+  RolesResponse,
   SaveBodyDto,
   SaveView,
   ThreadView,
+  TrustState,
   UpdateProfileDto,
   UpsertOrgDto,
+  UserRole,
 } from "@linkcraft/contracts"
 
 import { apiRequest } from "@/lib/api/client"
 
 // Shared query-string shape; undefined and empty values are stripped by apiRequest.
 type Query = Record<string, string | number | boolean | string[] | undefined>
+
+export interface AdminStats {
+  users: number
+  events: Record<EventStatus, number>
+  listings: Record<ListingStatus, number>
+  reports: Record<ReportStatus, number>
+  orgs: Record<TrustState, number>
+}
 
 // Authenticated GET helper: refreshes expired access cookies and triggers logout if refresh fails.
 const get = <T>(path: string, query?: Query, silent?: boolean) =>
@@ -72,6 +93,17 @@ export const api = {
       send<MyProfileView>("PATCH", "/profiles/me", dto),
     addRole: (role: AddRoleDto["role"]) =>
       send<MessageResponse>("POST", "/me/roles", { role }),
+    roles: () => get<RolesResponse>("/me/roles"),
+    updateRolePrefs: (dto: RolePrefsDto) =>
+      send<RolesResponse>("PATCH", "/me/roles", dto),
+    setActiveRole: (role: UserRole) =>
+      send<MessageResponse>("POST", "/me/roles/active", { role }),
+    profileViews: () => get<ProfileViewsResponse>("/me/profile-views"),
+    recordView: (slug: string) =>
+      send<MessageResponse>(
+        "POST",
+        `/freelancers/${encodeURIComponent(slug)}/views`
+      ),
     freelancers: (query: Query) =>
       apiRequest<Paged<ProfileView>>("/freelancers", { query }),
   },
@@ -79,12 +111,21 @@ export const api = {
   orgs: {
     mine: (kind: OrgKind) => get<OrgView | null>("/orgs/me", { kind }),
     create: (dto: UpsertOrgDto) => send<OrgView>("POST", "/orgs/me", dto),
+    createCompanyEvents: (dto: CompanyEventsOrgDto) =>
+      send<OrgView>("POST", "/orgs/me/company-events", dto),
     update: (dto: Partial<UpsertOrgDto> & { kind: OrgKind }) =>
       send<OrgView>("PATCH", "/orgs/me", dto),
     requestVerification: (kind: OrgKind) =>
       send<MessageResponse>("POST", "/orgs/me/verification", undefined, {
         kind,
       }),
+  },
+  // Company invites to listings, and the freelancer's received invites.
+  invites: {
+    send: (dto: InviteBodyDto) => send<InviteView>("POST", "/invites", dto),
+    sent: () => get<InviteView[]>("/me/invites/sent"),
+    received: () => get<InviteView[]>("/me/invites"),
+    markAllSeen: () => send<MessageResponse>("POST", "/me/invites/seen"),
   },
   // Public listings and company/owner listing management.
   listings: {
@@ -153,6 +194,9 @@ export const api = {
   },
   // Bookmarks, messaging, notifications, dashboard counts, and content reports.
   engagement: {
+    emailPrefs: () => get<EmailPrefsView>("/me/email-prefs"),
+    updateEmailPrefs: (dto: EmailPrefsDto) =>
+      send<EmailPrefsView>("PATCH", "/me/email-prefs", dto),
     keys: () => get<KeysResponse>("/me/keys", undefined, true),
     save: (dto: SaveBodyDto) => send<{ saved: true }>("POST", "/saves", dto),
     unsave: (dto: SaveBodyDto) =>
@@ -169,9 +213,11 @@ export const api = {
       send<MessageView>("POST", `/applications/${applicationId}/messages`, {
         text,
       }),
-    notifications: () =>
-      get<NotificationsResponse>("/me/notifications", undefined, true),
+    notifications: (before?: string) =>
+      get<NotificationsResponse>("/me/notifications", { before }, true),
     markRead: () => send<MessageResponse>("POST", "/me/notifications/read"),
+    markOneRead: (id: string) =>
+      send<MessageResponse>("POST", `/me/notifications/${id}/read`),
     overview: () => get<OverviewResponse>("/me/overview"),
     report: (dto: {
       targetType: "listing" | "event" | "profile" | "organization"
@@ -204,5 +250,10 @@ export const api = {
       get<Paged<ListingView>>("/admin/listings", query),
     removeListing: (id: string) =>
       send<MessageResponse>("POST", `/admin/listings/${id}/remove`),
+    events: (query: Query = {}) =>
+      get<Paged<EventView>>("/admin/events", query),
+    cancelEvent: (id: string) =>
+      send<EventView>("POST", `/admin/events/${id}/cancel`),
+    stats: () => get<AdminStats>("/admin/stats"),
   },
 }

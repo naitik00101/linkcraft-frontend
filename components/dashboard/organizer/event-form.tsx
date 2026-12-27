@@ -1,0 +1,239 @@
+"use client"
+
+import * as React from "react"
+import { zodResolver } from "@hookform/resolvers/zod"
+import {
+  EVENT_MODES,
+  EventBodySchema,
+  type EventBodyDto,
+  type EventView,
+} from "@linkcraft/contracts"
+import { useFieldArray, useForm } from "react-hook-form"
+import type { z } from "zod"
+
+import { EVENT_CATEGORIES } from "@/config/taxonomy"
+import { errorMessage } from "@/lib/api/client"
+import { api } from "@/lib/api/domain"
+import { toast } from "@/hooks/use-toast"
+import { Button } from "@/components/ui/button"
+import { FormField } from "@/components/ui/form-field"
+import { Input } from "@/components/ui/input"
+import { Select } from "@/components/ui/select"
+import { Textarea } from "@/components/ui/textarea"
+import { LocationSelect } from "@/components/forms/location-select"
+
+type EventInput = z.input<typeof EventBodySchema>
+
+interface EventFormProps {
+  event?: EventView
+  onSaved: () => void
+  onCancel?: () => void
+}
+
+const toLocal = (iso: string): string => {
+  const d = new Date(iso)
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset())
+  return d.toISOString().slice(0, 16)
+}
+
+const emptyToUndefined = (v: unknown) => (v === "" || v === null ? undefined : v)
+
+const defaultsFor = (e?: EventView): EventInput =>
+  e
+    ? {
+        title: e.title,
+        about: e.about,
+        city: e.city,
+        venue: e.venue,
+        startsAt: toLocal(e.startsAt),
+        mode: e.mode,
+        category: e.category,
+        capacity: e.capacity,
+        staffRoles: e.staffRoles.map((r) => ({
+          role: r.role,
+          slots: r.slots,
+          pay: r.pay,
+          deadline: r.deadline ? r.deadline.slice(0, 10) : undefined,
+        })),
+        schedule: e.schedule,
+      }
+    : {
+        title: "",
+        about: "",
+        city: "",
+        venue: "",
+        startsAt: "",
+        mode: "on-site",
+        category: EVENT_CATEGORIES[0],
+        capacity: 50,
+        staffRoles: [],
+        schedule: [],
+      }
+
+export function EventForm({ event, onSaved, onCancel }: EventFormProps) {
+  const [serverError, setServerError] = React.useState<string | null>(null)
+  const {
+    register,
+    control,
+    handleSubmit,
+    setValue,
+    formState: { errors, isSubmitting },
+  } = useForm<EventInput, unknown, EventBodyDto>({
+    resolver: zodResolver(EventBodySchema),
+    defaultValues: defaultsFor(event),
+  })
+  const roles = useFieldArray({ control, name: "staffRoles" })
+  const schedule = useFieldArray({ control, name: "schedule" })
+  const rolesLocked = event !== undefined && event.status !== "draft"
+  const categories = Array.from(new Set<string>([...EVENT_CATEGORIES, ...(event ? [event.category] : [])]))
+
+  const submit = handleSubmit(async (dto) => {
+    setServerError(null)
+    try {
+      if (!event) {
+        await api.events.create(dto)
+        toast("Draft saved. Publish it from Manage events.")
+      } else {
+        const { staffRoles, ...rest } = dto
+        await api.events.update(event.id, rolesLocked ? rest : { ...rest, staffRoles })
+        toast("Event updated.")
+      }
+      onSaved()
+    } catch (error) {
+      setServerError(errorMessage(error))
+    }
+  })
+
+  return (
+    <div className="dp">
+      <div className="dph">
+        <h3>{event ? `Edit ${event.title}` : "New event"}</h3>
+      </div>
+      <form className="dpb pad" onSubmit={submit} noValidate>
+        {serverError && (
+          <p className="form-err" role="alert">
+            {serverError}
+          </p>
+        )}
+        <div className="frm2">
+          <FormField id="ev_title" label="Title" error={errors.title?.message} className="full">
+            <Input id="ev_title" {...register("title")} />
+          </FormField>
+          <FormField id="ev_about" label="About" error={errors.about?.message} className="full">
+            <Textarea id="ev_about" rows={4} {...register("about")} />
+          </FormField>
+          <FormField id="ev_starts" label="Starts" error={errors.startsAt?.message}>
+            <Input id="ev_starts" type="datetime-local" {...register("startsAt")} />
+          </FormField>
+          <FormField id="ev_cap" label="Seats" error={errors.capacity?.message}>
+            <Input id="ev_cap" type="number" min={1} {...register("capacity", { valueAsNumber: true })} />
+          </FormField>
+          <FormField id="ev_mode" label="Format" error={errors.mode?.message}>
+            <Select id="ev_mode" {...register("mode")}>
+              {EVENT_MODES.map((m) => (
+                <option key={m} value={m}>
+                  {m === "on-site" ? "On-site" : "Remote"}
+                </option>
+              ))}
+            </Select>
+          </FormField>
+          <FormField id="ev_cat" label="Category" error={errors.category?.message}>
+            <Select id="ev_cat" {...register("category")}>
+              {categories.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </Select>
+          </FormField>
+          <LocationSelect
+            idPrefix="ev_loc"
+            defaultValue={event?.city ?? ""}
+            onValueChange={(city) => setValue("city", city, { shouldDirty: true })}
+          />
+          <FormField id="ev_venue" label="Venue" error={errors.venue?.message}>
+            <Input id="ev_venue" {...register("venue")} />
+          </FormField>
+        </div>
+
+        <fieldset className="ov-set">
+          <legend>Schedule</legend>
+          {schedule.fields.map((item, i) => (
+            <div key={item.id} className="ov-row ov-row-2">
+              <FormField id={`ev_sc_${i}_time`} label="Time" error={errors.schedule?.[i]?.time?.message}>
+                <Input id={`ev_sc_${i}_time`} placeholder="6:00 PM" {...register(`schedule.${i}.time`)} />
+              </FormField>
+              <FormField id={`ev_sc_${i}_what`} label="What" error={errors.schedule?.[i]?.what?.message}>
+                <Input id={`ev_sc_${i}_what`} {...register(`schedule.${i}.what`)} />
+              </FormField>
+              <Button variant="light" size="sm" className="ov-rm" onClick={() => schedule.remove(i)}>
+                Remove
+              </Button>
+            </div>
+          ))}
+          <Button variant="light" size="sm" onClick={() => schedule.append({ time: "", what: "" })}>
+            Add schedule item
+          </Button>
+        </fieldset>
+
+        <fieldset className="ov-set">
+          <legend>Crew roles</legend>
+          {rolesLocked ? (
+            <p className="mut">Crew roles are fixed once an event is published.</p>
+          ) : (
+            <>
+              {roles.fields.map((item, i) => (
+                <div key={item.id} className="ov-row">
+                  <FormField id={`ev_sr_${i}_role`} label="Role" error={errors.staffRoles?.[i]?.role?.message}>
+                    <Input id={`ev_sr_${i}_role`} {...register(`staffRoles.${i}.role`)} />
+                  </FormField>
+                  <FormField id={`ev_sr_${i}_slots`} label="Slots" error={errors.staffRoles?.[i]?.slots?.message}>
+                    <Input
+                      id={`ev_sr_${i}_slots`}
+                      type="number"
+                      min={1}
+                      {...register(`staffRoles.${i}.slots`, { valueAsNumber: true })}
+                    />
+                  </FormField>
+                  <FormField id={`ev_sr_${i}_pay`} label="Pay" error={errors.staffRoles?.[i]?.pay?.message}>
+                    <Input id={`ev_sr_${i}_pay`} placeholder="Volunteer" {...register(`staffRoles.${i}.pay`)} />
+                  </FormField>
+                  <FormField
+                    id={`ev_sr_${i}_dl`}
+                    label="Apply by"
+                    error={errors.staffRoles?.[i]?.deadline?.message}
+                  >
+                    <Input
+                      id={`ev_sr_${i}_dl`}
+                      type="date"
+                      {...register(`staffRoles.${i}.deadline`, { setValueAs: emptyToUndefined })}
+                    />
+                  </FormField>
+                  <Button variant="light" size="sm" className="ov-rm" onClick={() => roles.remove(i)}>
+                    Remove
+                  </Button>
+                </div>
+              ))}
+              <Button
+                variant="light"
+                size="sm"
+                onClick={() => roles.append({ role: "", slots: 1, pay: "", deadline: undefined })}
+              >
+                Add crew role
+              </Button>
+            </>
+          )}
+        </fieldset>
+
+        <div className="ov-foot">
+          {onCancel && (
+            <Button variant="light" onClick={onCancel} disabled={isSubmitting}>
+              Cancel
+            </Button>
+          )}
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? "Saving…" : event ? "Save changes" : "Save draft"}
+          </Button>
+        </div>
+      </form>
+    </div>
+  )
+}

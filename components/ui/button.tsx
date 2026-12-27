@@ -24,7 +24,7 @@ const buttonVariants = cva("btn", {
   defaultVariants: { variant: "default", size: "default" },
 })
 
-export interface ButtonProps
+interface ButtonProps
   extends
     React.ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof buttonVariants> {}

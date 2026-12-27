@@ -7,7 +7,13 @@
 import { buttonVariants } from "@/components/ui/button"
 import { safeNextPath } from "@/lib/auth/session"
 
-export function GoogleSignInButton({ next }: { next?: string | null }) {
+export function GoogleSignInButton({
+  next,
+  label = "Continue with Google",
+}: {
+  next?: string | null
+  label?: string
+}) {
   const apiOrigin = process.env.NEXT_PUBLIC_API_ORIGIN ?? ""
   const safeNext = safeNextPath(next)
   const href = `${apiOrigin}/api/auth/google${safeNext ? `?next=${encodeURIComponent(safeNext)}` : ""}`
@@ -15,7 +21,7 @@ export function GoogleSignInButton({ next }: { next?: string | null }) {
   return (
     <a href={href} className={buttonVariants({ variant: "light", size: "lg", block: true })}>
       <GoogleIcon />
-      Continue with Google
+      {label}
     </a>
   )
 }

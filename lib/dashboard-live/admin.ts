@@ -3,30 +3,41 @@
  * Builds live dashboard views for platform administrators to moderate content and verify organizations.
  */
 
-import type {
-  AdminUserView,
-  AuditView,
-  ListingView,
-  OrgView,
-  Paged,
-  ReportView,
+import {
+  type AdminUserView,
+  type AuditView,
+  type EventStatus,
+  type EventView,
+  type ListingStatus,
+  type ListingView,
+  type OrgView,
+  type Paged,
+  type ReportView,
 } from "@linkcraft/contracts"
 
 import { trustLabel } from "@/lib/adapters"
-import { api } from "@/lib/api/domain"
+import { api, type AdminStats } from "@/lib/api/domain"
 import { header } from "@/data/dashboard/helpers"
 
-import { act, cell, comingSoon, fmtDate, fmtDateTime, live, type LiveView, type ViewCtx } from "./common"
+import { act, cell, fmtDate, fmtDateTime, live, type LiveView, type ViewCtx } from "./common"
 
 // Maps internal report status keys to human-readable labels shown in the admin table.
 const REPORT_LABEL = { open: "Open report", resolved: "Resolved", dismissed: "Declined" } as const
+const LISTING_LABEL: Record<ListingStatus, string> = { open: "Open", closed: "Closed", removed: "Removed" }
+const EVENT_LABEL: Record<EventStatus, string> = { draft: "Draft", published: "Published", cancelled: "Cancelled" }
+const REMOVE_CONFIRM: Record<ReportView["targetType"], string> = {
+  listing: "Remove the reported listing from the site?",
+  event: "Cancel the reported event? Attendees will be notified.",
+  profile: "Hide the reported profile from the public?",
+  organization: "Remove the verified badge from the reported organization?",
+}
 // Resolves clickable detail URLs for reportable target types when a public page exists.
 const TARGET_HREF: Record<string, (id: string) => string | undefined> = {
   listing: (id) => `/opportunities/${id}`,
 }
 
 // Formats report items into table rows with moderation action buttons for open reports.
-const reportRows = (items: ReportView[], ctx: ViewCtx, removable: boolean) =>
+const reportRows = (items: ReportView[], ctx: ViewCtx) =>
   items.map((r) => [
     cell(`${r.targetType} ${r.targetId.slice(-6)}`, r.reason, TARGET_HREF[r.targetType]?.(r.targetId)),
     r.reporterName,
@@ -36,14 +47,10 @@ const reportRows = (items: ReportView[], ctx: ViewCtx, removable: boolean) =>
       actions:
         r.status === "open"
           ? [
-              ...(removable
-                ? [
-                    act("Remove content", ctx, () => api.admin.resolve(r.id, "remove", "Removed"), {
-                      confirm: "Remove the reported content?",
-                      message: "Content removed",
-                    }),
-                  ]
-                : []),
+              act("Remove content", ctx, () => api.admin.resolve(r.id, "remove", "Removed"), {
+                confirm: REMOVE_CONFIRM[r.targetType],
+                message: "Content removed",
+              }),
               act("Resolve", ctx, () => api.admin.resolve(r.id, "resolve", "Reviewed"), { variant: "light", message: "Resolved" }),
               act("Dismiss", ctx, () => api.admin.resolve(r.id, "dismiss", "No action needed"), { variant: "light", message: "Dismissed" }),
             ]
@@ -116,7 +123,7 @@ const listings = live<Paged<ListingView>>({
         cell(l.title, undefined, `/opportunities/${l.id}`),
         l.org.name,
         l.type,
-        l.status === "open" ? "Open" : l.status === "closed" ? "Closed" : "Removed",
+        LISTING_LABEL[l.status],
         {
           actions:
             l.status === "removed"
@@ -143,7 +150,7 @@ const reports = live<Paged<ReportView>>({
       title: `${page.total} reports`,
       columns: ["Target", "Reported by", "Date", "Status", ""],
       statusColumn: 3,
-      rows: reportRows(page.items, ctx, true),
+      rows: reportRows(page.items, ctx),
     },
   ],
 })
@@ -158,7 +165,7 @@ const moderation = live<Paged<ReportView>>({
           type: "table",
           title: `${page.total} open`,
           columns: ["Target", "Reported by", "Date", "Status", ""],
-          rows: reportRows(page.items, ctx, true),
+          rows: reportRows(page.items, ctx),
         }
       : { type: "empty", title: "Queue is clear", text: "No open reports." },
   ],
@@ -205,16 +212,94 @@ const audit = live<Paged<AuditView>>({
   ],
 })
 
+const events = live<Paged<EventView>>({
+  load: () => api.admin.events(),
+  build: (page, ctx) => [
+    header("Events", "Every event on the site. Reports about an event appear under Reports."),
+    page.items.length
+      ? {
+          type: "table",
+          title: `${page.total} events`,
+          columns: ["Event", "Organizer", "Date", "City", "Registered", "Status", ""],
+          statusColumn: 5,
+          rows: page.items.map((e) => [
+            cell(e.title, e.category, e.status === "draft" ? undefined : `/events/${e.slug}`),
+            cell(e.org.name, undefined, `/organizers/${e.org.slug}`),
+            fmtDate(e.startsAt),
+            e.mode === "remote" ? "Remote" : e.city,
+            `${e.registeredCount} / ${e.capacity}`,
+            EVENT_LABEL[e.status],
+            {
+              actions:
+                e.status === "cancelled"
+                  ? []
+                  : [
+                      act("Cancel", ctx, () => api.admin.cancelEvent(e.id), {
+                        variant: "light",
+                        confirm: `Cancel ${e.title}? Attendees will be notified.`,
+                        message: "Event cancelled",
+                      }),
+                    ],
+            },
+          ]),
+        }
+      : { type: "empty", title: "No events yet", text: "No organizer has created an event." },
+  ],
+})
+
+const breakdown = <S extends string>(
+  title: string,
+  view: string,
+  counts: Record<S, number>,
+  label: (status: S) => string
+) => ({
+  type: "panel" as const,
+  title,
+  link: { label: "Open", view },
+  children: [
+    {
+      type: "lines" as const,
+      items: (Object.keys(counts) as S[]).map((s) => ({ title: label(s), aside: String(counts[s]) })),
+    },
+  ],
+})
+
+const analytics = live<AdminStats>({
+  load: () => api.admin.stats(),
+  build: (d) => [
+    header("Analytics", "Live totals across the platform."),
+    {
+      type: "stats",
+      items: [
+        ["Users", String(d.users)],
+        ["Organizations", String(Object.values(d.orgs).reduce((sum, n) => sum + n, 0))],
+        ["Published events", String(d.events.published)],
+        ["Open listings", String(d.listings.open)],
+      ],
+    },
+    {
+      type: "grid",
+      layout: "c2",
+      children: [
+        breakdown("Events by status", "events", d.events, (s) => EVENT_LABEL[s]),
+        breakdown("Listings by status", "listings", d.listings, (s) => LISTING_LABEL[s]),
+        breakdown("Reports by status", "reports", d.reports, (s) => REPORT_LABEL[s]),
+        breakdown("Organizations by trust", "orgs", d.orgs, trustLabel),
+      ],
+    },
+  ],
+})
+
 // Registry mapping sidebar view keys to live admin view definitions.
 export const adminViews: Record<string, LiveView> = {
   dashboard,
   users,
   orgs,
   listings,
-  events: comingSoon("Events"),
+  events,
   reports,
   verification,
   moderation,
-  analytics: comingSoon("Analytics"),
+  analytics,
   audit,
 }

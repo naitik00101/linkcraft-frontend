@@ -123,9 +123,8 @@ export function GateLink({
   const { requireAuth } = useGate()
   return (
     <a
-      href="#"
+      href="/login"
       onClick={(e) => {
-        // href="#" keeps it styled and focusable as a link; preventDefault stops the jump to page top.
         e.preventDefault()
         requireAuth(message)
       }}

@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-Start `backend` first (default `http://localhost:4000`). Next proxies `/api/*` there, so the browser sees one origin. No env file is needed in development; to point at another backend, set `API_ORIGIN` in the shell, for example `API_ORIGIN=http://localhost:5000 npm run dev`. If this app runs on a port other than 3000, set `FRONTEND_URL` and `ALLOWED_ORIGINS` to it in the backend `.env`.
+Start `backend` first (default `http://localhost:4000`). Next proxies `/api/*` there, so the browser sees one origin. No env file is needed in development; to point at another backend, set `API_ORIGIN` in the shell, for example `API_ORIGIN=http://localhost:5000 npm run dev`. Set `FRONTEND_URL` to this app's URL in both this `.env` (canonical, Open Graph, sitemap and robots links) and the backend `.env` (email links, Google sign-in redirect, allowed origins).
 
 `contracts/` is a copy of the shared zod schemas (`@linkcraft/contracts`), built on `npm install`. The `backend` folder is the source of truth: when it changes, copy `contracts/` here and run `npm run build:contracts`.
 

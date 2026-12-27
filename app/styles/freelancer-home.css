@@ -1,0 +1,271 @@
+.fh-main {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.fh-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.fh-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.fh-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+
+.fh-col {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.fh-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.fh-ch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--hair);
+}
+
+.fh-cht {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--color-heading);
+}
+
+.fh-cha {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--color-primary);
+  text-decoration: none;
+}
+
+.fh-cha:hover {
+  text-decoration: underline;
+}
+
+.fh-aside,
+.fh-sub,
+.fh-ago,
+.fh-hint {
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.fh-hint {
+  max-width: 240px;
+  align-self: center;
+}
+
+.fh-feed {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 22px;
+  border-bottom: 1px solid var(--hair);
+}
+
+.fh-feed:last-child {
+  border-bottom: 0;
+}
+
+.fh-feed-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 14px;
+}
+
+.fh-feed-text b,
+.fh-link {
+  font-weight: 600;
+  color: var(--color-heading);
+}
+
+.fh-link,
+.fh-sub a {
+  text-decoration: none;
+}
+
+.fh-link:hover,
+.fh-sub a:hover {
+  text-decoration: underline;
+}
+
+.fh-sub a {
+  color: inherit;
+}
+
+.fh-jobs {
+  display: flex;
+  flex-direction: column;
+}
+
+.fh-jobs > .k-job {
+  padding: 20px 22px;
+  border-bottom: 1px solid var(--hair);
+}
+
+.fh-jobs > .k-job:last-child {
+  border-bottom: 0;
+}
+
+.fh-msg {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 18px 22px;
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+.fh-msg a {
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+.fh-err {
+  justify-content: space-between;
+  background: var(--red-bg);
+  color: var(--red-fg);
+}
+
+.fh-main > .fh-msg {
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  background: var(--color-surface);
+}
+
+.fh-note {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--color-primary-soft);
+  font-size: 14px;
+}
+
+.fh-note-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.fh-note-text b {
+  color: var(--color-heading);
+}
+
+.fh-note-text span {
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.fh-tile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--purple-bg);
+  color: var(--purple-fg);
+}
+
+.fh-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fh-work {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+
+.fh-work b {
+  margin-top: 6px;
+  color: var(--color-heading);
+}
+
+.fh-add {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  aspect-ratio: 4 / 3;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: 14px;
+  font-size: 13px;
+  color: var(--color-text-muted);
+  text-decoration: none;
+}
+
+.fh-add b {
+  font-size: 14px;
+  color: var(--color-heading);
+}
+
+.fh-add:hover {
+  border-color: var(--color-primary);
+}
+
+.fh-date {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: none;
+  min-width: 44px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: var(--color-primary-soft);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+.fh-date b {
+  font-size: 18px;
+  line-height: 1.1;
+  color: var(--color-heading);
+}
+
+@media (max-width: 960px) {
+  .fh-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

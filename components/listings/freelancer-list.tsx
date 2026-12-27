@@ -12,7 +12,7 @@ import { api } from "@/lib/api/domain"
 import { useSearchTerm } from "@/hooks/use-list-search"
 import { usePaged } from "@/hooks/use-paged"
 import { Skeleton } from "@/components/ui/skeleton"
-import { FreelancerRow } from "@/components/freelancer-row"
+import { FreelancerCard } from "@/components/freelancer-card"
 import { Icon, type IconName } from "@/components/icons"
 
 import {
@@ -122,9 +122,9 @@ export function FreelancerList() {
           />
         ) : (
           <>
-            <div className="flist">
-              {list.items.map((p, i) => (
-                <FreelancerRow key={p.id} freelancer={toFreelancer(p)} index={i} />
+            <div className="pp-grid">
+              {list.items.map((p) => (
+                <FreelancerCard key={p.id} freelancer={toFreelancer(p)} />
               ))}
             </div>
             {list.hasMore && (

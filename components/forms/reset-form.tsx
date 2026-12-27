@@ -9,7 +9,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 
 import { authApi } from "@/lib/api/auth"
-import { errorMessage } from "@/lib/api/client"
+import { errorMessage, isReportedGlobally } from "@/lib/api/client"
 import { resetSchema, type ResetData } from "@/lib/validations/auth"
 import { Button } from "@/components/ui/button"
 import { FormField } from "@/components/ui/form-field"
@@ -43,12 +43,10 @@ export function ResetForm() {
   const onSubmit = handleSubmit(async (data) => {
     setServerError(null)
     try {
-      // console.debug("[reset-form] requesting password reset", data.email)
       await authApi.forgotPassword(data)
       setEmail(data.email)
     } catch (error) {
-      // console.debug("[reset-form] reset request failed", error)
-      setServerError(errorMessage(error))
+      if (!isReportedGlobally(error)) setServerError(errorMessage(error))
     }
   })
 

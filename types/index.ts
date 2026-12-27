@@ -89,7 +89,7 @@ export interface Freelancer {
   yrs: number
   about: string
   services: { title: string; price: string; time: string }[]
-  projects: { title: string; desc: string }[]
+  projects: { title: string; desc: string; image?: string }[]
   exp: { role: string; org: string; when: string }[]
   reviews: { by: string; project: string; text: string; stars: number }[]
 }

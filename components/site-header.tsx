@@ -51,6 +51,14 @@ export function SiteHeader() {
   const pathname = usePathname()
   // Close the mobile menu after navigating, otherwise it stays open over the new page.
   useEffect(() => setOpen(false), [pathname])
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false)
+    }
+    document.addEventListener("keydown", onKey)
+    return () => document.removeEventListener("keydown", onKey)
+  }, [open])
 
   return (
     <header className="topbar">
@@ -62,6 +70,7 @@ export function SiteHeader() {
           className="bur"
           aria-label="Menu"
           aria-expanded={open}
+          aria-controls="mm"
           onClick={() => setOpen(!open)}
         >
           {open ? "✕" : "☰"}

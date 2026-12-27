@@ -11,7 +11,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 
 import { authApi } from "@/lib/api/auth"
-import { errorMessage } from "@/lib/api/client"
+import { errorMessage, isReportedGlobally } from "@/lib/api/client"
 import {
   newPasswordSchema,
   type NewPasswordData,
@@ -59,12 +59,10 @@ export function ResetPasswordForm() {
   const onSubmit = handleSubmit(async ({ password }) => {
     setServerError(null)
     try {
-      // console.debug("[reset-password-form] submitting new password", { hasToken: !!token })
       await authApi.resetPassword({ token, password })
       setDone(true)
     } catch (error) {
-      // console.debug("[reset-password-form] reset failed", error)
-      setServerError(errorMessage(error))
+      if (!isReportedGlobally(error)) setServerError(errorMessage(error))
     }
   })
 

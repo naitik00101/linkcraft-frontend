@@ -17,7 +17,7 @@ export function safeNextPath(value: string | null | undefined): string | null {
     !value ||
     !value.startsWith("/") ||
     value.startsWith("//") ||
-    value.startsWith("/\\")
+    /[\u0000-\u001f\\]|%(0\d|1[\da-f]|2f|5c)/i.test(value)
   ) {
     return null
   }

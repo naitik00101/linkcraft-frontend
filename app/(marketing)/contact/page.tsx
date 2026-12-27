@@ -37,7 +37,7 @@ export default function ContactPage() {
         title="Help and contact"
         description="Questions, feedback or something to report. Tell us what happened."
       />
-      <main className="pt">
+      <main id="main" className="pt">
         <div className="w" style={{ maxWidth: 1000 }}>
           {/* Two-column grid: form on the left, notes on the right (stacks on small screens). */}
           <div className="contactg">

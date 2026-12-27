@@ -47,8 +47,8 @@ function parseUrlCandidate(raw: string | undefined): URL | null {
 }
 
 export function getSiteUrl(): URL {
-  const fromPublic = parseUrlCandidate(process.env.NEXT_PUBLIC_SITE_URL)
-  if (fromPublic) return fromPublic
+  const fromEnv = parseUrlCandidate(process.env.FRONTEND_URL)
+  if (fromEnv) return fromEnv
 
   const fromVercel = parseUrlCandidate(
     process.env.VERCEL_PROJECT_PRODUCTION_URL

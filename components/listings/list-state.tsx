@@ -31,7 +31,7 @@ export function LoadMore({
   onClick: () => void
 }) {
   return (
-    <div style={{ textAlign: "center", marginTop: 24 }}>
+    <div className="load-more">
       <Button variant="light" disabled={loading} onClick={onClick}>
         {loading ? "Loading…" : "Load more"}
       </Button>

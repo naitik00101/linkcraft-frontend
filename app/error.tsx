@@ -17,22 +17,16 @@ export default function AppError({
   }, [error])
 
   return (
-    <main className="sec">
-      <div className="w" style={{ maxWidth: 640 }}>
-        <div className="pc">
-          <div className="dnote warn" role="alert">
-            Something unexpected happened while loading this page.
-          </div>
-          <h2>We could not complete that request</h2>
-          <p className="mut">
-            Please try again, or head back to the home page.
-          </p>
-          <div className="acts" style={{ marginTop: 20 }}>
-            <Button onClick={() => reset()}>Try again</Button>
-            <Link className={buttonVariants({ variant: "light" })} href="/">
-              Go home
-            </Link>
-          </div>
+    <main id="main" className="pg-state">
+      <div className="pg-card" role="alert">
+        <div className="pg-code">Oops</div>
+        <h1>Something went wrong</h1>
+        <p>We could not load this page. Please try again, or head back home.</p>
+        <div className="pg-acts">
+          <Button onClick={() => reset()}>Try again</Button>
+          <Link className={buttonVariants({ variant: "light" })} href="/">
+            Go home
+          </Link>
         </div>
       </div>
     </main>

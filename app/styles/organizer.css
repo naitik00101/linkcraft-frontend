@@ -1,0 +1,52 @@
+.ov-set {
+  margin: 8px 0 20px;
+  padding: 16px 0 0;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+}
+.ov-set legend {
+  padding: 0 0 12px;
+  font-family: var(--font-heading);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--navy-900);
+}
+.ov-row {
+  display: grid;
+  gap: 0 12px;
+  align-items: start;
+  margin-bottom: 4px;
+}
+.ov-rm {
+  justify-self: start;
+  margin-bottom: 16px;
+}
+@media (min-width: 760px) {
+  .ov-row {
+    grid-template-columns: 2fr 1fr 1.5fr 1.5fr auto;
+  }
+  .ov-row-2 {
+    grid-template-columns: 1fr 3fr auto;
+  }
+  .ov-rm {
+    margin-top: 27px;
+  }
+}
+.ov-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
+}
+.ov-pick {
+  display: grid;
+  gap: 6px;
+  max-width: 420px;
+  margin-bottom: 20px;
+}
+.ov-pick label {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--navy-900);
+}

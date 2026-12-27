@@ -92,7 +92,7 @@ export default function HowItWorksPage() {
         title="How LinkCraft works"
         description="Create an account, build a profile, discover, connect and build."
       />
-      <main>
+      <main id="main">
         <section className="sec">
           <div className="w">
             <SectionHeader

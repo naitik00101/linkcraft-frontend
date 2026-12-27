@@ -36,7 +36,7 @@ export default function Page() {
           </Suspense>
         }
       />
-      <main className="pt">
+      <main id="main" className="pt">
         <div className="w">
           {/* FreelancerList reads ?q= from the URL too, so it gets its own Suspense boundary. */}
           <Suspense>

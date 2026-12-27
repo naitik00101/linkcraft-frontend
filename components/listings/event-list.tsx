@@ -127,8 +127,7 @@ export function EventList() {
             />
           ) : (
             <>
-              {/* evgrid: photo cards in columns (handoff "Discover Events"). */}
-              <div className="grid2 evgrid">
+              <div className="pp-grid">
                 {events.items.map((e, i) => (
                   <EventCard key={e.id} event={toEventItem(e)} index={i} tab={tab} />
                 ))}

@@ -1,0 +1,241 @@
+.mh {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.mh-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+.mh-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 28px;
+}
+.mh-hello {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mh-eyebrow {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--slate-600);
+}
+.mh-lede {
+  margin: 0;
+  max-width: 62ch;
+  font-size: 16px;
+  color: var(--color-text-muted);
+}
+.mh-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 8px 0 16px;
+  border-radius: var(--radius-pill);
+  background: var(--color-fill);
+  color: var(--slate-600);
+}
+.mh-search:focus-within {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.mh-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 15px;
+  color: var(--color-heading);
+  outline: none;
+}
+.mh-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mh-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 13px;
+  border-radius: var(--radius-pill);
+  background: var(--color-fill);
+  color: var(--slate-900);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.mh-pill:hover {
+  background: var(--color-selected);
+}
+.mh-stats {
+  padding: 4px 0;
+}
+.mh-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+.mh-side {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.mh-ch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--slate-100);
+}
+.mh-cht {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--color-heading);
+}
+.mh-cha {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--color-primary);
+  text-decoration: none;
+}
+.mh-flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 22px 4px;
+  color: var(--slate-500);
+}
+.mh-step {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 11px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--slate-700);
+}
+.mh-feed {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 22px;
+  border-bottom: 1px solid var(--slate-100);
+}
+.mh-feed:last-child {
+  border-bottom: 0;
+}
+.mh-link {
+  color: inherit;
+  text-decoration: none;
+}
+.mh-link:hover {
+  background: var(--color-surface-muted);
+}
+.mh-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.mh-text b {
+  font-size: 14px;
+  color: var(--color-heading);
+}
+.mh-text span {
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+.mh-text .mh-note {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--amber-fg);
+}
+.mh-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 44px;
+  flex: none;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--slate-600);
+}
+.mh-day b {
+  font-family: var(--font-heading);
+  font-size: 20px;
+  color: var(--color-heading);
+}
+.mh-tile {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: var(--radius-md);
+  background: var(--orange-bg);
+  color: var(--orange-fg);
+}
+.mh-pad {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 22px;
+}
+.mh-skel {
+  height: 56px;
+}
+.mh-skel-card {
+  height: 200px;
+}
+.mh-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 20px 22px;
+}
+.mh-empty p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+.mh-jobs {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.mh-jobs-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.mh-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: 16px;
+}
+@media (max-width: 960px) {
+  .mh-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

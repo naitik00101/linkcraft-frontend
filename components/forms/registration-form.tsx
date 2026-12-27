@@ -1,9 +1,5 @@
 "use client"
 
-/**
- * Public event registration. The server decides registered vs waitlisted; the message reflects that.
- */
-
 import * as React from "react"
 import Link from "next/link"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -23,11 +19,9 @@ import { Icons } from "@/components/icons"
 interface RegistrationFormProps {
   eventId: string
   organizer: string
-  /** Button label: "Register" or "Join the waitlist". */
   action: string
 }
 
-/** Event registration. No account needed: the server confirms the seat or the waitlist spot by email. */
 export function RegistrationForm({
   eventId,
   organizer,
@@ -49,15 +43,15 @@ export function RegistrationForm({
 
   if (done) {
     return (
-      <div className="done on">
-        <Icons.check size={40} />
-        <h3>
-          {done.waitlist ? "You are on the waitlist" : "You are registered"}
-        </h3>
-        <p>
-          We sent a confirmation to <b>{done.email}</b>.
+      <div className="pb-state" role="status">
+        <p className="pb-line">
+          <Icons.check size={18} />
+          <span>
+            <b>{done.waitlist ? "You are on the waitlist." : "You are registered."}</b>{" "}
+            We sent a confirmation to {done.email}.
+          </span>
         </p>
-        <Link className={buttonVariants({ size: "lg" })} href="/events">
+        <Link className={buttonVariants({ variant: "light" })} href="/events">
           Back to events
         </Link>
       </div>
@@ -78,6 +72,7 @@ export function RegistrationForm({
           setServerError(errorMessage(error))
         }
       })}
+      className="pb-form"
       noValidate
     >
       <FormField id="rn" label="Full name" error={errors.name?.message}>
@@ -96,20 +91,16 @@ export function RegistrationForm({
         details with {organizer} for this event.
       </label>
       {errors.consent && (
-        <span
-          className="err"
-          role="alert"
-          style={{ display: "block", marginBottom: 8 }}
-        >
+        <span className="err pb-err" role="alert">
           {errors.consent.message}
         </span>
       )}
       {serverError && (
-        <span className="err" role="alert" style={{ display: "block", marginBottom: 8 }}>
+        <span className="err pb-err" role="alert">
           {serverError}
         </span>
       )}
-      <Button type="submit" size="lg" disabled={isSubmitting}>
+      <Button type="submit" size="lg" block disabled={isSubmitting}>
         {isSubmitting ? "Sending…" : action}
       </Button>
     </form>
