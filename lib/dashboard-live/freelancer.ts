@@ -55,10 +55,23 @@ const proposals = live<Paged<ApplicationView>>({
   ],
 })
 
+// Projects are under Proposals and event roles under Event work.
+const applications = live<Paged<ApplicationView>>({
+  load: () => loadAll((page) => api.applications.mine({ kind: "application", page })),
+  build: (page, ctx) => [
+    header("Applications", "Jobs and collaborations you applied to. Status changes also arrive as alerts and emails."),
+    page.items.length
+      ? applicationsTable("Your applications", page.items, ctx, true, "freelancer")
+      : { type: "empty", title: "No applications yet", text: "Apply to a job or collaboration from Explore and track it here." },
+    ...cappedNote(page),
+  ],
+})
+
 export const freelancerViews: Record<string, LiveView> = {
   dashboard: customView((ctx) => createElement(FreelancerHome, { user: ctx.user })),
   profile: profileView("Profile and portfolio"),
   services,
   projects,
   proposals,
+  applications,
 }

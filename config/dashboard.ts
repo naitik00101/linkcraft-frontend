@@ -26,6 +26,7 @@ export const dashboardConfig: Record<DashboardRole, DashboardRoleConfig> = {
       { view: "services", title: "Services", icon: "layers" },
       { view: "projects", title: "Find projects", icon: "search" },
       { view: "proposals", title: "Proposals", icon: "send" },
+      { view: "applications", title: "Applications", icon: "file" },
       { view: "explore", title: "Explore", icon: "search", section: "shared", href: "/explore" },
       { view: "crew", title: "Event work", icon: "ticket", section: "shared" },
       { view: "messages", title: "Messages", icon: "msg", section: "shared" },
@@ -91,6 +92,23 @@ export const dashboardConfig: Record<DashboardRole, DashboardRoleConfig> = {
 }
 
 export const dashboardRoles = Object.values(dashboardConfig)
+
+/**
+ * Where a link into a workspace the user does not have should go instead. Alerts and emails about a job application
+ * point at the Member workspace, but a freelancer without that role finds the same page in their own.
+ */
+export function sameViewElsewhere(view: string, roles: readonly DashboardRole[]): string | null {
+  const home = roles.find((role) =>
+    dashboardConfig[role].nav.some(
+      (n) =>
+        n.view === view &&
+        !n.href &&
+        // "Applications" means received applications for companies and organizers, so only these two match.
+        (n.section === "shared" || n.section === "account" || (view === "applications" && ["member", "freelancer"].includes(role)))
+    )
+  )
+  return home ? `/dashboard/${home}/${view}` : null
+}
 
 export const isDashboardRole = (value: string): value is DashboardRole =>
   value in dashboardConfig
