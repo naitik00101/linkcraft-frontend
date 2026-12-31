@@ -28,13 +28,9 @@ import type {
   WorkMode,
 } from "@/types"
 
+import { siteConfig } from "@/config/site"
 import { fullPlace, shortPlace } from "@/lib/utils"
 
-const MONTHS = [
-  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-]
-const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 // 3-day threshold used to flag open listings as "Closing soon" on cards.
 const SOON_MS = 3 * 86_400_000
 
@@ -62,11 +58,35 @@ const TYPE: Record<ListingView["type"], Opportunity["type"]> = {
 
 export const trustLabel = (state: ApiTrust): TrustState => TRUST[state]
 
+/** Calendar parts of a timestamp in the site's time zone, the same on the server and in every browser. */
+function dateParts(iso: string) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: siteConfig.timeZone,
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  }).formatToParts(new Date(iso))
+  const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? ""
+  return {
+    dow: get("weekday"),
+    day: Number(get("day")),
+    mon: get("month"),
+    year: Number(get("year")),
+    time: `${get("hour")}:${get("minute")} ${get("dayPeriod").toLowerCase()} ${siteConfig.timeZoneLabel}`,
+  }
+}
+
 // Converts an ISO timestamp into a compact "D Mon" string for deadline badges.
 export const shortDate = (iso: string): string => {
-  const d = new Date(iso)
-  return `${d.getDate()} ${MONTHS[d.getMonth()]}`
+  const { day, mon } = dateParts(iso)
+  return `${day} ${mon}`
 }
+
+/** "D Mon YYYY" for detail pages. */
+export const longDate = (iso: string): string => `${shortDate(iso)} ${dateParts(iso).year}`
 
 // Maps a backend listing view into the Opportunity card/detail shape with human-readable fallbacks.
 export function toOpportunity(l: ListingView): Opportunity {
@@ -98,7 +118,6 @@ export function crewCounts(e: Pick<EventView, "staffRoles">): { hired: number; o
 
 // Maps a backend event view into an EventItem, splitting startsAt into calendar fields and counting open paid places.
 export function toEventItem(e: EventView): EventItem {
-  const d = new Date(e.startsAt)
   const left = crewCounts(e).open
   // console.debug("[adapters] toEventItem", { id: e.id, left, staffRoles: e.staffRoles.length })
   return {
@@ -112,11 +131,8 @@ export function toEventItem(e: EventView): EventItem {
       [e.venue, fullPlace(e)].filter(Boolean).join(", ") ||
       (e.mode === "remote" ? "Online" : "Location to be announced"),
     venue: e.venue,
-    day: d.getDate(),
-    year: d.getFullYear(),
-    mon: MONTHS[d.getMonth()],
-    dow: DAYS[d.getDay()],
-    time: d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" }),
+    startsAt: e.startsAt,
+    ...dateParts(e.startsAt),
     cat: e.category,
     mode: e.mode === "remote" ? "Remote" : "On-site",
     cap: e.capacity,

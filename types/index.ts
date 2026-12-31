@@ -59,6 +59,8 @@ export interface EventItem {
   /** Venue and full place, e.g. "Hall 2, Pune, Maharashtra, India". */
   place: string
   venue: string
+  /** ISO timestamp; the fields below are its parts in the site's time zone. */
+  startsAt: string
   day: number
   year: number
   mon: string

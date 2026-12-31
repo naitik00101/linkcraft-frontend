@@ -90,7 +90,7 @@ export default async function EventPage({ params }: PageProps) {
                   </h1>
                   {view.status === "cancelled" && <Badge variant="destructive">Cancelled</Badge>}
                   <div className="pb-row pb-wrap pb-meta">
-                    <span className="pb-row" suppressHydrationWarning>
+                    <span className="pb-row">
                       <Icons.calendar size={15} />
                       {ev.dow} {ev.day} {ev.mon} {ev.year} · {ev.time}
                     </span>

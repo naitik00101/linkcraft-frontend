@@ -38,7 +38,7 @@ export function EventCard({ event: ev, tab = "upcoming" }: EventCardProps) {
   return (
     <article className="k-person k-linked">
       <EventPoster
-        startsAt={`${ev.mon} ${ev.day}, ${ev.year}`}
+        startsAt={ev.startsAt}
         title={ev.title}
         label={ev.cat}
       />

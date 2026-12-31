@@ -3,7 +3,7 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import type { ListingView, OrgView } from "@linkcraft/contracts"
 
-import { shortDate, toOpportunity } from "@/lib/adapters"
+import { longDate, toOpportunity } from "@/lib/adapters"
 import { serverGet } from "@/lib/api/server"
 import {
   buildMetadata,
@@ -85,7 +85,7 @@ export default async function OpportunityPage({ params }: PageProps) {
                     o.exp === "Any" ? "All levels" : `${o.exp} level`,
                     o.place === o.mode ? "" : o.place,
                     listing.pay,
-                    listing.deadline ? `Apply by ${shortDate(listing.deadline)}` : "",
+                    listing.deadline ? `Apply by ${longDate(listing.deadline)}` : "",
                   ]}
                 />
                 {o.status === "Closed" && <Badge variant="destructive">Closed</Badge>}
