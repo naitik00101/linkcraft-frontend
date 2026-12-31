@@ -17,7 +17,7 @@ import { CompanyHome } from "@/components/dashboard/homes/company-home"
 import { TalentView } from "@/components/dashboard/talent/talent-view"
 import { ListingFilter } from "@/components/dashboard/company/listing-filter"
 
-import { cell, customView, kanban, live, type LiveView, type ViewCtx } from "./common"
+import { cell, customView, kanban, live, locationField, type LiveView, type ViewCtx } from "./common"
 import { needsOrg, orgView, parse } from "./org"
 
 const BASE = "/dashboard/company"
@@ -58,7 +58,7 @@ const listingFields = (editing?: ListingView): FieldDef[] => [
     options: Array.from(new Set([...CATEGORIES, ...(editing?.category ? [editing.category] : [])])),
     value: editing?.category ?? CATEGORIES[0],
   },
-  { name: "city", label: "City", type: "location", value: editing?.city ?? "" },
+  locationField(editing),
   { name: "pay", label: "Pay", value: editing?.pay ?? "" },
   { name: "deadline", label: "Apply by", type: "date", value: editing?.deadline ? editing.deadline.slice(0, 10) : "" },
 ]

@@ -16,7 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { PillTabs } from "@/components/ui/tabs"
 import { EventCard } from "@/components/event-card"
 import { OpportunityCard } from "@/components/opportunity-card"
-import { LocationSelect } from "@/components/forms/location-select"
+import { LocationSelect, NO_LOCATION } from "@/components/forms/location-select"
 
 import {
   CheckboxGroup,
@@ -50,11 +50,11 @@ export function ExploreList() {
   const q = useSearchTerm()
   const [tab, setTab] = React.useState<Tab>((params.get("tab") as Tab) || "all")
   const [selection, setSelection] = React.useState<Selection>({})
-  const [location, setLocation] = React.useState("")
+  const [location, setLocation] = React.useState(NO_LOCATION)
 
   const reset = () => {
     setSelection({})
-    setLocation("")
+    setLocation(NO_LOCATION)
     setTab("all")
   }
 
@@ -62,7 +62,7 @@ export function ExploreList() {
   const showEvents = tab === "all" || tab === "event"
   const query = {
     q,
-    city: location,
+    ...location,
     category: selection.cat,
     mode: lower(selection.mode),
   }

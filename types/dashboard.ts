@@ -1,4 +1,5 @@
 import type { ReactNode } from "react"
+import type { LocationView } from "@linkcraft/contracts"
 
 import type { IconName } from "@/components/icons"
 
@@ -76,9 +77,10 @@ export interface FieldDef {
     | "number"
     | "select"
     | "textarea"
-    /** Country → State → City picker; submits only the city name. */
+    /** Country → State → City picker; starts at `place` and submits `country`, `state` and `city`. */
     | "location"
   value?: string
+  place?: LocationView
   options?: string[]
   full?: boolean
 }

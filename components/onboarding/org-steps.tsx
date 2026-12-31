@@ -13,6 +13,7 @@ import {
 
 import { EVENT_CATEGORIES } from "@/config/taxonomy"
 import { api } from "@/lib/api/domain"
+import { placeOf } from "@/lib/utils"
 import { toast } from "@/hooks/use-toast"
 import { Button } from "@/components/ui/button"
 import { FormField } from "@/components/ui/form-field"
@@ -43,7 +44,7 @@ export function OrgPageStep({ kind, org, onOrg, next }: OrgStepProps) {
   const categories: readonly string[] = company ? INDUSTRIES : EVENT_CATEGORIES
   const [name, setName] = React.useState(org?.name ?? "")
   const [category, setCategory] = React.useState(org?.category || categories[0])
-  const [city, setCity] = React.useState(org?.city ?? "")
+  const [place, setPlace] = React.useState(placeOf(org))
   const [website, setWebsite] = React.useState(org?.website ?? "")
   const [about, setAbout] = React.useState(org?.about ?? "")
   const { saving, error, setError, run } = useSave()
@@ -51,9 +52,9 @@ export function OrgPageStep({ kind, org, onOrg, next }: OrgStepProps) {
   const submit = (event: React.FormEvent) => {
     event.preventDefault()
     if (!name.trim()) return setError(company ? "Enter your company name." : "Enter your organizer name.")
-    if (!city) return setError("Pick your country, state and city.")
+    if (!place.city) return setError("Pick your country, state and city.")
     if (about.trim().length < ONBOARDING_MIN_ABOUT) return setError(`Write at least ${ONBOARDING_MIN_ABOUT} characters about ${company ? "the company" : "your events"}.`)
-    const fields = { name: name.trim(), category, city, website: website.trim(), about: about.trim() }
+    const fields = { name: name.trim(), category, ...place, website: website.trim(), about: about.trim() }
     void run(async () => {
       onOrg(org ? await api.orgs.update({ kind, ...fields }) : await api.orgs.create({ kind, ...fields, size: "", foundedYear: null }))
       next()
@@ -78,7 +79,7 @@ export function OrgPageStep({ kind, org, onOrg, next }: OrgStepProps) {
         </FormField>
       </div>
       <div className="lc-step-row2">
-        <LocationSelect idPrefix="ob-o-loc" value={city} onValueChange={setCity} />
+        <LocationSelect idPrefix="ob-o-loc" value={place} onValueChange={setPlace} />
       </div>
       <FormField id="ob-o-web" label="Website (optional)" hint="Needed later if you request a verified badge.">
         <Input id="ob-o-web" type="url" value={website} onChange={(e) => setWebsite(e.target.value)} placeholder="https://example.com" />
@@ -207,7 +208,7 @@ export function OrganizerEventStep({ org, next }: StepProps) {
         capacity: slots,
         mode,
         category,
-        city: org.city,
+        ...placeOf(org),
         venue: "",
         staffRoles: [{ role: role.trim() || "Event staff", slots, pay: pay.trim() }],
         schedule: [],

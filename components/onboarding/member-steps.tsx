@@ -4,6 +4,7 @@ import * as React from "react"
 import { LANGUAGES, ONBOARDING_MIN_SKILLS, type Language } from "@linkcraft/contracts"
 
 import { api } from "@/lib/api/domain"
+import { placeOf } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { FormField } from "@/components/ui/form-field"
 import { Input } from "@/components/ui/input"
@@ -25,16 +26,16 @@ export function SaveError({ message }: { message: string | null }) {
 }
 
 export function MemberAboutStep({ profile, onProfile, next }: StepProps) {
-  const [city, setCity] = React.useState(profile?.city ?? "")
+  const [place, setPlace] = React.useState(placeOf(profile))
   const [phone, setPhone] = React.useState(profile?.phone ?? "")
   const [languages, setLanguages] = React.useState<Language[]>(profile?.languages ?? [])
   const { saving, error, setError, run } = useSave()
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault()
-    if (!city) return setError("Pick your country, state and city.")
+    if (!place.city) return setError("Pick your country, state and city.")
     void run(async () => {
-      onProfile(await api.profiles.update({ city, phone: phone.trim(), languages }))
+      onProfile(await api.profiles.update({ ...place, phone: phone.trim(), languages }))
       next()
     })
   }
@@ -43,7 +44,7 @@ export function MemberAboutStep({ profile, onProfile, next }: StepProps) {
     <form onSubmit={submit} noValidate>
       <SaveError message={error} />
       <div className="lc-step-row2">
-        <LocationSelect idPrefix="ob-m-loc" value={city} onValueChange={setCity} />
+        <LocationSelect idPrefix="ob-m-loc" value={place} onValueChange={setPlace} />
       </div>
       <div className="lc-step-row2">
         <FormField id="ob-m-phone" label="Phone (optional)" hint="Shared only with teams you apply to.">

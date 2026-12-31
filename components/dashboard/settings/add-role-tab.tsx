@@ -19,6 +19,7 @@ import { Icons } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { FormField } from "@/components/ui/form-field"
 import { Input } from "@/components/ui/input"
+import { LocationSelect, NO_LOCATION } from "@/components/forms/location-select"
 import { RadioCard, RoleIcon, Steps, Switch, roleIcon, roleLabel, roleTone } from "@/components/kit"
 import { ADD_DESC, reportError, rolesChanged } from "@/components/dashboard/settings/roles-tab"
 
@@ -72,7 +73,7 @@ export function AddRoleTab({ user }: AddRoleTabProps) {
   const [isPublic, setIsPublic] = React.useState(true)
   const [name, setName] = React.useState("")
   const [website, setWebsite] = React.useState("")
-  const [city, setCity] = React.useState("")
+  const [place, setPlace] = React.useState(NO_LOCATION)
 
   const here = SIGNUP_ROLES.find((r) => r === routeRole) ?? "member"
   const toRoles = () => router.replace(`${pathname}?tab=roles`)
@@ -134,7 +135,7 @@ export function AddRoleTab({ user }: AddRoleTabProps) {
       const parsed = UpsertOrgSchema.safeParse(
         pick === "company"
           ? { kind: pick, name, website: website.trim() }
-          : { kind: pick, name, city }
+          : { kind: pick, name, ...place }
       )
       if (!parsed.success) return setErrors(fieldErrors(parsed.error))
       return void save(() => api.orgs.create(parsed.data))
@@ -296,14 +297,9 @@ export function AddRoleTab({ user }: AddRoleTabProps) {
                     onChange={(e) => setName(e.target.value)}
                   />
                 </FormField>
-                <FormField id="st-city" label="City" error={errors.city}>
-                  <Input
-                    id="st-city"
-                    value={city}
-                    autoComplete="address-level2"
-                    onChange={(e) => setCity(e.target.value)}
-                  />
-                </FormField>
+                <div className="st-grid">
+                  <LocationSelect idPrefix="st-loc" value={place} onValueChange={setPlace} />
+                </div>
                 <p className="hint">This organizer page is your organization. Your events are hosted by it.</p>
               </>
             )}

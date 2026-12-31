@@ -9,7 +9,7 @@ import type {
 } from "@linkcraft/contracts"
 
 import { api } from "@/lib/api/domain"
-import { initials } from "@/lib/utils"
+import { initials, placeOf } from "@/lib/utils"
 import { toast } from "@/hooks/use-toast"
 import { useApi } from "@/hooks/use-api"
 import { useAuth } from "@/components/auth/auth-provider"
@@ -171,7 +171,7 @@ export function CompanyEventsTab({ user }: CompanyEventsTabProps) {
               company={company.name}
               defaults={{
                 name: eventsOrg.name,
-                city: eventsOrg.city,
+                ...placeOf(eventsOrg),
                 about: eventsOrg.about,
               }}
               onSubmit={update}
@@ -195,7 +195,7 @@ export function CompanyEventsTab({ user }: CompanyEventsTabProps) {
           <EventsOrgForm
             mode="create"
             company={company.name}
-            defaults={{ name: "", city: company.city, about: "" }}
+            defaults={{ name: "", ...placeOf(company), about: "" }}
             onSubmit={create}
           />
         )}

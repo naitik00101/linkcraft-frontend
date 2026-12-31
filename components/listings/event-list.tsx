@@ -15,7 +15,7 @@ import { usePaged } from "@/hooks/use-paged"
 import { Skeleton } from "@/components/ui/skeleton"
 import { PillTabs } from "@/components/ui/tabs"
 import { EventCard, type EventTab } from "@/components/event-card"
-import { LocationSelect } from "@/components/forms/location-select"
+import { LocationSelect, NO_LOCATION } from "@/components/forms/location-select"
 
 import {
   CheckboxGroup,
@@ -47,17 +47,17 @@ export function EventList() {
     params.get("tab") === "staff" ? "staff" : "upcoming"
   )
   const [selection, setSelection] = React.useState<Selection>({})
-  const [city, setCity] = React.useState("")
+  const [location, setLocation] = React.useState(NO_LOCATION)
 
   const reset = () => {
     setSelection({})
-    setCity("")
+    setLocation(NO_LOCATION)
     setTab("upcoming")
   }
 
   const query = {
     q,
-    city,
+    ...location,
     category: selection.cat,
     mode: selection.mode?.map((m) => m.toLowerCase()),
     staff: tab === "staff" ? "true" : undefined,
@@ -100,8 +100,8 @@ export function EventList() {
             <LocationSelect
               idPrefix="ev-loc"
               variant="filter"
-              value={city}
-              onValueChange={setCity}
+              value={location}
+              onValueChange={setLocation}
             />
           </FilterGroup>
         </FilterPanel>

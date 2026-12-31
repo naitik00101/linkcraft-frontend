@@ -7,7 +7,7 @@ import { api } from "@/lib/api/domain"
 import type { Block, FieldDef } from "@/types/dashboard"
 import { header } from "@/data/dashboard/helpers"
 
-import { act, live, type ViewCtx } from "./common"
+import { act, live, locationField, locationValues, type ViewCtx } from "./common"
 
 export const parse = <T>(schema: ZodType<T>, value: unknown): T => {
   const result = schema.safeParse(value)
@@ -25,7 +25,7 @@ const fields = (org: OrgView | null): FieldDef[] => [
   { name: "name", label: "Name", value: org?.name ?? "", required: true, full: true },
   { name: "about", label: "About", value: org?.about ?? "", type: "textarea", full: true },
   { name: "website", label: "Website", value: org?.website ?? "", type: "url" },
-  { name: "city", label: "City", value: org?.city ?? "", type: "location" },
+  locationField(org),
   {
     name: "category",
     label: "Category",
@@ -72,7 +72,7 @@ function orgBlocks(kind: OrgKind, org: OrgView | null, ctx: ViewCtx): Block[] {
     submitLabel: org ? "Save page" : "Create page",
     fields: fields(org),
     onSubmit: async (v) => {
-      const dto = { kind, name: v.name, about: v.about, website: v.website, city: v.city, category: v.category }
+      const dto = { kind, name: v.name, about: v.about, website: v.website, ...locationValues(v), category: v.category }
       if (org) await api.orgs.update(parse(UpdateOrgSchema, dto))
       else await api.orgs.create(parse(UpsertOrgSchema, dto))
       ctx.reload()

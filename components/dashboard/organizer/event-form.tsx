@@ -15,6 +15,7 @@ import { EVENT_CATEGORIES } from "@/config/taxonomy"
 import { errorMessage } from "@/lib/api/client"
 import { applyApiErrors } from "@/lib/forms/apply-api-errors"
 import { api } from "@/lib/api/domain"
+import { placeOf } from "@/lib/utils"
 import { toast } from "@/hooks/use-toast"
 import { Button } from "@/components/ui/button"
 import { FormField } from "@/components/ui/form-field"
@@ -44,7 +45,7 @@ const defaultsFor = (e?: EventView): EventInput =>
     ? {
         title: e.title,
         about: e.about,
-        city: e.city,
+        ...placeOf(e),
         venue: e.venue,
         startsAt: toLocal(e.startsAt),
         mode: e.mode,
@@ -61,7 +62,7 @@ const defaultsFor = (e?: EventView): EventInput =>
     : {
         title: "",
         about: "",
-        city: "",
+        ...placeOf(),
         venue: "",
         startsAt: "",
         mode: "on-site",
@@ -149,8 +150,12 @@ export function EventForm({ event, onSaved, onCancel }: EventFormProps) {
           </FormField>
           <LocationSelect
             idPrefix="ev_loc"
-            defaultValue={event?.city ?? ""}
-            onValueChange={(city) => setValue("city", city, { shouldDirty: true })}
+            defaultValue={placeOf(event)}
+            onValueChange={(place) => {
+              setValue("country", place.country, { shouldDirty: true })
+              setValue("state", place.state, { shouldDirty: true })
+              setValue("city", place.city, { shouldDirty: true })
+            }}
           />
           <FormField id="ev_venue" label="Venue" error={errors.venue?.message}>
             <Input id="ev_venue" {...register("venue")} />

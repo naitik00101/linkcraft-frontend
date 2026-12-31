@@ -1,5 +1,7 @@
 import { clsx, type ClassValue } from "clsx"
 
+import type { LocationView } from "@linkcraft/contracts"
+
 import type { EventItem } from "@/types"
 
 /** Merge class names. Same signature as the shadcn/ui helper, minus Tailwind merging. */
@@ -27,6 +29,13 @@ export const displayName = (
 export const firstName = (
   user?: { name?: string | null; email?: string | null } | null
 ): string => displayName(user).split(/\s+/)[0] || "there"
+
+/** The place of any API row. Missing parts become "": a backend without the country and state fields sends only a city. */
+export const placeOf = (row?: Partial<LocationView> | null): LocationView => ({
+  country: row?.country ?? "",
+  state: row?.state ?? "",
+  city: row?.city ?? "",
+})
 
 export const unique = (values: string[]): string[] =>
   Array.from(new Set(values)).sort()

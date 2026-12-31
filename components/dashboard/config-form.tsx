@@ -69,16 +69,14 @@ export function ConfigForm({
           <div className="frm2">
             {fields.map((f) => {
               const id = `f_${f.name}`
-              // Location renders its own three labelled fields and a hidden input named f.name.
+              // Location renders its own three labelled fields and submits country, state and city.
               if (f.type === "location")
                 return (
                   <LocationSelect
                     key={f.name}
                     idPrefix={id}
-                    name={f.name}
-                    cityLabel={f.label}
-                    defaultValue={f.value}
-                    required={f.required}
+                    defaultValue={f.place}
+                    submitted
                   />
                 )
               return (
