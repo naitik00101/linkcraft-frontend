@@ -6,7 +6,7 @@ import type { ProfileView } from "@linkcraft/contracts"
 import { toFreelancer } from "@/lib/adapters"
 import { serverGet } from "@/lib/api/server"
 import { buildMetadata, personJsonLd } from "@/lib/seo"
-import { availabilityKey, initials } from "@/lib/utils"
+import { availabilityKey, fullPlace, initials } from "@/lib/utils"
 import {
   IdentityCard,
   PortfolioCover,
@@ -40,7 +40,7 @@ export async function generateMetadata({
   if (!profile) return {}
   return buildMetadata({
     title: `${profile.name}, ${profile.headline}`,
-    description: `${profile.name}: ${profile.headline}${profile.city ? ` in ${profile.city}` : ""}. Skills, portfolio and services on LinkCraft.`,
+    description: `${profile.name}: ${profile.headline}${fullPlace(profile) ? ` in ${fullPlace(profile)}` : ""}. Skills, portfolio and services on LinkCraft.`,
     path: `/freelancers/${profile.slug}`,
   })
 }
@@ -70,7 +70,7 @@ export default async function FreelancerPage({ params }: PageProps) {
             badge={<TrustBadge state={f.v} />}
             lede={f.head}
             meta={[
-              f.city,
+              f.place,
               f.yrs ? `${f.yrs} years experience` : "",
               f.rate,
             ]}

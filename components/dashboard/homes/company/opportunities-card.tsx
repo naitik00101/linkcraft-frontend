@@ -6,6 +6,7 @@ import type { ListingStatus, ListingView } from "@linkcraft/contracts"
 
 import { api } from "@/lib/api/domain"
 import { errorMessage } from "@/lib/api/client"
+import { shortPlace } from "@/lib/utils"
 import { toast } from "@/hooks/use-toast"
 import { Badge, type BadgeProps } from "@/components/ui/badge"
 import { Label } from "@/components/ui/label"
@@ -27,7 +28,7 @@ const subline = (l: ListingView) =>
   [
     capitalize(l.type),
     capitalize(l.mode),
-    l.city,
+    shortPlace(l),
     l.level === "any" ? "Any level" : capitalize(l.level),
   ]
     .filter(Boolean)

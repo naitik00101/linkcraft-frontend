@@ -7,6 +7,7 @@ import type { AuthUser, LocationView, ProfileView } from "@linkcraft/contracts"
 import { AVAILABILITY, CATEGORIES } from "@/config/taxonomy"
 import { apiRequest, errorMessage, isReportedGlobally } from "@/lib/api/client"
 import { api } from "@/lib/api/domain"
+import { shortPlace } from "@/lib/utils"
 import { useApi } from "@/hooks/use-api"
 import { usePaged } from "@/hooks/use-paged"
 import { toast } from "@/hooks/use-toast"
@@ -271,7 +272,7 @@ export function TalentView({ user }: TalentViewProps) {
                   <PersonCard
                     name={p.name}
                     headline={p.headline}
-                    meta={[p.city]}
+                    meta={[shortPlace(p)]}
                     skills={p.skills}
                     work={p.projects}
                     badge={p.availability || undefined}

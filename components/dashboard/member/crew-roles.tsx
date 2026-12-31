@@ -3,6 +3,7 @@
 import Link from "next/link"
 import type { EventView, StaffRoleView } from "@linkcraft/contracts"
 
+import { toEventItem } from "@/lib/adapters"
 import { api } from "@/lib/api/domain"
 import { fmtDate } from "@/lib/dashboard-live/common"
 import { usePaged } from "@/hooks/use-paged"
@@ -53,7 +54,7 @@ export function CrewRoles() {
                 </span>
                 <MetaLine
                   items={[
-                    `${fmtDate(e.startsAt)} · ${e.city || "Online"}`,
+                    `${fmtDate(e.startsAt)} · ${toEventItem(e).city}`,
                     `${r.slots - r.filled} of ${r.slots} spots left`,
                     r.pay,
                   ].filter(Boolean)}

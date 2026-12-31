@@ -7,7 +7,7 @@ import type { ListingView, ProfileView } from "@linkcraft/contracts"
 import { ApiError, errorMessage, isReportedGlobally } from "@/lib/api/client"
 import { api } from "@/lib/api/domain"
 import { toast } from "@/hooks/use-toast"
-import { initials } from "@/lib/utils"
+import { fullPlace, initials } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { Icon } from "@/components/icons"
@@ -57,7 +57,7 @@ export function TalentPanel({
     .filter((l) => invitedListingIds.has(l.id))
     .map((l) => l.title)
   const meta = [
-    person.city,
+    fullPlace(person),
     person.availability,
     person.yearsExperience ? `${person.yearsExperience} years` : "",
     person.rate ? `Rate: ${person.rate}` : "",

@@ -9,7 +9,7 @@ import type {
 } from "@linkcraft/contracts"
 
 import { api } from "@/lib/api/domain"
-import { initials, placeOf } from "@/lib/utils"
+import { initials, placeOf, shortPlace } from "@/lib/utils"
 import { toast } from "@/hooks/use-toast"
 import { useApi } from "@/hooks/use-api"
 import { useAuth } from "@/components/auth/auth-provider"
@@ -111,7 +111,7 @@ export function CompanyEventsTab({ user }: CompanyEventsTabProps) {
     toast("Events organization saved")
   }
 
-  const meta = ["Company page", company.category, company.city]
+  const meta = ["Company page", company.category, shortPlace(company)]
     .filter(Boolean)
     .join(" · ")
 

@@ -24,6 +24,8 @@ export interface Opportunity {
   title: string
   org: string
   loc: string
+  /** Full place for the detail page, e.g. "Pune, Maharashtra, India". */
+  place: string
   mode: WorkMode
   exp: "Entry" | "Mid" | "Senior" | "Any"
   cat: string
@@ -54,6 +56,8 @@ export interface EventItem {
   title: string
   org: string
   city: string
+  /** Venue and full place, e.g. "Hall 2, Pune, Maharashtra, India". */
+  place: string
   venue: string
   day: number
   year: number
@@ -86,6 +90,8 @@ export interface Freelancer {
   skills: string[]
   rate: string
   city: string
+  /** Full place for the profile page, e.g. "Pune, Maharashtra, India". */
+  place: string
   yrs: number
   about: string
   services: { title: string; price: string; time: string }[]

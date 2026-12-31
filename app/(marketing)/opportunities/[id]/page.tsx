@@ -10,7 +10,7 @@ import {
   jobPostingJsonLd,
   summarizeDescription,
 } from "@/lib/seo"
-import { initials } from "@/lib/utils"
+import { initials, shortPlace } from "@/lib/utils"
 import { buttonVariants } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Hero } from "@/components/hero"
@@ -83,7 +83,7 @@ export default async function OpportunityPage({ params }: PageProps) {
                     o.type,
                     o.mode,
                     o.exp === "Any" ? "All levels" : `${o.exp} level`,
-                    listing.city,
+                    o.place === o.mode ? "" : o.place,
                     listing.pay,
                     listing.deadline ? `Apply by ${shortDate(listing.deadline)}` : "",
                   ]}
@@ -110,7 +110,7 @@ export default async function OpportunityPage({ params }: PageProps) {
                   <MetaLine
                     items={[
                       company?.org.category ?? "",
-                      company?.org.city ?? "",
+                      company ? shortPlace(company.org) : "",
                       company ? `${openCount} open ${openCount === 1 ? "opportunity" : "opportunities"}` : "",
                     ]}
                   />

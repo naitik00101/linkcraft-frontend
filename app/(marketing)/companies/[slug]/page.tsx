@@ -10,7 +10,7 @@ import {
   organizationJsonLd,
   summarizeDescription,
 } from "@/lib/seo"
-import { initials } from "@/lib/utils"
+import { fullPlace, initials } from "@/lib/utils"
 import { Hero } from "@/components/hero"
 import { IdentityCard, toneFor } from "@/components/kit"
 import { OpportunityCard } from "@/components/opportunity-card"
@@ -62,7 +62,7 @@ export default async function CompanyPage({ params }: PageProps) {
             title={org.name}
             badge={<VerifiedBadge trust={org.trust} />}
             lede={org.about}
-            meta={[org.category, org.city]}
+            meta={[org.category, fullPlace(org)]}
             stats={[
               {
                 value: String(listings.length),

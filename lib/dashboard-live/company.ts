@@ -12,6 +12,7 @@ import { createElement } from "react"
 import type { ActionDef, Block, FieldDef } from "@/types/dashboard"
 import { CATEGORIES } from "@/config/taxonomy"
 import { api } from "@/lib/api/domain"
+import { shortPlace } from "@/lib/utils"
 import { header } from "@/data/dashboard/helpers"
 import { CompanyHome } from "@/components/dashboard/homes/company-home"
 import { TalentView } from "@/components/dashboard/talent/talent-view"
@@ -66,7 +67,7 @@ const listingFields = (editing?: ListingView): FieldDef[] => [
 const listingInput = (v: Record<string, string>) => ({ ...v, deadline: v.deadline || undefined })
 
 const listingMeta = (l: ListingView): string =>
-  [l.type, l.mode, l.city, l.level === "any" ? "Any level" : l.level].filter(Boolean).join(" · ")
+  [l.type, l.mode, shortPlace(l), l.level === "any" ? "Any level" : l.level].filter(Boolean).join(" · ")
 
 const rowActions = (l: ListingView): ActionDef[] => {
   if (l.status === "removed") return []

@@ -12,7 +12,7 @@ import type {
 import { crewCounts } from "@/lib/adapters"
 import { api } from "@/lib/api/domain"
 import { fmtDate } from "@/lib/dashboard-live/common"
-import { initials } from "@/lib/utils"
+import { initials, shortPlace } from "@/lib/utils"
 import { useApi } from "@/hooks/use-api"
 import { Icons } from "@/components/icons"
 import { Badge } from "@/components/ui/badge"
@@ -216,7 +216,7 @@ export function OrganizerHome({ user }: OrganizerHomeProps) {
                           <small>
                             {e.mode === "remote"
                               ? "Remote"
-                              : ["On-site", e.venue || e.city]
+                              : ["On-site", e.venue || shortPlace(e)]
                                   .filter(Boolean)
                                   .join(" · ")}
                           </small>

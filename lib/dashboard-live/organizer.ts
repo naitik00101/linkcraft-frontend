@@ -4,6 +4,7 @@ import { createElement } from "react"
 import type { Block } from "@/types/dashboard"
 import { crewCounts } from "@/lib/adapters"
 import { api } from "@/lib/api/domain"
+import { shortPlace } from "@/lib/utils"
 import { header } from "@/data/dashboard/helpers"
 import { OrganizerHome } from "@/components/dashboard/homes/organizer-home"
 import { EventForm } from "@/components/dashboard/organizer/event-form"
@@ -90,7 +91,7 @@ const manage = live<EventView[]>({
               rows: events.map((e) => [
                 cell(
                   e.title,
-                  [e.mode === "remote" ? "Remote" : "On-site", e.venue || e.city].filter(Boolean).join(" · "),
+                  [e.mode === "remote" ? "Remote" : "On-site", e.venue || shortPlace(e)].filter(Boolean).join(" · "),
                   e.status === "draft" ? undefined : `/events/${e.slug}`
                 ),
                 fmtDateTime(e.startsAt),

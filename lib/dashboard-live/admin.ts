@@ -17,6 +17,7 @@ import {
 
 import { crewCounts, trustLabel } from "@/lib/adapters"
 import { api, type AdminStats } from "@/lib/api/domain"
+import { fullPlace } from "@/lib/utils"
 import { header } from "@/data/dashboard/helpers"
 
 import { act, cell, fmtDate, fmtDateTime, live, type LiveView, type ViewCtx } from "./common"
@@ -97,12 +98,12 @@ const orgs = live<Paged<OrgView>>({
     {
       type: "table",
       title: `${page.total} organizations`,
-      columns: ["Name", "Kind", "City", "Trust"],
+      columns: ["Name", "Kind", "Location", "Trust"],
       statusColumn: 3,
       rows: page.items.map((o) => [
         cell(o.name, undefined, `/${o.kind === "company" ? "companies" : "organizers"}/${o.slug}`),
         o.kind,
-        o.city,
+        fullPlace(o),
         trustLabel(o.trust),
       ]),
     },
@@ -180,12 +181,12 @@ const verification = live<OrgView[]>({
       ? {
           type: "table",
           title: `${queue.length} waiting`,
-          columns: ["Organization", "Kind", "Website", "City", ""],
+          columns: ["Organization", "Kind", "Website", "Location", ""],
           rows: queue.map((o) => [
             o.name,
             o.kind,
             o.website ? { text: o.website, href: o.website } : "None",
-            o.city,
+            fullPlace(o),
             {
               actions: [
                 act("Verify", ctx, () => api.admin.verify(o.id), { message: `${o.name} verified` }),
@@ -220,13 +221,13 @@ const events = live<Paged<EventView>>({
       ? {
           type: "table",
           title: `${page.total} events`,
-          columns: ["Event", "Organizer", "Date", "City", "Crew hired", "Status", ""],
+          columns: ["Event", "Organizer", "Date", "Location", "Crew hired", "Status", ""],
           statusColumn: 5,
           rows: page.items.map((e) => [
             cell(e.title, e.category, e.status === "draft" ? undefined : `/events/${e.slug}`),
             cell(e.org.name, undefined, `/organizers/${e.org.slug}`),
             fmtDate(e.startsAt),
-            e.mode === "remote" ? "Remote" : e.city,
+            e.mode === "remote" ? "Remote" : fullPlace(e),
             `${crewCounts(e).hired} / ${e.capacity}`,
             EVENT_LABEL[e.status],
             {

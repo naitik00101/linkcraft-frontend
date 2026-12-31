@@ -28,6 +28,8 @@ import type {
   WorkMode,
 } from "@/types"
 
+import { fullPlace, shortPlace } from "@/lib/utils"
+
 const MONTHS = [
   "Jan", "Feb", "Mar", "Apr", "May", "Jun",
   "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
@@ -77,7 +79,8 @@ export function toOpportunity(l: ListingView): Opportunity {
     type: TYPE[l.type],
     title: l.title,
     org: l.org.name,
-    loc: l.city || "Remote",
+    loc: shortPlace(l) || (l.mode === "remote" ? "Remote" : "Location not set"),
+    place: fullPlace(l) || (l.mode === "remote" ? "Remote" : "Location not set"),
     mode: MODE[l.mode],
     exp: LEVEL[l.level],
     cat: l.category,
@@ -104,7 +107,10 @@ export function toEventItem(e: EventView): EventItem {
     slug: e.slug,
     title: e.title,
     org: e.org.name,
-    city: e.city || "Online",
+    city: shortPlace(e) || (e.mode === "remote" ? "Online" : "Location to be announced"),
+    place:
+      [e.venue, fullPlace(e)].filter(Boolean).join(", ") ||
+      (e.mode === "remote" ? "Online" : "Location to be announced"),
     venue: e.venue,
     day: d.getDate(),
     year: d.getFullYear(),
@@ -144,7 +150,8 @@ export function toFreelancer(p: ProfileView): Freelancer {
     v: TRUST[p.trust],
     skills: p.skills,
     rate: p.rate || "On request",
-    city: p.city,
+    city: shortPlace(p) || "Location not set",
+    place: fullPlace(p) || "Location not set",
     yrs: p.yearsExperience,
     about: p.about,
     services: p.services,

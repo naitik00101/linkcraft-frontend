@@ -94,12 +94,10 @@ export default async function EventPage({ params }: PageProps) {
                       <Icons.calendar size={15} />
                       {ev.dow} {ev.day} {ev.mon} {ev.year} · {ev.time}
                     </span>
-                    {(view.venue || view.city) && (
-                      <span className="pb-row">
-                        <Icons.pin size={15} />
-                        {[view.venue, view.city].filter(Boolean).join(", ")}
-                      </span>
-                    )}
+                    <span className="pb-row">
+                      <Icons.pin size={15} />
+                      {ev.place}
+                    </span>
                     <span className="pb-row">
                       <Icons.users size={15} />
                       {view.capacity} {view.capacity === 1 ? "person" : "people"} needed
