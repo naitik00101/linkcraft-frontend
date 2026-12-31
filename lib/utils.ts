@@ -37,6 +37,13 @@ export const placeOf = (row?: Partial<LocationView> | null): LocationView => ({
   city: row?.city ?? "",
 })
 
+/** Short place for cards: the most precise part we have. */
+export const shortPlace = (l: LocationView): string => l.city || l.state || l.country
+
+/** Full place for detail pages, e.g. "Pune, Maharashtra, India". Skips empty and repeated parts (Delhi, Delhi). */
+export const fullPlace = (l: LocationView): string =>
+  Array.from(new Set([l.city, l.state, l.country].filter(Boolean))).join(", ")
+
 export const unique = (values: string[]): string[] =>
   Array.from(new Set(values)).sort()
 
