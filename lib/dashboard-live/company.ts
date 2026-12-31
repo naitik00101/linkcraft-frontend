@@ -18,7 +18,7 @@ import { CompanyHome } from "@/components/dashboard/homes/company-home"
 import { TalentView } from "@/components/dashboard/talent/talent-view"
 import { ListingFilter } from "@/components/dashboard/company/listing-filter"
 
-import { cell, customView, kanban, live, locationField, type LiveView, type ViewCtx } from "./common"
+import { cell, customView, endOfDay, kanban, live, locationField, toDateTimeLocal, type LiveView, type ViewCtx } from "./common"
 import { needsOrg, orgView, parse } from "./org"
 
 const BASE = "/dashboard/company"
@@ -61,10 +61,11 @@ const listingFields = (editing?: ListingView): FieldDef[] => [
   },
   locationField(editing),
   { name: "pay", label: "Pay", value: editing?.pay ?? "" },
-  { name: "deadline", label: "Apply by", type: "date", value: editing?.deadline ? editing.deadline.slice(0, 10) : "" },
+  { name: "deadline", label: "Apply by", type: "date", value: editing?.deadline ? toDateTimeLocal(editing.deadline).slice(0, 10) : "" },
 ]
 
-const listingInput = (v: Record<string, string>) => ({ ...v, deadline: v.deadline || undefined })
+// Empty means no deadline; null also clears a saved one.
+const listingInput = (v: Record<string, string>) => ({ ...v, deadline: v.deadline ? endOfDay(v.deadline) : null })
 
 const listingMeta = (l: ListingView): string =>
   [l.type, l.mode, shortPlace(l), l.level === "any" ? "Any level" : l.level].filter(Boolean).join(" · ")

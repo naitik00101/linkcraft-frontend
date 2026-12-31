@@ -15,6 +15,7 @@ import { EVENT_CATEGORIES } from "@/config/taxonomy"
 import { errorMessage } from "@/lib/api/client"
 import { applyApiErrors } from "@/lib/forms/apply-api-errors"
 import { api } from "@/lib/api/domain"
+import { endOfDay, toDateTimeLocal } from "@/lib/dashboard-live/common"
 import { placeOf } from "@/lib/utils"
 import { toast } from "@/hooks/use-toast"
 import { Button } from "@/components/ui/button"
@@ -32,12 +33,6 @@ interface EventFormProps {
   onCancel?: () => void
 }
 
-const toLocal = (iso: string): string => {
-  const d = new Date(iso)
-  d.setMinutes(d.getMinutes() - d.getTimezoneOffset())
-  return d.toISOString().slice(0, 16)
-}
-
 const emptyToUndefined = (v: unknown) => (v === "" || v === null ? undefined : v)
 
 const defaultsFor = (e?: EventView): EventInput =>
@@ -47,7 +42,7 @@ const defaultsFor = (e?: EventView): EventInput =>
         about: e.about,
         ...placeOf(e),
         venue: e.venue,
-        startsAt: toLocal(e.startsAt),
+        startsAt: toDateTimeLocal(e.startsAt),
         mode: e.mode,
         category: e.category,
         capacity: e.capacity,
@@ -55,7 +50,7 @@ const defaultsFor = (e?: EventView): EventInput =>
           role: r.role,
           slots: r.slots,
           pay: r.pay,
-          deadline: r.deadline ? r.deadline.slice(0, 10) : undefined,
+          deadline: r.deadline ? toDateTimeLocal(r.deadline).slice(0, 10) : undefined,
         })),
         schedule: e.schedule,
       }
@@ -71,6 +66,10 @@ const defaultsFor = (e?: EventView): EventInput =>
         staffRoles: [{ role: "", slots: 1, pay: "", deadline: undefined }],
         schedule: [],
       }
+
+/** The schema reads the "Apply by" day as midnight UTC; people can apply until that day ends where the organizer is. */
+const withFullDays = (roles: EventBodyDto["staffRoles"]): EventBodyDto["staffRoles"] =>
+  roles.map((r) => ({ ...r, deadline: r.deadline ? endOfDay(r.deadline.toISOString().slice(0, 10)) : r.deadline }))
 
 export function EventForm({ event, onSaved, onCancel }: EventFormProps) {
   const [serverError, setServerError] = React.useState<string | null>(null)
@@ -90,7 +89,8 @@ export function EventForm({ event, onSaved, onCancel }: EventFormProps) {
   const rolesLocked = event !== undefined && event.status !== "draft"
   const categories = Array.from(new Set<string>([...EVENT_CATEGORIES, ...(event ? [event.category] : [])]))
 
-  const submit = handleSubmit(async (dto) => {
+  const submit = handleSubmit(async (values) => {
+    const dto = { ...values, staffRoles: withFullDays(values.staffRoles) }
     setServerError(null)
     try {
       if (!event) {

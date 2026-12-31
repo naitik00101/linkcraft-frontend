@@ -76,6 +76,16 @@ export const fmtDateTime = (iso: string): string =>
     minute: "2-digit",
   })
 
+/** Local "YYYY-MM-DDTHH:mm", the format date inputs need. The first 10 characters are the local day. */
+export const toDateTimeLocal = (iso: string): string => {
+  const d = new Date(iso)
+  const pad = (n: number) => String(n).padStart(2, "0")
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+/** The chosen day is included: applications close when it ends. `day` is "YYYY-MM-DD" in the user's own time zone. */
+export const endOfDay = (day: string): Date => new Date(`${day}T23:59:59`)
+
 /** An action that calls the API, then refreshes the view. */
 export const act = (
   label: string,
