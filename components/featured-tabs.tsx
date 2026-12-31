@@ -126,7 +126,7 @@ function FeaturedCard({ item }: { item: FeaturedItem }) {
       <p className="org">{item.org}</p>
       <div className="feat-meta">
         {item.meta.map((m) => (
-          <span key={m.text}>
+          <span key={m.icon}>
             <Icon name={m.icon} size={14} />
             {m.text}
           </span>
