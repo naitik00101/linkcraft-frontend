@@ -49,7 +49,8 @@ function parseUrlCandidate(raw: string | undefined): URL | null {
 }
 
 export function getSiteUrl(): URL {
-  const fromEnv = parseUrlCandidate(process.env.FRONTEND_URL)
+  // NEXT_PUBLIC_SITE_URL is the older name; deployments that still set it keep working.
+  const fromEnv = parseUrlCandidate(process.env.FRONTEND_URL) ?? parseUrlCandidate(process.env.NEXT_PUBLIC_SITE_URL)
   if (fromEnv) return fromEnv
 
   const fromVercel = parseUrlCandidate(
