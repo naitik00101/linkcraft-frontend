@@ -10,6 +10,7 @@
 
 import type { Metadata } from "next"
 import { Inter, Manrope, Source_Code_Pro } from "next/font/google"
+import { preload } from "react-dom"
 
 import "./globals.css"
 import "./styles/kit.css"
@@ -29,11 +30,13 @@ import "./styles/talent.css"
 import "./styles/settings-tabs.css"
 import "./styles/people.css"
 import "./styles/pages.css"
+import "./styles/loader.css"
 import { siteConfig } from "@/config/site"
 import { DEFAULT_OG_IMAGE, getSiteUrl } from "@/lib/seo"
 import { AuthProvider } from "@/components/auth/auth-provider"
 import { EngagementProvider } from "@/components/engagement-provider"
 import { Toaster } from "@/components/ui/toaster"
+import { NavProgress } from "@/components/nav-progress"
 
 const defaultTitle = `${siteConfig.name}: where connections become opportunities`
 
@@ -115,12 +118,14 @@ export default function RootLayout({
 }: {
   children: React.ReactNode
 }) {
+  preload("/logo-mark.png", { as: "image" })
   return (
     <html
       lang="en"
       className={`${inter.variable} ${manrope.variable} ${sourceCodePro.variable}`}
     >
       <body>
+        <NavProgress />
         <a className="skip" href="#main">
           Skip to content
         </a>

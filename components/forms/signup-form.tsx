@@ -5,10 +5,10 @@ import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { SIGNUP_ROLES, type SignupRole } from "@linkcraft/contracts"
-import { useForm } from "react-hook-form"
+import { useForm, type Path } from "react-hook-form"
 
 import { authApi } from "@/lib/api/auth"
-import { errorMessage, isReportedGlobally } from "@/lib/api/client"
+import { applyApiErrors } from "@/lib/forms/apply-api-errors"
 import { safeNextPath } from "@/lib/auth/session"
 import { useRedirectIfSignedIn } from "@/components/auth/auth-provider"
 import { signupSchema, type SignupData } from "@/lib/validations/auth"
@@ -37,13 +37,13 @@ const ROLE_OPTIONS: RoleOption[] = [
     value: "member",
     title: "Member",
     shortLabel: "Member",
-    description: "Find jobs, events and opportunities",
-    line: "Apply to jobs and projects, and register for events.",
+    description: "Find jobs and paid event work",
+    line: "Apply to jobs and projects, and get hired for paid work at events.",
     icon: "user",
     tone: "blue",
     points: [
       "Apply to jobs, projects and collaborations",
-      "Register for events and join waitlists",
+      "Apply for paid roles at events",
       "Track every application in one list",
     ],
   },
@@ -79,14 +79,14 @@ const ROLE_OPTIONS: RoleOption[] = [
     value: "organizer",
     title: "Organizer",
     shortLabel: "Organizer",
-    description: "Run events, no company needed",
-    line: "Run events with seats, a waitlist, registrations and crew.",
+    description: "Run events and hire paid crew",
+    line: "Run events and hire the paid crew you need for each one.",
     icon: "ticket",
     tone: "orange",
     points: [
       "Organizer page for your group",
-      "Events with seats and a waitlist",
-      "Registrations, participants and crew",
+      "Events with paid roles and pay",
+      "Review applicants and hire crew",
     ],
   },
 ]
@@ -103,11 +103,13 @@ export function SignupForm() {
   useRedirectIfSignedIn(next)
   const [serverError, setServerError] = React.useState<string | null>(null)
   const [selected, setSelected] = React.useState<SignupRole>(initialRole)
+  const [redirecting, setRedirecting] = React.useState(false)
 
   const {
     register,
     handleSubmit,
     setValue,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<SignupData>({
     resolver: zodResolver(signupSchema),
@@ -139,11 +141,14 @@ export function SignupForm() {
       await authApi.signUp({ name, email, password, roles })
       const params = new URLSearchParams({ email })
       if (next) params.set("next", next)
+      setRedirecting(true)
       router.push(`/verify-email?${params.toString()}`)
     } catch (error) {
-      if (!isReportedGlobally(error)) setServerError(errorMessage(error))
+      applyApiErrors(error, (path, message) => setError(path as Path<SignupData>, { message }), setServerError)
     }
   })
+
+  const busy = isSubmitting || redirecting
 
   return (
     <div className="lc-signup-shell">
@@ -284,8 +289,8 @@ export function SignupForm() {
                 {errors.terms.message}
               </span>
             )}
-            <Button type="submit" size="lg" block disabled={isSubmitting}>
-              {isSubmitting
+            <Button type="submit" size="lg" block loading={busy}>
+              {busy
                 ? "Creating account…"
                 : `Create account as ${active.shortLabel}`}
             </Button>

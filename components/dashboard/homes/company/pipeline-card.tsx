@@ -8,6 +8,7 @@ import { Badge, type BadgeProps } from "@/components/ui/badge"
 import { Mark, timeAgo, toneFor } from "@/components/kit"
 
 import { PIPELINE_STAGES, type Pipeline, type PipelineStage } from "./load"
+import { EmptyPlaceholder } from "@/components/empty-placeholder"
 
 const STAGE_LABEL: Record<PipelineStage, string> = {
   applied: "Applied",
@@ -42,9 +43,15 @@ export function PipelineCard({ pipeline }: { pipeline: Pipeline | null }) {
         {pipeline && <span className="ch-sub">{pipeline.listing.title}</span>}
       </div>
       {!pipeline ? (
-        <p className="ch-empty">Open an opportunity to see its applicants here.</p>
+        <EmptyPlaceholder className="empty-sm">
+          <EmptyPlaceholder.Icon name="users" />
+          <EmptyPlaceholder.Description>Open an opportunity to see its applicants here.</EmptyPlaceholder.Description>
+        </EmptyPlaceholder>
       ) : !total && !pipeline.latest.length ? (
-        <p className="ch-empty">No applicants yet for {pipeline.listing.title}.</p>
+        <EmptyPlaceholder className="empty-sm">
+          <EmptyPlaceholder.Icon name="users" />
+          <EmptyPlaceholder.Description>No applicants yet for {pipeline.listing.title}.</EmptyPlaceholder.Description>
+        </EmptyPlaceholder>
       ) : (
         <>
           <div className="ch-pipe">

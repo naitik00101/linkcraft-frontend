@@ -390,6 +390,11 @@
   background: #f4f6fa;
 }
 
+.sh-mi:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
 .sh-mi small {
   margin-left: auto;
   font-size: 12px;
@@ -406,6 +411,7 @@
   font-size: 13.5px;
   line-height: 1.4;
   text-decoration: none;
+  overflow-wrap: anywhere;
 }
 
 .sh-nt:hover {
@@ -431,6 +437,9 @@
 }
 
 .sh-nt-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   align-self: flex-start;
   padding: 4px 8px;
   border: 0;

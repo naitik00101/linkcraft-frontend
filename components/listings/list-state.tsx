@@ -3,6 +3,7 @@
  */
 
 import { Button } from "@/components/ui/button"
+import { Loader } from "@/components/ui/loader"
 import { Icons } from "@/components/icons"
 
 /** Error banner shared by every API-backed list. `onRetry` re-runs the failed request. */
@@ -33,7 +34,14 @@ export function LoadMore({
   return (
     <div className="load-more">
       <Button variant="light" disabled={loading} onClick={onClick}>
-        {loading ? "Loading…" : "Load more"}
+        {loading ? (
+          <>
+            <Loader variant="inline" />
+            Loading
+          </>
+        ) : (
+          "Load more"
+        )}
       </Button>
     </div>
   )

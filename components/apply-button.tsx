@@ -7,6 +7,7 @@ import { api } from "@/lib/api/domain"
 import { errorMessage } from "@/lib/api/client"
 import { toast } from "@/hooks/use-toast"
 import { Button } from "@/components/ui/button"
+import { Loader } from "@/components/ui/loader"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Input } from "@/components/ui/input"
@@ -104,8 +105,8 @@ export function ApplyForm({
           {error}
         </p>
       )}
-      <Button type="submit" size="lg" block disabled={busy}>
-        <Icons.send size={16} />
+      <Button type="submit" size="lg" block disabled={busy} aria-busy={busy || undefined}>
+        {busy ? <Loader variant="inline" label="Sending" /> : <Icons.send size={16} />}
         {busy ? "Sending…" : label}
       </Button>
     </form>

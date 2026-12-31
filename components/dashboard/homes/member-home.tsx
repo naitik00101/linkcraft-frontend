@@ -7,12 +7,11 @@ import {
   type ApplicationStatus,
   type ApplicationView,
   type AuthUser,
-  type RegistrationStatus,
 } from "@linkcraft/contracts"
 
 import { api } from "@/lib/api/domain"
 import { errorMessage, isReportedGlobally } from "@/lib/api/client"
-import { toEventItem, toOpportunity } from "@/lib/adapters"
+import { toOpportunity } from "@/lib/adapters"
 import { firstName, initials } from "@/lib/utils"
 import { statusLabel, targetHref, targetTitle } from "@/lib/dashboard-live/common"
 import { useApi } from "@/hooks/use-api"
@@ -25,6 +24,7 @@ import { Icon } from "@/components/icons"
 import { ListError } from "@/components/listings/list-state"
 import { SaveButton } from "@/components/save-button"
 import { useEngagement } from "@/components/engagement-provider"
+import { EmptyPlaceholder } from "@/components/empty-placeholder"
 
 export interface MemberHomeProps {
   user: AuthUser
@@ -39,12 +39,6 @@ const APP_TONE: Record<ApplicationStatus, Tone> = {
   hired: "success",
   rejected: "destructive",
   withdrawn: "secondary",
-}
-
-const REG_TONE: Record<RegistrationStatus, Tone> = {
-  registered: "default",
-  waitlist: "warning",
-  cancelled: "secondary",
 }
 
 const FLOW = ["Applied", "Shortlisted", "In conversation", "Hired or Rejected"]
@@ -107,12 +101,12 @@ function Feed({
   }
   if (!count) {
     return (
-      <div className="mh-empty">
-        <p>{empty}</p>
+      <EmptyPlaceholder className="empty-sm">
+        <EmptyPlaceholder.Description>{empty}</EmptyPlaceholder.Description>
         <Link href={action.href} className={buttonVariants({ size: "sm", variant: "light" })}>
           {action.label}
         </Link>
-      </div>
+      </EmptyPlaceholder>
     )
   }
   return <div className="mh-list">{children}</div>
@@ -128,7 +122,7 @@ function Hero({ user, category }: { user: AuthUser; category: string }) {
       : { label: "Jobs", href: "/explore?tab=job" },
     { label: "Projects", href: "/explore?tab=project" },
     { label: "Events", href: "/explore?tab=event", icon: "calendar" as const },
-    { label: "Crew and volunteer roles", href: "/explore?tab=event", icon: "userplus" as const },
+    { label: "Paid event roles", href: "/events?tab=staff", icon: "userplus" as const },
   ]
 
   const submit = (e: React.FormEvent) => {
@@ -146,12 +140,13 @@ function Hero({ user, category }: { user: AuthUser; category: string }) {
         <h1 id="mh-hi" suppressHydrationWarning>
           {greeting(now.getHours())}, {firstName(user)}
         </h1>
-        <p className="mh-lede">Your applications, your tickets and new matches for you.</p>
+        <p className="mh-lede">Your applications, event work and new matches for you.</p>
       </div>
       <form className="mh-search" role="search" onSubmit={submit}>
         <Icon name="search" size={18} aria-hidden="true" />
         <input
           type="search"
+          autoComplete="off"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Search jobs, projects and events"
@@ -176,7 +171,6 @@ function Hero({ user, category }: { user: AuthUser; category: string }) {
 function Applications() {
   const list = useApi(() => api.applications.mine(), [])
   const [changed, setChanged] = React.useState<Map<string, ApplicationView>>(new Map())
-  const [pending, setPending] = React.useState<string | null>(null)
   const items = (list.data?.items ?? [])
     .filter((a) => a.kind !== "staff")
     .slice(0, 4)
@@ -184,14 +178,11 @@ function Applications() {
 
   const withdraw = async (a: ApplicationView) => {
     if (!window.confirm("Withdraw this application?")) return
-    setPending(a.id)
     try {
       const next = await api.applications.withdraw(a.id)
       setChanged((prev) => new Map(prev).set(a.id, next))
     } catch (e) {
       if (!isReportedGlobally(e)) toast(errorMessage(e))
-    } finally {
-      setPending(null)
     }
   }
 
@@ -235,13 +226,8 @@ function Applications() {
                   Open chat
                 </Link>
               ) : a.status === "applied" ? (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  disabled={pending === a.id}
-                  onClick={() => void withdraw(a)}
-                >
-                  {pending === a.id ? "Withdrawing…" : "Withdraw"}
+                <Button size="sm" variant="ghost" onClick={() => withdraw(a)}>
+                  Withdraw
                 </Button>
               ) : (
                 href && (
@@ -258,67 +244,18 @@ function Applications() {
   )
 }
 
-function Events({ regs }: { regs: ReturnType<typeof useRegistrations> }) {
-  const now = Date.now()
-  const items = (regs.data ?? [])
-    .filter((r) => r.status !== "cancelled" && new Date(r.event.startsAt).getTime() >= now)
-    .sort((a, b) => a.event.startsAt.localeCompare(b.event.startsAt))
-    .slice(0, 3)
-
-  return (
-    <section className="mh-card" aria-labelledby="mh-events">
-      <Head id="mh-events" title="My events" href="/dashboard/member/events" label="See all" />
-      <Feed
-        state={regs}
-        count={items.length}
-        empty="No upcoming events."
-        action={{ href: "/explore?tab=event", label: "Find events" }}
-      >
-        {items.map((r) => {
-          const ev = toEventItem(r.event)
-          return (
-            <Link className="mh-feed mh-link" href={`/events/${r.event.slug}`} key={r.id}>
-              <span className="mh-day">
-                {ev.dow}
-                <b>{ev.day}</b>
-              </span>
-              <div className="mh-text">
-                <b>{r.event.title}</b>
-                <span>
-                  {r.event.org.name} · {ev.time}
-                </span>
-                {r.status === "waitlist" && (
-                  <span className="mh-note">You move in when a seat opens.</span>
-                )}
-              </div>
-              <Badge variant={REG_TONE[r.status]}>
-                {r.status === "registered" && <Icon name="ticket" size={13} aria-hidden="true" />}
-                {r.status === "registered"
-                  ? "Ticket"
-                  : r.waitlistPosition
-                    ? `Waitlist #${r.waitlistPosition}`
-                    : "Waitlist"}
-              </Badge>
-            </Link>
-          )
-        })}
-      </Feed>
-    </section>
-  )
-}
-
 function Crew() {
   const list = useApi(() => api.applications.mine({ kind: "staff" }), [])
   const items = (list.data?.items ?? []).slice(0, 3)
 
   return (
     <section className="mh-card" aria-labelledby="mh-crew">
-      <Head id="mh-crew" title="Crew and volunteer" href="/dashboard/member/crew" label="See all" />
+      <Head id="mh-crew" title="Event work" href="/dashboard/member/crew" label="See all" />
       <Feed
         state={list}
         count={items.length}
-        empty="No crew or volunteer applications yet."
-        action={{ href: "/explore?tab=event", label: "Open roles" }}
+        empty="No event work yet."
+        action={{ href: "/events?tab=staff", label: "Find paid roles" }}
       >
         {items.map((a) => (
           <div className="mh-feed" key={a.id}>
@@ -368,12 +305,13 @@ function Jobs({ category, ready }: { category: string; ready: boolean }) {
           ))}
         </div>
       ) : items.length === 0 ? (
-        <div className="mh-card mh-empty">
-          <p>No open listings right now.</p>
+        <EmptyPlaceholder className="mh-card empty-sm">
+          <EmptyPlaceholder.Icon name="briefcase" />
+          <EmptyPlaceholder.Description>No open listings right now.</EmptyPlaceholder.Description>
           <Link href="/explore" className={buttonVariants({ size: "sm", variant: "light" })}>
             Explore
           </Link>
-        </div>
+        </EmptyPlaceholder>
       ) : (
         <div className="mh-grid">
           {items.map((l) => {
@@ -406,34 +344,21 @@ function Jobs({ category, ready }: { category: string; ready: boolean }) {
   )
 }
 
-function useRegistrations() {
-  return useApi(() => api.events.myRegistrations(), [])
-}
-
 export function MemberHome({ user }: MemberHomeProps) {
   const profile = useApi(() => api.profiles.mine(), [])
   const overview = useApi(() => api.engagement.overview(), [])
-  const regs = useRegistrations()
   const category = profile.data?.category ?? ""
   const c = overview.data?.counts
-  const tickets = (regs.data ?? []).filter((r) => r.status === "registered").length
-  const waitlist = (regs.data ?? []).filter((r) => r.status === "waitlist").length
 
   return (
     <div className="mh">
       <Hero user={user} category={category} />
       <section className="mh-card mh-stats" aria-label="Your numbers">
-        {overview.error || regs.error ? (
+        {overview.error ? (
           <div className="mh-pad">
-            <ListError
-              message={overview.error ?? regs.error ?? ""}
-              onRetry={() => {
-                overview.reload()
-                regs.reload()
-              }}
-            />
+            <ListError message={overview.error} onRetry={overview.reload} />
           </div>
-        ) : !c || regs.loading ? (
+        ) : !c ? (
           <Skeleton className="mh-skel" aria-hidden="true" />
         ) : (
           <StatStrip
@@ -441,11 +366,7 @@ export function MemberHome({ user }: MemberHomeProps) {
             items={[
               { value: String(c.sent ?? 0), label: "Applications sent" },
               { value: String(c.shortlisted ?? 0), label: "Shortlisted or in conversation" },
-              {
-                value: String(tickets),
-                label: tickets === 1 ? "Event ticket" : "Event tickets",
-                hint: waitlist ? `plus ${waitlist} waitlist` : undefined,
-              },
+              { value: String(c.crew ?? 0), label: "Event work applications" },
               { value: String(c.saved ?? 0), label: "Saved" },
             ]}
           />
@@ -454,7 +375,6 @@ export function MemberHome({ user }: MemberHomeProps) {
       <div className="mh-cols">
         <Applications />
         <div className="mh-side">
-          <Events regs={regs} />
           <Crew />
         </div>
       </div>

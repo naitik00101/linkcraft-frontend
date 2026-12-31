@@ -14,7 +14,8 @@ import { settingsView } from "./settings"
 
 const shared = (views: Record<string, LiveView>): Record<string, LiveView> => ({
   ...views,
-  events: memberViews.events,
+  crew: memberViews.crew,
+  events: memberViews.crew,
   messages: memberViews.messages,
   saved: memberViews.saved,
   settings: settingsView,
@@ -26,7 +27,6 @@ export const liveViews: Record<DashboardRole, Record<string, LiveView>> = {
   company: shared({
     ...companyViews,
     manage: organizerViews.manage,
-    registrations: organizerViews.registrations,
     staff: organizerViews.staff,
     create: organizerViews.create,
   }),

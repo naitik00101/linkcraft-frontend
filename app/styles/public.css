@@ -2,6 +2,7 @@
   display: flex;
   flex-direction: column;
   gap: 20px;
+  overflow-wrap: anywhere;
 }
 .dl.pb-page {
   display: grid;
@@ -233,18 +234,13 @@
   color: var(--k-muted);
 }
 
-.pb-skel {
-  height: 120px;
-  border-radius: 12px;
-}
-
-.pb-seats {
+.pb-crewbar {
   display: flex;
   flex-direction: column;
   gap: 8px;
   font-size: 13px;
 }
-.pb-seats b {
+.pb-crewbar b {
   color: var(--k-navy);
 }
 .pb-bar {
@@ -268,11 +264,6 @@
   border-radius: 999px;
 }
 
-.pb-state {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
 .pb-line {
   display: flex;
   align-items: flex-start;
@@ -287,20 +278,6 @@
   color: var(--green-fg, #0b6e3b);
 }
 .pb-line b {
-  color: var(--k-navy);
-}
-.pb-me {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 13px;
-}
-.pb-me > span {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.pb-me b {
   color: var(--k-navy);
 }
 

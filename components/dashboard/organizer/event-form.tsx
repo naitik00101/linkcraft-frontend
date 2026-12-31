@@ -8,11 +8,12 @@ import {
   type EventBodyDto,
   type EventView,
 } from "@linkcraft/contracts"
-import { useFieldArray, useForm } from "react-hook-form"
+import { useFieldArray, useForm, type Path } from "react-hook-form"
 import type { z } from "zod"
 
 import { EVENT_CATEGORIES } from "@/config/taxonomy"
 import { errorMessage } from "@/lib/api/client"
+import { applyApiErrors } from "@/lib/forms/apply-api-errors"
 import { api } from "@/lib/api/domain"
 import { toast } from "@/hooks/use-toast"
 import { Button } from "@/components/ui/button"
@@ -65,8 +66,8 @@ const defaultsFor = (e?: EventView): EventInput =>
         startsAt: "",
         mode: "on-site",
         category: EVENT_CATEGORIES[0],
-        capacity: 50,
-        staffRoles: [],
+        capacity: 10,
+        staffRoles: [{ role: "", slots: 1, pay: "", deadline: undefined }],
         schedule: [],
       }
 
@@ -77,6 +78,7 @@ export function EventForm({ event, onSaved, onCancel }: EventFormProps) {
     control,
     handleSubmit,
     setValue,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<EventInput, unknown, EventBodyDto>({
     resolver: zodResolver(EventBodySchema),
@@ -100,6 +102,7 @@ export function EventForm({ event, onSaved, onCancel }: EventFormProps) {
       }
       onSaved()
     } catch (error) {
+      applyApiErrors(error, (path, message) => setError(path as Path<EventInput>, { message }))
       setServerError(errorMessage(error))
     }
   })
@@ -125,7 +128,7 @@ export function EventForm({ event, onSaved, onCancel }: EventFormProps) {
           <FormField id="ev_starts" label="Starts" error={errors.startsAt?.message}>
             <Input id="ev_starts" type="datetime-local" {...register("startsAt")} />
           </FormField>
-          <FormField id="ev_cap" label="Seats" error={errors.capacity?.message}>
+          <FormField id="ev_cap" label="People needed" error={errors.capacity?.message}>
             <Input id="ev_cap" type="number" min={1} {...register("capacity", { valueAsNumber: true })} />
           </FormField>
           <FormField id="ev_mode" label="Format" error={errors.mode?.message}>
@@ -175,9 +178,9 @@ export function EventForm({ event, onSaved, onCancel }: EventFormProps) {
         </fieldset>
 
         <fieldset className="ov-set">
-          <legend>Crew roles</legend>
+          <legend>Paid roles</legend>
           {rolesLocked ? (
-            <p className="mut">Crew roles are fixed once an event is published.</p>
+            <p className="mut">Paid roles are fixed once an event is published.</p>
           ) : (
             <>
               {roles.fields.map((item, i) => (
@@ -194,7 +197,7 @@ export function EventForm({ event, onSaved, onCancel }: EventFormProps) {
                     />
                   </FormField>
                   <FormField id={`ev_sr_${i}_pay`} label="Pay" error={errors.staffRoles?.[i]?.pay?.message}>
-                    <Input id={`ev_sr_${i}_pay`} placeholder="Volunteer" {...register(`staffRoles.${i}.pay`)} />
+                    <Input id={`ev_sr_${i}_pay`} placeholder="₹1,500 per shift" {...register(`staffRoles.${i}.pay`)} />
                   </FormField>
                   <FormField
                     id={`ev_sr_${i}_dl`}
@@ -217,8 +220,13 @@ export function EventForm({ event, onSaved, onCancel }: EventFormProps) {
                 size="sm"
                 onClick={() => roles.append({ role: "", slots: 1, pay: "", deadline: undefined })}
               >
-                Add crew role
+                Add paid role
               </Button>
+              {(errors.staffRoles?.root?.message ?? errors.staffRoles?.message) && (
+                <p className="form-err" role="alert">
+                  {errors.staffRoles?.root?.message ?? errors.staffRoles?.message}
+                </p>
+              )}
             </>
           )}
         </fieldset>

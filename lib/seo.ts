@@ -10,7 +10,7 @@ import { siteConfig } from "@/config/site"
 
 const DEFAULT_PROD_URL = "https://linkcraft-front.vercel.app"
 const DEFAULT_DEV_URL = "http://localhost:3000"
-export const DEFAULT_OG_IMAGE = "/logo-mark.png"
+export const DEFAULT_OG_IMAGE = "/og-image.png"
 
 export type JsonLdValue =
   | string
@@ -206,11 +206,6 @@ export function eventJsonLd(event: EventView, image?: string): JsonLdObject {
       name: event.org.name,
       url: absoluteUrl(`/organizers/${event.org.slug}`),
     },
-    maximumAttendeeCapacity: event.capacity,
-    remainingAttendeeCapacity: Math.max(
-      event.capacity - event.registeredCount,
-      0
-    ),
   }
 }
 

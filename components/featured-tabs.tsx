@@ -18,6 +18,7 @@ import type { EventItem, Opportunity } from "@/types"
 import { Badge, type BadgeProps } from "@/components/ui/badge"
 import { PillTabs } from "@/components/ui/tabs"
 import { Icon, Icons, type IconName } from "@/components/icons"
+import { EmptyPlaceholder } from "@/components/empty-placeholder"
 
 type Kind = "all" | "job" | "project" | "event"
 
@@ -168,7 +169,11 @@ export function FeaturedTabs({
           ))}
         </div>
       ) : (
-        <p className="mut">Nothing is published yet. Check back soon.</p>
+        <EmptyPlaceholder>
+          <EmptyPlaceholder.Icon name="layers" />
+          <EmptyPlaceholder.Title>Nothing is published yet</EmptyPlaceholder.Title>
+          <EmptyPlaceholder.Description>Check back soon.</EmptyPlaceholder.Description>
+        </EmptyPlaceholder>
       )}
     </>
   )

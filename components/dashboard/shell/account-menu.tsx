@@ -2,6 +2,7 @@ import Link from "next/link"
 import type { RoleSummaryView, UserRole } from "@linkcraft/contracts"
 
 import { Avatar } from "@/components/ui/avatar"
+import { Loader } from "@/components/ui/loader"
 import { Icons } from "@/components/icons"
 import { RoleRows } from "@/components/dashboard/shell/roles"
 
@@ -75,7 +76,7 @@ export function AccountMenu({
         disabled={leaving}
         aria-busy={leaving}
       >
-        <Icons.arrow size={16} />
+        {leaving ? <Loader variant="inline" label="Logging out" /> : <Icons.arrow size={16} />}
         {leaving ? "Logging out…" : "Log out"}
       </button>
     </div>

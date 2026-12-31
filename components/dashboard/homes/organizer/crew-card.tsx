@@ -26,8 +26,8 @@ export function CrewCard({ events, applicants, onChanged }: CrewCardProps) {
   )
   const title =
     events.length === 1
-      ? `Crew and volunteers · ${events[0].title}`
-      : "Crew and volunteers"
+      ? `Crew · ${events[0].title}`
+      : "Crew"
 
   const move = (a: ApplicationView, status: "shortlisted" | "rejected") => async () => {
     await api.applications.setStatus(a.id, status)
@@ -58,7 +58,7 @@ export function CrewCard({ events, applicants, onChanged }: CrewCardProps) {
                 <div className="mi">
                   <b>{r.role}</b>
                   <small>
-                    {r.filled} of {r.slots} filled · {r.pay || "Volunteer"}
+                    {r.filled} of {r.slots} filled · {r.pay || "Pay on request"}
                     {r.deadline ? ` · apply by ${fmtDate(r.deadline)}` : ""}
                     {events.length > 1 ? ` · ${r.event}` : ""}
                   </small>

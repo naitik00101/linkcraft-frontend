@@ -37,10 +37,10 @@ const PICK_NOTE: Record<SignupRole, string> = {
 }
 
 const KEEPS: Record<SignupRole, string> = {
-  member: "Your applications, tickets and messages",
+  member: "Your applications, event work and messages",
   freelancer: "Your profile, proposals and messages",
   company: "Your listings, applicants and messages",
-  organizer: "Your events, registrations and crew",
+  organizer: "Your events, paid roles and crew",
 }
 
 const STEPS = ["Choose", "Set up", "Done"]
@@ -147,7 +147,7 @@ export function AddRoleTab({ user }: AddRoleTabProps) {
     try {
       await api.profiles.setActiveRole(pick)
       await refreshUser()
-      router.push(`/dashboard/${pick}`)
+      router.push(`/onboarding?role=${pick}`)
     } catch (error) {
       reportError(error)
       setSaving(false)
@@ -362,7 +362,7 @@ export function AddRoleTab({ user }: AddRoleTabProps) {
             </ul>
             <div className="st-actions st-start">
               <Button onClick={openHome} disabled={saving}>
-                Open {label} home
+                Set up {label}
               </Button>
               <Button variant="light" onClick={toRoles} disabled={saving}>
                 Back to Roles

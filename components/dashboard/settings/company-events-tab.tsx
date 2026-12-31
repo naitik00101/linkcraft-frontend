@@ -26,7 +26,6 @@ export interface CompanyEventsTabProps {
 
 const MENU = [
   { label: "Manage events", href: "/dashboard/company/manage", icon: Icons.calendar },
-  { label: "Registrations", href: "/dashboard/company/registrations", icon: Icons.list },
   { label: "Crew", href: "/dashboard/company/staff", icon: Icons.userplus },
 ]
 

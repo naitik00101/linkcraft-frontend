@@ -4,6 +4,7 @@ import Link from "next/link"
 
 import { AuthSplitShell } from "@/components/auth/auth-split-shell"
 import { ResetPasswordForm } from "@/components/forms/reset-password-form"
+import { Loader } from "@/components/ui/loader"
 
 export const metadata: Metadata = {
   title: "Choose a new password",
@@ -15,7 +16,7 @@ export default function ResetPasswordPage() {
     <AuthSplitShell>
       <h1>Choose a new password</h1>
       <p className="lead">Pick a strong password you have not used before.</p>
-      <Suspense>
+      <Suspense fallback={<Loader />}>
         <ResetPasswordForm />
       </Suspense>
       <p className="alt">

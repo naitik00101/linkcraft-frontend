@@ -1,7 +1,7 @@
 import Link from "next/link"
 
 import type { EventItem } from "@/types"
-import { seatsLabel } from "@/lib/utils"
+import { crewLabel } from "@/lib/utils"
 import { EventPoster, MetaLine } from "@/components/kit"
 import { Button, buttonVariants } from "@/components/ui/button"
 
@@ -54,13 +54,13 @@ export function EventCard({ event: ev, tab = "upcoming" }: EventCardProps) {
             items={[
               `${ev.dow}, ${ev.day} ${ev.mon}`,
               ev.city,
-              ev.status === "Registration open" ? seatsLabel(ev) : ev.status,
+              crewLabel(ev),
             ]}
           />
         </div>
-        {tab === "staff" && staff > 0 && (
+        {staff > 0 && (
           <p className="pp-note">
-            {staff} staff needed:{" "}
+            {staff} needed:{" "}
             {ev.staff.map((x) => x.role.toLowerCase()).join(", ")}. Apply by{" "}
             {ev.staff[0].deadline}.
           </p>
@@ -71,13 +71,13 @@ export function EventCard({ event: ev, tab = "upcoming" }: EventCardProps) {
           </p>
         )}
         <div className="k-actions k-raise">
-          {ev.status === "Full" ? (
+          {ev.status === "Fully staffed" ? (
             <Button size="sm" disabled>
-              Full
+              Fully staffed
             </Button>
           ) : (
             <Link className={buttonVariants({ size: "sm" })} href={href}>
-              {ev.status === "Waitlist" ? "Join waitlist" : "Register"}
+              See paid roles
             </Link>
           )}
         </div>

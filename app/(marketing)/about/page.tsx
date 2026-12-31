@@ -17,7 +17,7 @@ const PILLARS: { icon: IconName; title: string; text: string }[] = [
   {
     icon: "calendar",
     title: "Events",
-    text: "Discover and take part. Listings, registrations, event staffing and organizer tools.",
+    text: "Find work. Listings, paid event roles and organizer tools.",
   },
   {
     icon: "briefcase",

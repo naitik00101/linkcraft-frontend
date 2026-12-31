@@ -86,10 +86,17 @@ export function toOpportunity(l: ListingView): Opportunity {
   }
 }
 
-// Maps a backend event view into an EventItem, splitting startsAt into calendar fields and computing open seats.
+export function crewCounts(e: Pick<EventView, "staffRoles">): { hired: number; open: number } {
+  return e.staffRoles.reduce(
+    (acc, r) => ({ hired: acc.hired + r.filled, open: acc.open + Math.max(r.slots - r.filled, 0) }),
+    { hired: 0, open: 0 }
+  )
+}
+
+// Maps a backend event view into an EventItem, splitting startsAt into calendar fields and counting open paid places.
 export function toEventItem(e: EventView): EventItem {
   const d = new Date(e.startsAt)
-  const left = Math.max(e.capacity - e.registeredCount, 0)
+  const left = crewCounts(e).open
   // console.debug("[adapters] toEventItem", { id: e.id, left, staffRoles: e.staffRoles.length })
   return {
     id: e.id,
@@ -108,12 +115,12 @@ export function toEventItem(e: EventView): EventItem {
     mode: e.mode === "remote" ? "Remote" : "On-site",
     cap: e.capacity,
     left,
-    status: left === 0 ? "Waitlist" : "Registration open",
+    status: left === 0 ? "Fully staffed" : "Hiring",
     staff: e.staffRoles.map((r) => ({
       id: r.id,
       role: r.role,
       n: Math.max(r.slots - r.filled, 0),
-      pay: r.pay || "Unpaid",
+      pay: r.pay || "Pay on request",
       deadline: r.deadline ? shortDate(r.deadline) : "event day",
     })),
     work: [],

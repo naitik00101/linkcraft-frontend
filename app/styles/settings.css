@@ -96,6 +96,7 @@
 .st-grow {
   flex: 1 1 auto;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 .st-cht {
   margin: 0;

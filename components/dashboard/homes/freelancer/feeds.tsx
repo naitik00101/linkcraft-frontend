@@ -8,7 +8,7 @@ import { api } from "@/lib/api/domain"
 import { toEventItem, toOpportunity } from "@/lib/adapters"
 import { statusVariant } from "@/lib/dashboard"
 import { statusLabel } from "@/lib/dashboard-live/common"
-import { initials } from "@/lib/utils"
+import { crewLabel, initials } from "@/lib/utils"
 import { useApi } from "@/hooks/use-api"
 import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
@@ -17,6 +17,7 @@ import { JobCard, Mark, timeAgo, toneFor } from "@/components/kit"
 
 import { SERVICE_LIMIT } from "./limits"
 import { LoadState, Panel } from "./panel"
+import { EmptyPlaceholder } from "@/components/empty-placeholder"
 
 type Loaded<T> = ReturnType<typeof useApi<T>>
 
@@ -210,9 +211,13 @@ export function Services({ services }: { services: MyProfileView["services"] }) 
           </div>
         ))
       ) : (
-        <div className="fh-msg">
-          No services yet. <Link href={`${BASE}/services`}>Add a service</Link>
-        </div>
+        <EmptyPlaceholder className="empty-sm">
+          <EmptyPlaceholder.Icon name="layers" />
+          <EmptyPlaceholder.Description>No services yet.</EmptyPlaceholder.Description>
+          <Link className="btn sm l" href={`${BASE}/services`}>
+            Add a service
+          </Link>
+        </EmptyPlaceholder>
       )}
     </Panel>
   )
@@ -220,49 +225,36 @@ export function Services({ services }: { services: MyProfileView["services"] }) 
 
 export function Events() {
   const state = useApi(async () => {
-    const now = Date.now()
-    return (await api.events.myRegistrations())
-      .filter((r) => r.status !== "cancelled" && new Date(r.event.startsAt).getTime() >= now)
-      .sort((a, b) => a.event.startsAt.localeCompare(b.event.startsAt))
-      .slice(0, SHOWN)
+    const page = await api.events.list({ staff: "true" })
+    return page.items.map(toEventItem).filter((ev) => ev.left > 0).slice(0, SHOWN)
   }, [])
 
   return (
-    <Panel title="Events" link={{ label: "Find events", href: "/events" }}>
+    <Panel title="Paid event work" link={{ label: "All roles", href: "/events?tab=staff" }}>
       <LoadState
         state={state}
         label="events"
         isEmpty={(items) => !items.length}
-        empty="No upcoming events. Find one to join."
+        empty="No open paid roles right now."
       >
         {(items) =>
-          items.map((r) => {
-            const ev = toEventItem(r.event)
-            return (
-              <div className="fh-feed" key={r.id}>
-                <span className="fh-date">
-                  {ev.dow.toUpperCase()}
-                  <b>{ev.day}</b>
+          items.map((ev) => (
+            <div className="fh-feed" key={ev.id}>
+              <span className="fh-date">
+                {ev.dow.toUpperCase()}
+                <b>{ev.day}</b>
+              </span>
+              <span className="fh-feed-text">
+                <Link className="fh-link" href={`/events/${ev.slug}`}>
+                  {ev.title}
+                </Link>
+                <span className="fh-sub">
+                  {ev.staff.filter((r) => r.n > 0).map((r) => r.role).join(", ")} · {ev.mode === "Remote" ? "Remote" : ev.city}
                 </span>
-                <span className="fh-feed-text">
-                  <Link className="fh-link" href={`/events/${ev.slug}`}>
-                    {ev.title}
-                  </Link>
-                  <span className="fh-sub">
-                    {ev.mode === "Remote" ? "Remote" : ev.city} · {ev.time}
-                  </span>
-                </span>
-                {r.status === "waitlist" ? (
-                  <Badge variant="warning">Waitlist</Badge>
-                ) : (
-                  <Badge>
-                    <Icon name="ticket" size={13} />
-                    Ticket
-                  </Badge>
-                )}
-              </div>
-            )
-          })
+              </span>
+              <Badge>{crewLabel(ev)}</Badge>
+            </div>
+          ))
         }
       </LoadState>
     </Panel>

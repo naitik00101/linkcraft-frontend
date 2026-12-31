@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation"
 import { landingRole } from "@linkcraft/contracts"
 
 import { withNext } from "@/lib/auth/session"
-import { Skeleton } from "@/components/ui/skeleton"
+import { Loader } from "@/components/ui/loader"
 import { useAuth } from "@/components/auth/auth-provider"
 
 /** Keeps signed-out visitors out of /dashboard and sends users to a workspace they hold a role for. */
@@ -26,6 +26,6 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
   }, [status, user, allowed, router])
 
   // Show a placeholder (never the protected content) while loading or redirecting.
-  if (!allowed) return <Skeleton className="dash-loading" />
+  if (!allowed) return <Loader variant="page" label="Checking your session" />
   return <>{children}</>
 }

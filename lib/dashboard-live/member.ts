@@ -1,9 +1,7 @@
 import {
   WITHDRAWABLE_STATUSES,
   type ApplicationView,
-  type EventView,
   type Paged,
-  type RegistrationView,
   type SaveTarget,
   type SaveView,
 } from "@linkcraft/contracts"
@@ -19,7 +17,6 @@ import {
   fmtDate,
   live,
   messageAction,
-  registrationStatusLabel,
   statusLabel,
   targetHref,
   targetTitle,
@@ -32,7 +29,6 @@ import { MemberHome } from "@/components/dashboard/homes/member-home"
 import { JobsView } from "@/components/dashboard/member/jobs-view"
 import { CrewRoles } from "@/components/dashboard/member/crew-roles"
 
-type Registration = RegistrationView & { event: EventView }
 
 const SAVE_LABEL: Record<SaveTarget, string> = {
   listing: "Opportunity",
@@ -101,44 +97,11 @@ const applications = live<Paged<ApplicationView>>({
 const crew = live<Paged<ApplicationView>>({
   load: () => api.applications.mine({ kind: "staff" }),
   build: (page, ctx) => [
-    header("Crew and volunteer", "Help run events as crew or a volunteer."),
+    header("Event work", "Paid roles at events: the ones you applied for, and open roles you can apply to."),
     page.items.length
-      ? applicationsTable("Your crew applications", page.items, ctx)
-      : empty("No crew applications yet", "Apply for an open role below."),
+      ? applicationsTable("Your event work applications", page.items, ctx)
+      : empty("No event work yet", "Apply for an open paid role below."),
     { type: "custom", node: createElement(CrewRoles) },
-  ],
-})
-
-const events = live<Registration[]>({
-  load: () => api.events.myRegistrations(),
-  build: (regs, ctx) => [
-    header("My events", "Events you registered for with this account's email."),
-    regs.length
-      ? {
-          type: "table",
-          title: "Registrations",
-          columns: ["Event", "When", "City", "Status", ""],
-          statusColumn: 3,
-          rows: regs.map((r) => [
-            cell(r.event.title, r.event.org.name, `/events/${r.event.slug}`),
-            fmtDate(r.event.startsAt),
-            r.event.city || "Online",
-            registrationStatusLabel(r.status),
-            {
-              actions:
-                r.status !== "cancelled"
-                  ? [
-                      act("Cancel registration", ctx, () => api.events.cancelRegistration(r.event.id, r.id), {
-                        variant: "light",
-                        confirm: "Cancel this registration?",
-                        message: "Registration cancelled",
-                      }),
-                    ]
-                  : [],
-            },
-          ]),
-        }
-      : empty("No events yet", "Register for an event and your ticket or waitlist spot shows up here."),
   ],
 })
 
@@ -180,7 +143,6 @@ export const memberViews: Record<string, LiveView> = {
   applications,
   crew,
   profile: profileView("Profile"),
-  events,
   messages,
   saved,
 }

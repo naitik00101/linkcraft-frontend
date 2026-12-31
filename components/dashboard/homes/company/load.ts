@@ -6,7 +6,6 @@ import type {
   OrgView,
   Paged,
   ProfileView,
-  RegistrationView,
 } from "@linkcraft/contracts"
 
 import { apiRequest } from "@/lib/api/client"
@@ -22,8 +21,6 @@ export const PIPELINE_STAGES = [
 export type PipelineStage = (typeof PIPELINE_STAGES)[number]
 
 export const TABLE_LIMIT = 5
-
-export type Attending = RegistrationView & { event: EventView }
 
 export interface Pipeline {
   listing: ListingView
@@ -41,7 +38,6 @@ export interface CompanyHomeData {
   freelancers: ProfileView[]
   eventsOrg: OrgView | null
   nextEvent: EventView | null
-  attending: Attending[]
 }
 
 const HIRING_KINDS = ["application", "proposal"] as const
@@ -98,13 +94,12 @@ export async function loadCompanyHome(): Promise<CompanyHomeData | null> {
   const org = await api.orgs.mine("company")
   if (!org) return null
 
-  const [mine, newApplicants, inConversation, organizerOrg, registrations] =
+  const [mine, newApplicants, inConversation, organizerOrg] =
     await Promise.all([
       api.listings.mine(),
       receivedTotal("applied"),
       receivedTotal("in_conversation"),
       api.orgs.mine("organizer"),
-      api.events.myRegistrations(),
     ])
 
   const listings = [...mine].sort(byNewest)
@@ -121,7 +116,6 @@ export async function loadCompanyHome(): Promise<CompanyHomeData | null> {
     loadNextEvent(eventsOrg),
   ])
 
-  const now = Date.now()
   return {
     org,
     listings,
@@ -132,8 +126,5 @@ export async function loadCompanyHome(): Promise<CompanyHomeData | null> {
     freelancers,
     eventsOrg,
     nextEvent,
-    attending: registrations
-      .filter((r) => r.status !== "cancelled" && isUpcoming(r.event.startsAt, now))
-      .sort((a, b) => a.event.startsAt.localeCompare(b.event.startsAt)),
   }
 }

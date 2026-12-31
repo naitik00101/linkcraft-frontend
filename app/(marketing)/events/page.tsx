@@ -20,7 +20,7 @@ import { EventList } from "@/components/listings/event-list"
 export const metadata: Metadata = buildMetadata({
   title: "Discover events",
   description:
-    "Find startup events by city and category. Register to attend, apply for staffing roles, or see who is looking for speakers and partners.",
+    "Find paid work at events by city and category. Each event lists its crew roles, how many people it needs and the pay.",
   path: "/events",
 })
 
@@ -30,7 +30,7 @@ export default function Page() {
     <>
       <Hero
         title="Discover events"
-        description="Meetups, workshops and conferences. Register to attend, or apply to help run them."
+        description="Events hiring paid crew. Pick a role, see the pay and apply."
         actions={
           // Suspense is required because HeroSearch reads the URL with useSearchParams.
           <Suspense>
@@ -49,8 +49,8 @@ export default function Page() {
             <div>
               <h2>Running an event?</h2>
               <p>
-                Create an organizer profile, publish your event, add staffing
-                roles and manage registrations and participants in one place.
+                Create an organizer profile, publish your event with the paid
+                roles you need, and hire your crew in one place.
               </p>
             </div>
             <div className="acts">

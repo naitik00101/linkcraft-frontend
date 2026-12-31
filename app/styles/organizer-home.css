@@ -9,7 +9,9 @@
   align-items: start;
 }
 .oh-sub {
+  min-width: 0;
   font-size: 13px;
+  overflow-wrap: anywhere;
 }
 .oh-list {
   padding: 0 22px 6px;
@@ -28,17 +30,17 @@
 .oh-first .btn {
   margin-top: 14px;
 }
-.oh-seats .k-poster {
+.oh-next .k-poster {
   border-radius: 0;
 }
-.oh-seats-row {
+.oh-next-row {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
   gap: 12px;
   font-size: 14px;
 }
-.oh-seats-row b {
+.oh-next-row b {
   color: var(--navy-900);
 }
 .oh-bar {
@@ -63,84 +65,27 @@
   background: var(--color-primary);
   border-radius: var(--radius-pill);
 }
-.oh-cap {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  min-width: 0;
-}
-.oh-cap-label {
-  margin-bottom: 8px;
-  padding: 0;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--navy-900);
-}
-.oh-seg {
-  display: inline-flex;
-  gap: 2px;
-  padding: 3px;
-  border-radius: var(--radius-sm);
-  background: var(--color-fill);
-}
-.oh-seg-opt {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 56px;
-  height: 32px;
-  padding: 0 12px;
-  border-radius: var(--radius-xs);
-  color: var(--slate-600);
-  font-size: 13.5px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.oh-seg-opt input {
-  position: absolute;
-  opacity: 0;
-  inset: 0;
-  margin: 0;
-  cursor: pointer;
-}
-.oh-seg-opt:has(input:checked) {
-  background: var(--white);
-  color: var(--navy-900);
-  box-shadow: 0 1px 3px rgb(11 29 85 / 0.14);
-}
-.oh-seg-opt:has(input:focus-visible) {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-.oh-cap:disabled .oh-seg-opt {
-  cursor: progress;
-  opacity: 0.7;
-}
-.oh-cap-note {
-  margin-top: 10px;
-  font-size: 13px;
-}
-.oh-moved {
+.oh-roles {
   display: flex;
-  align-items: flex-start;
+  flex-direction: column;
   gap: 8px;
-  margin-top: 14px;
-  padding: 10px 12px;
-  border-radius: var(--radius-md);
-  background: var(--green-bg);
-  color: var(--green-fg);
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
   font-size: 13.5px;
 }
-.oh-moved svg {
-  flex: none;
-  margin-top: 2px;
+.oh-roles li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--navy-900);
+}
+.oh-roles li > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 @media (min-width: 1100px) {
   .oh-grid {
     grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-  }
-  .oh-grid-even {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

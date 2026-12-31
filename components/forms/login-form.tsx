@@ -5,14 +5,15 @@ import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { landingRole } from "@linkcraft/contracts"
-import { useForm } from "react-hook-form"
+import { useForm, type Path } from "react-hook-form"
 
 import { authApi } from "@/lib/api/auth"
 import { ApiError, errorMessage, isReportedGlobally } from "@/lib/api/client"
+import { applyApiErrors } from "@/lib/forms/apply-api-errors"
 import { safeNextPath } from "@/lib/auth/session"
 import { loginSchema, type LoginData } from "@/lib/validations/auth"
 import { toast } from "@/hooks/use-toast"
-import { Button } from "@/components/ui/button"
+import { Button, useLockedClick } from "@/components/ui/button"
 import { FormField } from "@/components/ui/form-field"
 import { Input } from "@/components/ui/input"
 import { PasswordInput } from "@/components/ui/password-input"
@@ -23,7 +24,7 @@ export function LoginForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const next = safeNextPath(searchParams.get("next"))
-  const { signIn } = useAuth()
+  const { signIn, status } = useAuth()
   useRedirectIfSignedIn(next)
   const [serverError, setServerError] = React.useState<string | null>(
     searchParams.get("error") === "google"
@@ -35,6 +36,7 @@ export function LoginForm() {
     register,
     handleSubmit,
     getValues,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<LoginData>({ resolver: zodResolver(loginSchema) })
 
@@ -45,6 +47,7 @@ export function LoginForm() {
       const user = await signIn(data)
       router.replace(next ?? `/dashboard/${landingRole(user)}`)
     } catch (error) {
+      applyApiErrors(error, (path, message) => setError(path as Path<LoginData>, { message }))
       if (!isReportedGlobally(error) || (error instanceof ApiError && error.status === 429)) {
         setServerError(errorMessage(error))
       }
@@ -63,6 +66,8 @@ export function LoginForm() {
       if (!isReportedGlobally(error)) toast(errorMessage(error))
     }
   }
+  const resend = useLockedClick(resendVerification)
+  const busy = isSubmitting || status === "authenticated"
 
   return (
     <form onSubmit={onSubmit} noValidate>
@@ -70,7 +75,13 @@ export function LoginForm() {
         <p className="form-err" role="alert">
           {serverError}
           {needsVerification && (
-            <button type="button" className="lnk" onClick={resendVerification}>
+            <button
+              type="button"
+              className="lnk"
+              onClick={resend.onClick}
+              disabled={resend.busy}
+              aria-busy={resend.busy || undefined}
+            >
               Send verification code
             </button>
           )}
@@ -102,8 +113,8 @@ export function LoginForm() {
           Forgot password?
         </Link>
       </div>
-      <Button type="submit" size="lg" block disabled={isSubmitting}>
-        {isSubmitting ? "Logging in…" : "Log in"}
+      <Button type="submit" size="lg" block loading={busy}>
+        {busy ? "Logging in…" : "Log in"}
       </Button>
     </form>
   )

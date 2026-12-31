@@ -115,7 +115,7 @@ export function ConfigForm({
               {error}
             </p>
           )}
-          <Button type="submit" size="lg" disabled={busy}>
+          <Button type="submit" size="lg" loading={busy}>
             {busy ? "Saving…" : submitLabel}
           </Button>
         </form>

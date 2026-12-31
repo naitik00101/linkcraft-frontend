@@ -6,9 +6,10 @@ import {
   CompanyEventsOrgSchema,
   type CompanyEventsOrgDto,
 } from "@linkcraft/contracts"
-import { useForm } from "react-hook-form"
+import { useForm, type Path } from "react-hook-form"
 
 import { errorMessage } from "@/lib/api/client"
+import { applyApiErrors } from "@/lib/forms/apply-api-errors"
 import { Icons } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { FormField } from "@/components/ui/form-field"
@@ -34,6 +35,7 @@ export function EventsOrgForm({
     handleSubmit,
     reset,
     watch,
+    setError,
     formState: { errors, isSubmitting, isDirty },
   } = useForm({
     resolver: zodResolver(CompanyEventsOrgSchema),
@@ -56,6 +58,7 @@ export function EventsOrgForm({
       await onSubmit(dto)
       if (!create) reset(dto)
     } catch (error) {
+      applyApiErrors(error, (path, message) => setError(path as Path<CompanyEventsOrgDto>, { message }))
       setServerError(errorMessage(error))
     }
   })

@@ -4,16 +4,18 @@ import { useCallback, useEffect, useState } from "react"
 import Link from "next/link"
 import type { AuthUser, ListingView, OrgView } from "@linkcraft/contracts"
 
+import { crewCounts } from "@/lib/adapters"
 import { api } from "@/lib/api/domain"
 import { errorMessage } from "@/lib/api/client"
 import { initials } from "@/lib/utils"
 import { toast } from "@/hooks/use-toast"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Icon } from "@/components/icons"
 import { IdentityCard, toneFor, type StatItem } from "@/components/kit"
 
-import { AttendingCard, EventsOrgCard } from "./company/events-cards"
+import { EventsOrgCard } from "./company/events-cards"
 import { loadCompanyHome, type CompanyHomeData } from "./company/load"
 import { OpportunitiesCard } from "./company/opportunities-card"
 import { PipelineCard } from "./company/pipeline-card"
@@ -30,8 +32,6 @@ type State =
   | { status: "ready"; data: CompanyHomeData }
 
 function TrustBadge({ org, onRequested }: { org: OrgView; onRequested: () => void }) {
-  const [busy, setBusy] = useState(false)
-
   if (org.trust === "verified") {
     return (
       <Badge variant="success" className="k-verified">
@@ -50,23 +50,20 @@ function TrustBadge({ org, onRequested }: { org: OrgView; onRequested: () => voi
   }
 
   const request = async () => {
-    setBusy(true)
     try {
       const result = await api.orgs.requestVerification("company")
       onRequested()
       toast(result.message)
     } catch (e) {
       toast(errorMessage(e))
-    } finally {
-      setBusy(false)
     }
   }
 
   return (
-    <button type="button" className="btn l sm" onClick={request} disabled={busy}>
+    <Button variant="light" size="sm" onClick={request}>
       <Icon name="shield" size={14} />
-      {busy ? "Requesting…" : "Get verified"}
-    </button>
+      Get verified
+    </Button>
   )
 }
 
@@ -83,9 +80,9 @@ function statsOf(data: CompanyHomeData): StatItem[] {
   ]
   if (data.eventsOrg && data.nextEvent) {
     stats.push({
-      value: String(data.nextEvent.registeredCount),
+      value: String(crewCounts(data.nextEvent).hired),
       hint: `/${data.nextEvent.capacity}`,
-      label: `${data.eventsOrg.name}, ${eventDay(data.nextEvent.startsAt)}`,
+      label: `Crew hired · ${data.eventsOrg.name}, ${eventDay(data.nextEvent.startsAt)}`,
     })
   }
   return stats
@@ -132,9 +129,7 @@ export function CompanyHome({ user }: CompanyHomeProps) {
         <div className="empty" role="alert">
           <h3>Could not load your company home</h3>
           <p>{state.message}</p>
-          <button type="button" className="btn" onClick={() => void load()}>
-            Try again
-          </button>
+          <Button onClick={() => load()}>Try again</Button>
         </div>
       </div>
     )
@@ -192,10 +187,7 @@ export function CompanyHome({ user }: CompanyHomeProps) {
       </div>
       <div className="ch-cols">
         <TalentCard listing={data.pipeline?.listing ?? null} freelancers={data.freelancers} />
-        <div className="ch-side">
-          <EventsOrgCard company={org} eventsOrg={data.eventsOrg} nextEvent={data.nextEvent} />
-          <AttendingCard attending={data.attending} />
-        </div>
+        <EventsOrgCard company={org} eventsOrg={data.eventsOrg} nextEvent={data.nextEvent} />
       </div>
     </div>
   )

@@ -9,7 +9,7 @@
  * - `orgs`         — company/organizer profile management and verification requests
  * - `listings`     — job/project/collaboration listings (public search + owner CRUD)
  * - `applications` — applying to listings or event staff roles, viewing received apps, status moves
- * - `events`       — public event directory, organizer event CRUD, attendee registrations & cancellations
+ * - `events`       — public event directory, organizer event CRUD, crew applications per event
  * - `engagement`   — bookmarks, application message threads, notifications, overview counts, abuse reports
  * - `admin`        — moderation overview, org verification, reports, audit log, user/listing management
  */
@@ -42,8 +42,6 @@ import type {
   Paged,
   ProfileView,
   ProfileViewsResponse,
-  RegistrationBodyDto,
-  RegistrationView,
   ReportStatus,
   ReportView,
   RolePrefsDto,
@@ -54,8 +52,12 @@ import type {
   TrustState,
   UpdateProfileDto,
   UpsertOrgDto,
+  OnboardingStatusView,
+  SignupRole,
   UserRole,
 } from "@linkcraft/contracts"
+import type { UpsertOrgSchema } from "@linkcraft/contracts"
+import type { z } from "zod"
 
 import { apiRequest } from "@/lib/api/client"
 
@@ -91,6 +93,8 @@ export const api = {
     // Alias used by the onboarding wizard to save initial profile fields.
     updateMe: (dto: UpdateProfileDto) =>
       send<MyProfileView>("PATCH", "/profiles/me", dto),
+    completeOnboarding: (role: SignupRole) =>
+      send<OnboardingStatusView>("POST", "/me/onboarding/complete", { role }),
     addRole: (role: AddRoleDto["role"]) =>
       send<MessageResponse>("POST", "/me/roles", { role }),
     roles: () => get<RolesResponse>("/me/roles"),
@@ -104,13 +108,13 @@ export const api = {
         "POST",
         `/freelancers/${encodeURIComponent(slug)}/views`
       ),
-    freelancers: (query: Query) =>
-      apiRequest<Paged<ProfileView>>("/freelancers", { query }),
+    freelancers: (query: Query, signal?: AbortSignal) =>
+      apiRequest<Paged<ProfileView>>("/freelancers", { query, signal }),
   },
   // Company and organizer workspace profiles.
   orgs: {
     mine: (kind: OrgKind) => get<OrgView | null>("/orgs/me", { kind }),
-    create: (dto: UpsertOrgDto) => send<OrgView>("POST", "/orgs/me", dto),
+    create: (dto: z.input<typeof UpsertOrgSchema>) => send<OrgView>("POST", "/orgs/me", dto),
     createCompanyEvents: (dto: CompanyEventsOrgDto) =>
       send<OrgView>("POST", "/orgs/me/company-events", dto),
     update: (dto: Partial<UpsertOrgDto> & { kind: OrgKind }) =>
@@ -129,8 +133,8 @@ export const api = {
   },
   // Public listings and company/owner listing management.
   listings: {
-    list: (query: Query) =>
-      apiRequest<Paged<ListingView>>("/listings", { query }),
+    list: (query: Query, signal?: AbortSignal) =>
+      apiRequest<Paged<ListingView>>("/listings", { query, signal }),
     mine: () => get<ListingView[]>("/me/listings"),
     create: (dto: ListingBodyDto) =>
       send<ListingView>("POST", "/listings", dto),
@@ -162,35 +166,18 @@ export const api = {
     withdraw: (id: string) =>
       send<ApplicationView>("POST", `/applications/${id}/withdraw`),
   },
-  // Event directory, organizer lifecycle, and attendee registrations.
+  // Event directory, organizer lifecycle, and the crew applications of an event.
   events: {
-    list: (query: Query) => apiRequest<Paged<EventView>>("/events", { query }),
+    list: (query: Query, signal?: AbortSignal) =>
+      apiRequest<Paged<EventView>>("/events", { query, signal }),
     mine: () => get<EventView[]>("/me/events"),
     create: (dto: EventBodyDto) => send<EventView>("POST", "/events", dto),
     update: (id: string, dto: Partial<EventBodyDto>) =>
       send<EventView>("PATCH", `/events/${id}`, dto),
     publish: (id: string) => send<EventView>("POST", `/events/${id}/publish`),
     cancel: (id: string) => send<EventView>("POST", `/events/${id}/cancel`),
-    // Public registration endpoint (does not require an authenticated session).
-    register: (id: string, dto: RegistrationBodyDto) =>
-      apiRequest<RegistrationView>(`/events/${id}/registrations`, {
-        method: "POST",
-        body: dto,
-      }),
-    // Cancels a specific registration (organizer or member with registrationId) or the caller's own registration.
-    cancelRegistration: (eventId: string, registrationId?: string) =>
-      send<MessageResponse>(
-        "POST",
-        registrationId
-          ? `/events/${eventId}/registrations/${registrationId}/cancel`
-          : `/events/${eventId}/registrations/cancel`
-      ),
-    registrations: (id: string) =>
-      get<RegistrationView[]>(`/events/${id}/registrations`),
     applications: (id: string) =>
       get<Paged<ApplicationView>>(`/events/${id}/applications`),
-    myRegistrations: () =>
-      get<(RegistrationView & { event: EventView })[]>("/me/registrations"),
   },
   // Bookmarks, messaging, notifications, dashboard counts, and content reports.
   engagement: {

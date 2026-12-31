@@ -8,7 +8,6 @@ import {
   type ApplicationStatus,
   type ApplicationView,
   type AuthUser,
-  type RegistrationStatus,
 } from "@linkcraft/contracts"
 
 import type { ReactNode } from "react"
@@ -59,19 +58,10 @@ const MOVE_FINAL: Record<ApplicationKind, string> = {
   staff: "Confirm",
 }
 
-const REGISTRATION_LABEL: Record<RegistrationStatus, string> = {
-  registered: "Registered",
-  waitlist: "Waitlist",
-  cancelled: "Cancelled",
-}
-
 export const statusLabel = (
   status: ApplicationStatus,
   kind: ApplicationKind
 ): string => (status === "hired" ? FINAL[kind] : LABEL[status])
-
-export const registrationStatusLabel = (status: RegistrationStatus): string =>
-  REGISTRATION_LABEL[status]
 
 export const fmtDate = (iso: string): string =>
   new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })

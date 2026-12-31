@@ -15,7 +15,7 @@ import { Hero } from "@/components/hero"
 import { Icons } from "@/components/icons"
 import { EventPoster, Mark, toneFor } from "@/components/kit"
 import { CopyLinkButton } from "@/components/public/copy-link-button"
-import { EventSeat } from "@/components/public/event-seat"
+import { EventCrew } from "@/components/public/event-crew"
 import { VerifiedBadge } from "@/components/public/org-actions"
 import { ReportButton } from "@/components/report-button"
 import { SaveButton } from "@/components/save-button"
@@ -39,7 +39,7 @@ export async function generateMetadata({
   const ev = toEventItem(view)
   return buildMetadata({
     title: `${ev.title} in ${ev.city}`,
-    description: `${ev.title} by ${ev.org}, ${ev.day} ${ev.mon} ${ev.year} in ${ev.city}. Schedule, venue, registration and staffing roles.`,
+    description: `${ev.title} by ${ev.org}, ${ev.day} ${ev.mon} ${ev.year} in ${ev.city}. Paid crew roles, pay, schedule and venue.`,
     path: `/events/${ev.slug}`,
     image: eventCover(ev.cat, ev.title.length),
   })
@@ -102,7 +102,7 @@ export default async function EventPage({ params }: PageProps) {
                     )}
                     <span className="pb-row">
                       <Icons.users size={15} />
-                      {view.capacity} seats
+                      {view.capacity} {view.capacity === 1 ? "person" : "people"} needed
                     </span>
                   </div>
                   <div className="pb-row pb-actions">
@@ -111,6 +111,54 @@ export default async function EventPage({ params }: PageProps) {
                     <ReportButton targetType="event" targetId={ev.id} />
                   </div>
                 </div>
+              </section>
+
+              <section className="pb-card" aria-labelledby="pb-crew">
+                <div className="pb-row pb-between">
+                  <h2 id="pb-crew" className="pb-cht">
+                    Paid roles
+                  </h2>
+                  <span className="pb-mut">Apply for the work you want</span>
+                </div>
+                <ul className="pb-roles">
+                  {view.staffRoles.map((r) => {
+                    const open = Math.max(r.slots - r.filled, 0)
+                    const late = r.deadline !== null && new Date(r.deadline).getTime() < now
+                    const shut = open === 0 || late || view.status !== "published"
+                    return (
+                      <li key={r.id}>
+                        <span className="pb-tile">
+                          <Icons.userplus size={16} />
+                        </span>
+                        <div className="pb-grow">
+                          <b>{r.role}</b>
+                          <span className="pb-mut">
+                            {open === 0
+                              ? "Filled"
+                              : [
+                                  `${open} of ${r.slots} ${r.slots === 1 ? "place" : "places"} open`,
+                                  r.pay || "Pay on request",
+                                  r.deadline ? `apply by ${shortDate(r.deadline)}` : "",
+                                ]
+                                  .filter(Boolean)
+                                  .join(" · ")}
+                          </span>
+                        </div>
+                        {shut ? (
+                          <Badge variant="secondary">Closed</Badge>
+                        ) : (
+                          <ApplyButton
+                            target={{ eventId: ev.id, roleId: r.id }}
+                            label="Apply"
+                            gateMessage="Log in to apply for this role"
+                            title={`Apply: ${r.role} at ${ev.title}`}
+                            variant="light"
+                          />
+                        )}
+                      </li>
+                    )
+                  })}
+                </ul>
               </section>
 
               <section className="pb-card" aria-labelledby="pb-sched">
@@ -130,59 +178,10 @@ export default async function EventPage({ params }: PageProps) {
                 )}
               </section>
 
-              {view.staffRoles.length > 0 && (
-                <section className="pb-card" aria-labelledby="pb-crew">
-                  <div className="pb-row pb-between">
-                    <h2 id="pb-crew" className="pb-cht">
-                      Crew and volunteer roles
-                    </h2>
-                    <span className="pb-mut">Anyone can apply</span>
-                  </div>
-                  <ul className="pb-roles">
-                    {view.staffRoles.map((r) => {
-                      const open = Math.max(r.slots - r.filled, 0)
-                      const late = r.deadline !== null && new Date(r.deadline).getTime() < now
-                      const shut = open === 0 || late || view.status !== "published"
-                      return (
-                        <li key={r.id}>
-                          <span className="pb-tile">
-                            <Icons.userplus size={16} />
-                          </span>
-                          <div className="pb-grow">
-                            <b>{r.role}</b>
-                            <span className="pb-mut">
-                              {open === 0
-                                ? "Filled"
-                                : [
-                                    `${open} of ${r.slots} ${r.slots === 1 ? "place" : "places"} open`,
-                                    r.pay || "Volunteer",
-                                    r.deadline ? `apply by ${shortDate(r.deadline)}` : "",
-                                  ]
-                                    .filter(Boolean)
-                                    .join(" · ")}
-                            </span>
-                          </div>
-                          {shut ? (
-                            <Badge variant="secondary">Closed</Badge>
-                          ) : (
-                            <ApplyButton
-                              target={{ eventId: ev.id, roleId: r.id }}
-                              label="Apply"
-                              gateMessage="Log in to apply for this role"
-                              title={`Apply: ${r.role} at ${ev.title}`}
-                              variant="light"
-                            />
-                          )}
-                        </li>
-                      )
-                    })}
-                  </ul>
-                </section>
-              )}
             </div>
 
             <aside className="pb-side">
-              <EventSeat event={view} />
+              <EventCrew event={view} />
               <section className="pb-card pb-org" aria-labelledby="pb-org">
                 <Mark text={mark} tone={tone} size="md" square />
                 <div className="pb-grow">

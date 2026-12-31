@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button"
+import { Loader } from "@/components/ui/loader"
 
 interface TabStateProps {
   error: string | null
@@ -7,11 +8,7 @@ interface TabStateProps {
 
 export function TabState({ error, onRetry }: TabStateProps) {
   if (!error) {
-    return (
-      <p className="mut" role="status">
-        Loading…
-      </p>
-    )
+    return <Loader />
   }
   return (
     <div className="dnote warn" role="alert">

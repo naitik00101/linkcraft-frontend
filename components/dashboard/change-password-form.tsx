@@ -11,10 +11,11 @@ import {
   ChangePasswordSchema,
   type ChangePasswordDto,
 } from "@linkcraft/contracts"
-import { useForm } from "react-hook-form"
+import { useForm, type Path } from "react-hook-form"
 
 import { authApi } from "@/lib/api/auth"
 import { errorMessage } from "@/lib/api/client"
+import { applyApiErrors } from "@/lib/forms/apply-api-errors"
 import { toast } from "@/hooks/use-toast"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { FormField } from "@/components/ui/form-field"
@@ -28,6 +29,7 @@ export function ChangePasswordForm() {
     register,
     handleSubmit,
     reset,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<ChangePasswordDto>({
     resolver: zodResolver(ChangePasswordSchema),
@@ -42,6 +44,7 @@ export function ChangePasswordForm() {
       reset()
       toast(message)
     } catch (error) {
+      applyApiErrors(error, (path, message) => setError(path as Path<ChangePasswordDto>, { message }))
       setServerError(errorMessage(error))
     }
   })
@@ -91,7 +94,7 @@ export function ChangePasswordForm() {
                 {...register("newPassword")}
               />
             </FormField>
-            <Button type="submit" size="lg" disabled={isSubmitting}>
+            <Button type="submit" size="lg" loading={isSubmitting}>
               {isSubmitting ? "Saving…" : "Change password"}
             </Button>
           </form>

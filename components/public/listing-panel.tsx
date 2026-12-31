@@ -14,7 +14,7 @@ import { errorMessage } from "@/lib/api/client"
 import { withNext } from "@/lib/auth/session"
 import { toast } from "@/hooks/use-toast"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { Skeleton } from "@/components/ui/skeleton"
+import { Loader } from "@/components/ui/loader"
 import { useAuth } from "@/components/auth/auth-provider"
 import { ApplyForm } from "@/components/apply-button"
 import { Icons } from "@/components/icons"
@@ -48,7 +48,6 @@ export function ListingPanel({ listing }: { listing: ListingView }) {
   const [application, setApplication] = React.useState<ApplicationView | null>(null)
   const [owner, setOwner] = React.useState(false)
   const [loading, setLoading] = React.useState(true)
-  const [withdrawing, setWithdrawing] = React.useState(false)
   const copy = COPY[listing.type]
   const kind: ApplicationKind = listing.type === "project" ? "proposal" : "application"
   const isCompany = Boolean(user?.roles.includes("company"))
@@ -79,23 +78,20 @@ export function ListingPanel({ listing }: { listing: ListingView }) {
   }, [status, isCompany, listing.id, listing.org.id, kind])
 
   const withdraw = async () => {
-    if (!application || withdrawing) return
+    if (!application) return
     if (!window.confirm(`Withdraw your ${copy.noun.toLowerCase()}? You cannot send it again.`)) return
-    setWithdrawing(true)
     try {
       setApplication(await api.applications.withdraw(application.id))
       toast(`${copy.noun} withdrawn`)
     } catch (e) {
       toast(errorMessage(e))
-    } finally {
-      setWithdrawing(false)
     }
   }
 
   if (loading || status === "loading") {
     return (
       <section className="pb-card" aria-busy="true" aria-label="Loading">
-        <Skeleton className="pb-skel" />
+        <Loader />
       </section>
     )
   }
@@ -136,8 +132,8 @@ export function ListingPanel({ listing }: { listing: ListingView }) {
             Go to {copy.list}
           </Link>
           {WITHDRAWABLE_STATUSES.includes(application.status) && (
-            <Button size="sm" variant="ghost" disabled={withdrawing} onClick={withdraw}>
-              {withdrawing ? "Withdrawing…" : "Withdraw"}
+            <Button size="sm" variant="ghost" onClick={withdraw}>
+              Withdraw
             </Button>
           )}
         </div>

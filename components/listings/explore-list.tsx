@@ -69,18 +69,18 @@ export function ExploreList() {
   const key = JSON.stringify({ tab, query, exp: selection.exp })
 
   const listings = usePaged(
-    (page) =>
+    (page, { signal }) =>
       api.listings.list({
         ...query,
         level: lower(selection.exp),
         type: tab === "all" ? undefined : LISTING_TYPE[tab as keyof typeof LISTING_TYPE],
         page,
-      }),
+      }, signal),
     key,
     showListings
   )
   const events = usePaged(
-    (page) => api.events.list({ ...query, page }),
+    (page, { signal }) => api.events.list({ ...query, page }, signal),
     key,
     showEvents && !selection.exp?.length
   )
@@ -138,9 +138,9 @@ export function ExploreList() {
           <ResultsBar
             count={total}
             busy={Boolean(error) || (loading && total === 0)}
-            hint="Browsing is open. You sign in only when you apply, register or save."
+            hint="Browsing is open. You sign in only when you apply or save."
           />
-          {error && (
+          {error && !loading && (
             <ListError
               message={error}
               onRetry={() => {
@@ -149,7 +149,7 @@ export function ExploreList() {
               }}
             />
           )}
-          {loading && total === 0 && (
+          {loading && (Boolean(error) || total === 0) && (
             <div className="grid2 skl on" aria-hidden="true">
               {[0, 1, 2, 3].map((i) => (
                 <Skeleton key={i} />

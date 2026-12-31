@@ -40,7 +40,7 @@ export function CrewRoles() {
         <EmptyPlaceholder>
           <EmptyPlaceholder.Icon name="userplus" />
           <EmptyPlaceholder.Title>No open crew roles</EmptyPlaceholder.Title>
-          <EmptyPlaceholder.Description>Upcoming events that need crew or volunteers show up here.</EmptyPlaceholder.Description>
+          <EmptyPlaceholder.Description>Upcoming events with open paid roles show up here.</EmptyPlaceholder.Description>
         </EmptyPlaceholder>
       ) : (
         <ul className="mv-rows">

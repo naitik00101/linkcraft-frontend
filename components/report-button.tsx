@@ -37,6 +37,7 @@ export function ReportButton({ targetType, targetId, children = "Report" }: Repo
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault()
+    if (busy) return
     setBusy(true)
     setError(null)
     try {
@@ -90,7 +91,12 @@ export function ReportButton({ targetType, targetId, children = "Report" }: Repo
                   {error}
                 </p>
               )}
-              <Button type="submit" size="lg" disabled={busy || !reason.trim()}>
+              <Button
+                type="submit"
+                size="lg"
+                disabled={busy || !reason.trim()}
+                loading={busy}
+              >
                 {busy ? "Sending…" : "Send report"}
               </Button>
             </form>

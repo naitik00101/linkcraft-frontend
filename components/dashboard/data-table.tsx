@@ -98,6 +98,7 @@ export function DataTable({
         <div className="dpa">
           <Input
             type="search"
+            autoComplete="off"
             placeholder={searchPlaceholder}
             aria-label="Search table"
             value={query}
@@ -129,7 +130,7 @@ export function DataTable({
         </table>
       </div>
       {visible.length === 0 && (
-        <EmptyPlaceholder style={{ boxShadow: "none", padding: 32 }}>
+        <EmptyPlaceholder className="empty-sm">
           <EmptyPlaceholder.Icon name="search" />
           <EmptyPlaceholder.Title>No matches</EmptyPlaceholder.Title>
           <EmptyPlaceholder.Description>

@@ -6,9 +6,10 @@
 
 import * as React from "react"
 import { useParams, useRouter, useSearchParams } from "next/navigation"
-import type {
-  NotificationsResponse,
-  RoleSummaryView,
+import {
+  isSignupRole,
+  type NotificationsResponse,
+  type RoleSummaryView,
 } from "@linkcraft/contracts"
 
 import type { DashboardNavItem, DashboardRoleConfig } from "@/types/dashboard"
@@ -221,6 +222,23 @@ export function DashboardFrame({ config, children }: DashboardFrameProps) {
     router.push(q ? `/explore?q=${encodeURIComponent(q)}` : "/explore")
   }
 
+  const mustOnboard = Boolean(
+    user &&
+      isSignupRole(config.role) &&
+      user.roles.includes(config.role) &&
+      !user.onboardedRoles.includes(config.role)
+  )
+  React.useEffect(() => {
+    if (mustOnboard) router.replace(`/onboarding?role=${config.role}`)
+  }, [mustOnboard, router, config.role])
+  if (mustOnboard) {
+    return (
+      <p className="mut lc-onb-shell" aria-busy="true">
+        Opening your setup…
+      </p>
+    )
+  }
+
   const counts = new Map<string, number>()
   for (const n of alerts?.items ?? []) {
     if (n.read) continue
@@ -357,7 +375,7 @@ export function DashboardFrame({ config, children }: DashboardFrameProps) {
             fallbackHref={pathFor(index)}
             onToggle={togglePopover("notifications")}
             onClose={() => setPopover(null)}
-            onRetry={() => void pullAlerts()}
+            onRetry={() => pullAlerts()}
             onMarkAll={markAllRead}
           />
           <div

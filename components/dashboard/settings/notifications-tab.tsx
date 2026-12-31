@@ -19,6 +19,7 @@ import { Switch, timeAgo } from "@/components/kit"
 import { Button } from "@/components/ui/button"
 import { SettingsCard } from "@/components/dashboard/settings/tabs/settings-card"
 import { TabState } from "@/components/dashboard/settings/tabs/tab-state"
+import { EmptyPlaceholder } from "@/components/empty-placeholder"
 
 export interface NotificationsTabProps {
   user: AuthUser
@@ -27,7 +28,7 @@ export interface NotificationsTabProps {
 const TOPICS: Record<EmailTopic, { title: string; sub: string }> = {
   applications: { title: "Applications", sub: "New applicants and changes to your applications" },
   messages: { title: "Messages", sub: "New messages in your threads" },
-  events: { title: "Events", sub: "Registrations and updates to events" },
+  events: { title: "Events", sub: "Changes and cancellations for events you applied to work at" },
   invites: { title: "Invites", sub: "Invites from companies to apply" },
 }
 
@@ -129,7 +130,10 @@ function RecentNotifications({ userId }: { userId: string }) {
           <TabState error={loading ? null : error} onRetry={reload} />
         </div>
       ) : current.items.length === 0 ? (
-        <p className="stx-body stx-sub">No notifications yet.</p>
+        <EmptyPlaceholder className="empty-sm">
+          <EmptyPlaceholder.Icon name="bell" />
+          <EmptyPlaceholder.Description>No notifications yet.</EmptyPlaceholder.Description>
+        </EmptyPlaceholder>
       ) : (
         <ul className="stx-list">
           {current.items.map((n) => {

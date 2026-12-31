@@ -64,7 +64,7 @@ export function GateProvider({ children }: { children: React.ReactNode }) {
         <h3 id="gate-title">{message}</h3>
         <p className="mut" style={{ margin: "8px 0 20px" }}>
           You can browse without an account. Sign in only when you apply,
-          register, save or message.
+          save or message.
         </p>
         <div className="gb">
           <Link
@@ -124,6 +124,7 @@ export function GateLink({
   return (
     <a
       href="/login"
+      data-no-progress
       onClick={(e) => {
         e.preventDefault()
         requireAuth(message)

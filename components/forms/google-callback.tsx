@@ -3,7 +3,7 @@
 import * as React from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
-import { landingRole } from "@linkcraft/contracts"
+import { landingRole, pendingOnboarding } from "@linkcraft/contracts"
 
 import { errorMessage } from "@/lib/api/client"
 import { safeNextPath } from "@/lib/auth/session"
@@ -30,7 +30,7 @@ export function GoogleCallback() {
     completeGoogleSignIn(code)
       .then((user) => {
         router.replace(
-          user.lastLoginAt === null ? "/onboarding" : (next ?? `/dashboard/${landingRole(user)}`)
+          pendingOnboarding(user).length ? "/onboarding" : (next ?? `/dashboard/${landingRole(user)}`)
         )
       })
       .catch((error) => setState({ status: "failed", message: errorMessage(error) }))

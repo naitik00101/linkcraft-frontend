@@ -1,7 +1,7 @@
 "use client"
 
 /**
- * Events page: upcoming events and staff-needed events, paged from the API.
+ * Events page: upcoming events hiring paid crew, paged from the API.
  */
 
 import * as React from "react"
@@ -30,13 +30,13 @@ import { NoResults } from "./no-results"
 type Tab = Extract<EventTab, "upcoming" | "staff">
 const TAB_OPTIONS: { value: Tab; label: string }[] = [
   { value: "upcoming", label: "Upcoming and open" },
-  { value: "staff", label: "Staff required" },
+  { value: "staff", label: "Open roles" },
 ]
 const BLURB: Record<Tab, string> = {
   upcoming:
-    "Events open for registration. Select an event to see the schedule, venue and organizer.",
+    "Upcoming events that need paid crew. Open an event to see its roles, pay and schedule.",
   staff:
-    "Organizers hiring volunteers and event staff. Each role shows headcount, pay or benefits and the application deadline.",
+    "Events with paid roles to fill. Each role shows how many people are needed, the pay and the apply-by date.",
 }
 const CATEGORY_OPTIONS = EVENT_CATEGORIES.map((value) => ({ value }))
 
@@ -110,9 +110,9 @@ export function EventList() {
             count={events.total}
             busy={events.loading && events.items.length === 0}
           />
-          {events.error ? (
+          {events.error && !events.loading ? (
             <ListError message={events.error} onRetry={events.reload} />
-          ) : events.loading && events.items.length === 0 ? (
+          ) : events.loading && (events.error || events.items.length === 0) ? (
             <div className="grid2 evgrid skl on" aria-hidden="true">
               <Skeleton />
               <Skeleton />

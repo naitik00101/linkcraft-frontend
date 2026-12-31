@@ -51,16 +51,3 @@
   margin: 0 auto;
   padding: 32px var(--gutter);
 }
-.pg-load .pg-head {
-  width: 40%;
-  height: 32px;
-}
-.pg-load .pg-sub {
-  width: 60%;
-  height: 18px;
-}
-.pg-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 16px;
-}

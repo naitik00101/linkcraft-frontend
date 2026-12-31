@@ -3,6 +3,7 @@ import type { Metadata } from "next"
 
 import { AuthSplitShell } from "@/components/auth/auth-split-shell"
 import { VerifyEmail } from "@/components/forms/verify-email"
+import { Loader } from "@/components/ui/loader"
 
 export const metadata: Metadata = {
   title: "Verify email",
@@ -14,7 +15,7 @@ export default function VerifyEmailPage() {
     <AuthSplitShell>
       <h1>Verify your email</h1>
       <p className="lead">Enter the 6-digit code we sent to your inbox.</p>
-      <Suspense>
+      <Suspense fallback={<Loader />}>
         <VerifyEmail />
       </Suspense>
     </AuthSplitShell>

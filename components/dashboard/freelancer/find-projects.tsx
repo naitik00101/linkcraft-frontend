@@ -79,6 +79,7 @@ export function FindProjects() {
           <Input
             id="fv-q"
             type="search"
+            autoComplete="off"
             value={q}
             placeholder="Skill, title or company"
             onChange={(e) => setQ(e.target.value)}

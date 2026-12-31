@@ -1,26 +1,15 @@
-import type { ApplicationView, EventView, OrgView, Paged, RegistrationView } from "@linkcraft/contracts"
+import type { ApplicationView, EventView, OrgView, Paged } from "@linkcraft/contracts"
 import { createElement } from "react"
 
 import type { Block } from "@/types/dashboard"
+import { crewCounts } from "@/lib/adapters"
 import { api } from "@/lib/api/domain"
 import { header } from "@/data/dashboard/helpers"
 import { OrganizerHome } from "@/components/dashboard/homes/organizer-home"
 import { EventForm } from "@/components/dashboard/organizer/event-form"
-import { RegistrationsPanel } from "@/components/dashboard/organizer/registrations-panel"
 
 import { act, cell, customView, fmtDate, fmtDateTime, kanban, live, type LiveView } from "./common"
 import { needsOrg, orgView } from "./org"
-
-type Registration = RegistrationView & { event: string }
-
-const loadRegistrations = async (events: EventView[]): Promise<Registration[]> => {
-  const lists = await Promise.all(
-    events.slice(0, 20).map(async (e) =>
-      (await api.events.registrations(e.id)).map((r) => ({ ...r, event: e.title }))
-    )
-  )
-  return lists.flat()
-}
 
 const siblingView = (view: string): string => window.location.pathname.replace(/[^/]+$/, view)
 
@@ -96,7 +85,7 @@ const manage = live<EventView[]>({
             {
               type: "table" as const,
               title: "Your events",
-              columns: ["Event", "When", "Seats", "Status", ""],
+              columns: ["Event", "When", "Crew hired", "Status", ""],
               statusColumn: 3,
               rows: events.map((e) => [
                 cell(
@@ -105,12 +94,12 @@ const manage = live<EventView[]>({
                   e.status === "draft" ? undefined : `/events/${e.slug}`
                 ),
                 fmtDateTime(e.startsAt),
-                `${Math.min(e.registeredCount, e.capacity)} / ${e.capacity}`,
+                `${crewCounts(e).hired} / ${e.capacity}`,
                 eventStatus(e),
                 {
                   actions: [
                     ...(e.status === "draft"
-                      ? [act("Publish", ctx, () => api.events.publish(e.id), { message: "Published. Registration is open." })]
+                      ? [act("Publish", ctx, () => api.events.publish(e.id), { message: "Published. Crew applications are open." })]
                       : []),
                     ...(e.status === "cancelled"
                       ? []
@@ -126,7 +115,7 @@ const manage = live<EventView[]>({
                           },
                           act("Cancel", ctx, () => api.events.cancel(e.id), {
                             variant: "light",
-                            confirm: `Cancel ${e.title}? Everyone registered is told.`,
+                            confirm: `Cancel ${e.title}? Everyone who applied for a role is told.`,
                             message: "Event cancelled",
                           }),
                         ]),
@@ -152,7 +141,7 @@ const staff = live<{ events: EventView[]; apps: Paged<ApplicationView> }>({
         ? noEvents("Add crew roles to a draft event from Manage events.")
         : withRoles.map((e) => ({
             type: "panel" as const,
-            title: `${e.title} · ${fmtDate(e.startsAt)}`,
+            title: `${e.title} · ${fmtDate(e.startsAt)} · ${crewCounts(e).hired} of ${e.capacity} hired`,
             link: e.status === "draft" ? { label: "Edit roles", view: `manage?edit=${e.id}` } : undefined,
             children: [
               {
@@ -162,7 +151,7 @@ const staff = live<{ events: EventView[]; apps: Paged<ApplicationView> }>({
                 rows: e.staffRoles.map((r) => [
                   r.role,
                   `${r.filled} of ${r.slots} filled`,
-                  r.pay || "Unpaid",
+                  r.pay || "Pay on request",
                   r.deadline ? fmtDate(r.deadline) : "Event day",
                 ]),
               },
@@ -187,40 +176,6 @@ const applications = live<Paged<ApplicationView>>({
   ],
 })
 
-const registrations = live<EventView[]>({
-  load: () => api.events.mine(),
-  build: (events) => [
-    header("Registrations", "Who registered for each event, and who is on the waitlist.", {
-      label: "Participants",
-      variant: "light",
-      run: async () => {
-        window.location.assign("/dashboard/organizer/participants")
-      },
-    }),
-    ...(events.length === 0
-      ? noEvents("Registrations show here once you publish an event.")
-      : [
-          { type: "custom" as const, node: createElement(RegistrationsPanel, { events }) },
-        ]),
-  ],
-})
-
-const participants = live<Registration[]>({
-  load: async () => loadRegistrations(await api.events.mine()),
-  build: (regs) => {
-    const going = regs.filter((r) => r.status === "registered")
-    return [
-      header("Participants", "People holding a seat."),
-      {
-        type: "table",
-        title: `${going.length} confirmed`,
-        columns: ["Name", "Email", "Event"],
-        rows: going.map((r) => [r.name, r.email, r.event]),
-      },
-    ]
-  },
-})
-
 export const organizerViews: Record<string, LiveView> = {
   dashboard: customView((ctx) => createElement(OrganizerHome, { user: ctx.user })),
   profile: orgView("organizer"),
@@ -228,6 +183,4 @@ export const organizerViews: Record<string, LiveView> = {
   manage,
   staff,
   applications,
-  registrations,
-  participants,
 }

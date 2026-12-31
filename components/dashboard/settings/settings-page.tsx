@@ -6,6 +6,7 @@ import type { AuthUser } from "@linkcraft/contracts"
 
 import { cn } from "@/lib/utils"
 import { Icon, type IconName } from "@/components/icons"
+import { Loader } from "@/components/ui/loader"
 import { AddRoleTab } from "@/components/dashboard/settings/add-role-tab"
 import { CompanyEventsTab } from "@/components/dashboard/settings/company-events-tab"
 import { NotificationsTab } from "@/components/dashboard/settings/notifications-tab"
@@ -94,7 +95,7 @@ function SettingsBody({ user }: SettingsPageProps) {
 
 export function SettingsPage(props: SettingsPageProps) {
   return (
-    <React.Suspense fallback={null}>
+    <React.Suspense fallback={<Loader />}>
       <SettingsBody {...props} />
     </React.Suspense>
   )

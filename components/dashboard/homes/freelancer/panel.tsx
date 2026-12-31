@@ -2,6 +2,8 @@ import { useId, type ReactNode } from "react"
 import Link from "next/link"
 
 import { Button } from "@/components/ui/button"
+import { Loader } from "@/components/ui/loader"
+import { EmptyPlaceholder } from "@/components/empty-placeholder"
 
 export interface PanelProps {
   title: string
@@ -50,12 +52,14 @@ export function LoadState<T>({ state, label, empty, isEmpty, children }: LoadSta
     )
   }
   if (!state.data) {
+    return <Loader label={`Loading ${label}`} />
+  }
+  if (isEmpty(state.data)) {
     return (
-      <p className="fh-msg" role="status">
-        Loading {label}…
-      </p>
+      <EmptyPlaceholder className="empty-sm">
+        <EmptyPlaceholder.Description>{empty}</EmptyPlaceholder.Description>
+      </EmptyPlaceholder>
     )
   }
-  if (isEmpty(state.data)) return <div className="fh-msg">{empty}</div>
   return <>{children(state.data)}</>
 }

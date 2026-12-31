@@ -12,6 +12,7 @@ import { useForm } from "react-hook-form"
 
 import { api } from "@/lib/api/domain"
 import { errorMessage } from "@/lib/api/client"
+import { applyApiErrors } from "@/lib/forms/apply-api-errors"
 import { toast } from "@/hooks/use-toast"
 import { useApi } from "@/hooks/use-api"
 import { RoleIcon } from "@/components/kit"
@@ -19,6 +20,7 @@ import { Button } from "@/components/ui/button"
 import { FormField } from "@/components/ui/form-field"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { JobPreferencesForm } from "@/components/forms/job-preferences-form"
 import { SettingsCard } from "@/components/dashboard/settings/tabs/settings-card"
 import { TabState } from "@/components/dashboard/settings/tabs/tab-state"
 
@@ -44,6 +46,7 @@ function BasicsForm({ profile }: { profile: MyProfileView }) {
     register,
     handleSubmit,
     reset,
+    setError,
     formState: { errors, isSubmitting, isDirty },
   } = useForm({
     resolver: zodResolver(BasicsSchema),
@@ -61,6 +64,7 @@ function BasicsForm({ profile }: { profile: MyProfileView }) {
       reset({ headline: next.headline, city: next.city, about: next.about })
       toast("Profile saved")
     } catch (error) {
+      applyApiErrors(error, (path, message) => setError(path as Parameters<typeof setError>[0], { message }))
       setServerError(errorMessage(error))
     }
   })
@@ -100,6 +104,7 @@ export function ProfileTab({ user }: ProfileTabProps) {
   )
   const roles = new Set(user.roles)
   const pages = ROLE_PAGES.filter((p) => roles.has(p.role))
+  const seeksWork = roles.has("member") || roles.has("freelancer")
 
   return (
     <div className="stx-stack">
@@ -125,6 +130,22 @@ export function ProfileTab({ user }: ProfileTabProps) {
           </div>
         )}
       </SettingsCard>
+
+      {seeksWork && data && (
+        <SettingsCard
+          title="Job preferences"
+          sub="Roles you want, experience, work type and when you can start. Jobs for you matches on these."
+        >
+          <div className="stx-body">
+            <JobPreferencesForm
+              key={data.id}
+              profile={data}
+              idPrefix="pf-pref"
+              onSaved={() => toast("Job preferences saved")}
+            />
+          </div>
+        </SettingsCard>
+      )}
 
       {pages.length > 0 && (
         <SettingsCard title="Role pages" sub="Edit the page each role shows.">

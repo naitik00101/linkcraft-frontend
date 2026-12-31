@@ -14,6 +14,7 @@ import { toast } from "@/hooks/use-toast"
 import { Avatar } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Loader } from "@/components/ui/loader"
 import { EmptyPlaceholder } from "@/components/empty-placeholder"
 
 const POLL_MS = 15_000
@@ -25,6 +26,7 @@ export function LiveMessages() {
   const [messages, setMessages] = React.useState<MessageView[]>([])
   const [text, setText] = React.useState("")
   const [sending, setSending] = React.useState(false)
+  const [loaded, setLoaded] = React.useState(false)
   const bottom = React.useRef<HTMLDivElement>(null)
 
   const items = threads.data ?? []
@@ -41,6 +43,7 @@ export function LiveMessages() {
     let current = true
     let latest: string | undefined
     setMessages([])
+    setLoaded(false)
 
     const pull = async () => {
       try {
@@ -53,6 +56,8 @@ export function LiveMessages() {
         })
       } catch {
         /* the next poll retries */
+      } finally {
+        if (current) setLoaded(true)
       }
     }
     void pull()
@@ -82,11 +87,11 @@ export function LiveMessages() {
     }
   }
 
-  if (threads.loading && !threads.data) return <p className="mut">Loading messages…</p>
+  if (threads.loading && !threads.data) return <Loader label="Loading messages" />
   if (threads.error) return <div className="dnote warn">{threads.error}</div>
   if (items.length === 0) {
     return (
-      <EmptyPlaceholder style={{ boxShadow: "none", padding: 32 }}>
+      <EmptyPlaceholder className="empty-sm">
         <EmptyPlaceholder.Icon name="msg" />
         <EmptyPlaceholder.Title>No conversations yet</EmptyPlaceholder.Title>
         <EmptyPlaceholder.Description>
@@ -126,7 +131,11 @@ export function LiveMessages() {
             </div>
           </div>
           <div className="cb dm">
-            {messages.length === 0 && <span className="sys">No messages yet. Say hello.</span>}
+            {!loaded ? (
+              <Loader label="Loading messages" />
+            ) : (
+              messages.length === 0 && <span className="sys">No messages yet. Say hello.</span>
+            )}
             {messages.map((m) => (
               <div key={m.id} className={m.fromMe ? "me" : "th"}>
                 {m.text}
@@ -143,7 +152,12 @@ export function LiveMessages() {
               style={{ flex: 1 }}
               onChange={(e) => setText(e.target.value)}
             />
-            <Button type="submit" size="sm" disabled={sending || !text.trim()}>
+            <Button
+              type="submit"
+              size="sm"
+              disabled={sending || !text.trim()}
+              loading={sending}
+            >
               Send
             </Button>
           </form>

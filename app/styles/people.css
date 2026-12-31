@@ -3,6 +3,9 @@
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 16px;
 }
+.pp-grid > * {
+  min-width: 0;
+}
 
 .pp-note {
   margin: 0;
@@ -25,6 +28,8 @@
 }
 
 .pp-sec {
+  min-width: 0;
+  overflow-wrap: anywhere;
   padding: 22px 24px;
   border: 1px solid var(--k-line);
   border-radius: 20px;
@@ -83,6 +88,7 @@
 .pp-rows span {
   display: grid;
   gap: 2px;
+  min-width: 0;
 }
 .pp-rows small {
   color: var(--k-muted);
@@ -98,6 +104,8 @@
 }
 .pp-links a {
   display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   padding: 6px 12px;
   border: 1px solid var(--k-line);
   border-radius: 999px;

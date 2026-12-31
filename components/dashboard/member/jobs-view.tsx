@@ -7,7 +7,8 @@ import { LISTING_TYPES, WORK_MODES, type ListingView } from "@linkcraft/contract
 import { api } from "@/lib/api/domain"
 import { toOpportunity } from "@/lib/adapters"
 import { usePaged } from "@/hooks/use-paged"
-import { JobCard } from "@/components/kit"
+import { useApi } from "@/hooks/use-api"
+import { JobCard, Switch } from "@/components/kit"
 import { buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select } from "@/components/ui/select"
@@ -29,13 +30,21 @@ export function JobsView() {
   const [mode, setMode] = React.useState("")
   const [draft, setDraft] = React.useState("")
   const [q, setQ] = React.useState("")
-  const filtered = Boolean(type || mode || q)
+  const [matchChoice, setMatchChoice] = React.useState(true)
+  const prefs = useApi(() => api.profiles.mine(), [])
+  const jobRoles = prefs.data?.jobRoles ?? []
+  const match = matchChoice && jobRoles.length > 0
+  const roles = match ? jobRoles : []
+  const modes = mode ? [mode] : match ? (prefs.data?.workModes ?? []) : []
+  const filtered = Boolean(type || mode || q || match)
   const jobs = usePaged(
-    (page) => api.listings.list({ q: q || undefined, type: type || undefined, mode: mode || undefined, page }),
-    JSON.stringify({ type, mode, q })
+    (page, { signal }) => api.listings.list({ q: q || undefined, type: type || undefined, mode: modes, roles, page }, signal),
+    JSON.stringify({ type, modes, q, roles }),
+    !prefs.loading
   )
 
   const reset = () => {
+    setMatchChoice(false)
     setType("")
     setMode("")
     setDraft("")
@@ -53,6 +62,7 @@ export function JobsView() {
         <Input
           className="mv-grow"
           type="search"
+          autoComplete="off"
           aria-label="Search jobs"
           placeholder="Search by title or skill"
           value={draft}
@@ -79,6 +89,28 @@ export function JobsView() {
         </button>
       </form>
 
+      {jobRoles.length > 0 ? (
+        <div className="mv-match">
+          <Switch label="Match my job preferences" checked={matchChoice} onChange={setMatchChoice} />
+          <strong>Match my job preferences</strong>
+          <span className="mut">
+            {jobRoles.join(", ")} ·{" "}
+            <Link className="lnk" href="/dashboard/member/settings?tab=profile">
+              Edit
+            </Link>
+          </span>
+        </div>
+      ) : (
+        !prefs.loading && (
+          <p className="mut mv-match">
+            <Link className="lnk" href="/dashboard/member/settings?tab=profile">
+              Add the job roles you want
+            </Link>{" "}
+            to see jobs matched to you.
+          </p>
+        )
+      )}
+
       {jobs.error && <ListError message={jobs.error} onRetry={jobs.reload} />}
 
       {jobs.loading && jobs.items.length === 0 ? (
@@ -92,7 +124,7 @@ export function JobsView() {
           <NoResults
             icon="search"
             title="No jobs match"
-            description="Try another type, mode or search."
+            description={match ? "Nothing open matches your job preferences yet. Turn matching off to see every job." : "Try another type, mode or search."}
             onReset={reset}
           />
         ) : (

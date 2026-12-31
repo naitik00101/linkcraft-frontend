@@ -45,7 +45,7 @@ export function FreelancerList() {
 
   const query = { q, category: selection.cat, availability: selection.avail }
   const list = usePaged(
-    (page) => api.profiles.freelancers({ ...query, page }),
+    (page, { signal }) => api.profiles.freelancers({ ...query, page }, signal),
     JSON.stringify(query)
   )
   const reset = () => setSelection({})
@@ -106,9 +106,9 @@ export function FreelancerList() {
           </p>
         </div>
 
-        {list.error ? (
+        {list.error && !list.loading ? (
           <ListError message={list.error} onRetry={list.reload} />
-        ) : list.loading && list.items.length === 0 ? (
+        ) : list.loading && (list.error || list.items.length === 0) ? (
           <div className="grid2 skl on" aria-hidden="true">
             <Skeleton />
             <Skeleton />

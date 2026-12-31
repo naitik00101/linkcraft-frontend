@@ -11,6 +11,7 @@ import { useApi } from "@/hooks/use-api"
 import { usePaged } from "@/hooks/use-paged"
 import { toast } from "@/hooks/use-toast"
 import { Button } from "@/components/ui/button"
+import { Loader } from "@/components/ui/loader"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Icon } from "@/components/icons"
 import { PersonCard } from "@/components/kit"
@@ -168,6 +169,7 @@ export function TalentView({ user }: TalentViewProps) {
             id="tl-q"
             className="in"
             type="search"
+            autoComplete="off"
             placeholder="Search by skill, name or headline"
             maxLength={100}
             value={filters.q}
@@ -200,6 +202,7 @@ export function TalentView({ user }: TalentViewProps) {
           className="in tl-sel tl-city"
           aria-label="City"
           placeholder="Any city or remote"
+          autoComplete="off"
           maxLength={80}
           value={filters.city}
           onChange={(e) => setFilter("city", e.target.value)}
@@ -208,9 +211,11 @@ export function TalentView({ user }: TalentViewProps) {
 
       <div className="tl-pills">
         <span className="tl-count">
-          {firstLoad
-            ? "Loading…"
-            : `${list.total} freelancer${list.total === 1 ? "" : "s"}`}
+          {firstLoad ? (
+            <Loader variant="inline" label="Loading freelancers" />
+          ) : (
+            `${list.total} freelancer${list.total === 1 ? "" : "s"}`
+          )}
         </span>
         {active.map(([name, value]) => (
           <button
@@ -220,7 +225,7 @@ export function TalentView({ user }: TalentViewProps) {
             aria-label={`Remove filter ${value}`}
             onClick={() => setFilter(name, "")}
           >
-            {value}
+            <span className="tl-pill-text">{value}</span>
             <Icon name="x" size={14} aria-hidden="true" />
           </button>
         ))}

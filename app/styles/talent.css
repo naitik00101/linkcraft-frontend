@@ -70,6 +70,16 @@
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
+  max-width: 100%;
+}
+.tl-pill-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tl-pill svg {
+  flex: none;
 }
 .tl-pill:hover {
   background: var(--slate-100);
@@ -134,7 +144,9 @@
 .tl-who-text {
   display: grid;
   flex: 1 1 200px;
+  min-width: 0;
   gap: 4px;
+  overflow-wrap: anywhere;
 }
 .tl-who-text h2 {
   font-family: var(--font-heading);
@@ -192,6 +204,11 @@
   background: var(--slate-50);
   color: var(--slate-700);
 }
+.tl-sent span,
+.tl-tip span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .tl-sent svg,
 .tl-tip svg {
   flex: none;
@@ -236,6 +253,7 @@
 .tl-line b {
   color: var(--navy-900);
   font-size: 13px;
+  overflow-wrap: anywhere;
 }
 .tl-cols {
   display: grid;
@@ -249,6 +267,7 @@
 }
 .tl-line {
   display: grid;
+  min-width: 0;
   gap: 2px;
   font-size: 14px;
 }

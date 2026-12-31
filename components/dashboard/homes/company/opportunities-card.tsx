@@ -13,6 +13,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Icons } from "@/components/icons"
 
 import { TABLE_LIMIT } from "./load"
+import { EmptyPlaceholder } from "@/components/empty-placeholder"
 
 const STATUS: Record<ListingStatus, { label: string; variant: BadgeProps["variant"] }> = {
   open: { label: "Open", variant: "success" },
@@ -150,12 +151,13 @@ export function OpportunitiesCard({ listings, newByListing, onClosed }: Opportun
           </table>
         </div>
       ) : (
-        <div className="ch-empty">
-          <p>No opportunities yet. Post a job, project or collaboration to start receiving applicants.</p>
+        <EmptyPlaceholder className="empty-sm">
+          <EmptyPlaceholder.Icon name="briefcase" />
+          <EmptyPlaceholder.Description>No opportunities yet. Post a job, project or collaboration to start receiving applicants.</EmptyPlaceholder.Description>
           <Link className="btn sm" href="/dashboard/company/post">
             Post opportunity
           </Link>
-        </div>
+        </EmptyPlaceholder>
       )}
       <dialog ref={dialog} aria-labelledby={`${titleId}-close`} onClose={reset}>
         <form method="dialog">

@@ -787,7 +787,7 @@ main.pt {
 .in::placeholder {
   color: var(--slate-500);
 }
-.in:hover {
+.in:hover:where(:not(:disabled)) {
   border-color: var(--color-border-hover);
 }
 .in:focus {
@@ -1027,6 +1027,7 @@ span.err {
 .done p {
   color: var(--color-text-muted);
   margin-bottom: 20px;
+  overflow-wrap: anywhere;
 }
 
 /* ---- 4.6 Tabs (underline) ------------------------------------------------- */
@@ -1167,12 +1168,6 @@ dialog form > .btn {
   }
 }
 
-/* Full-screen placeholder while the dashboard checks the session. */
-.dash-loading {
-  height: 100vh;
-  border-radius: 0;
-}
-
 .empty {
   padding: 56px 24px;
   border: 1px dashed var(--color-border-strong);
@@ -1180,14 +1175,56 @@ dialog form > .btn {
   background: #fff;
   text-align: center;
 }
+.empty::before {
+  content: "";
+  display: block;
+  width: 200px;
+  height: 150px;
+  margin: 0 auto 10px;
+  background: url("/empty-state.svg") center / contain no-repeat;
+}
+.empty[role="alert"]::before {
+  display: none;
+}
 .empty > svg {
-  margin: 0 auto 14px;
-  padding: 12px;
-  width: 56px;
-  height: 56px;
-  border-radius: 16px;
-  background: var(--color-primary-soft);
+  position: relative;
+  display: block;
+  margin: -54px auto 16px;
+  padding: 10px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #fff;
   color: var(--color-primary);
+  box-shadow: 0 6px 18px rgb(11 29 85 / 0.14);
+  transform: translateX(62px);
+}
+.empty-sm {
+  padding: 20px 12px;
+  border: 0;
+  background: transparent;
+}
+.empty-sm::before {
+  width: 132px;
+  height: 99px;
+  margin-bottom: 6px;
+}
+.empty-sm > svg {
+  margin: -38px auto 12px;
+  padding: 8px;
+  width: 34px;
+  height: 34px;
+  transform: translateX(42px);
+}
+.empty-sm h3 {
+  font-size: 16px;
+}
+.empty-sm p {
+  margin-bottom: 14px;
+  font-size: 14px;
+}
+.empty-sm p:last-child {
+  margin-bottom: 0;
 }
 .empty h3 {
   font-size: 18px;
@@ -2531,6 +2568,7 @@ header.h > a.btn {
   font-size: 15px;
   font-weight: 600;
   color: var(--navy-900);
+  overflow-wrap: anywhere;
 }
 .mi small {
   display: block;
@@ -4850,4 +4888,62 @@ table.dt td a:hover {
 .load-more {
   text-align: center;
   margin-top: 24px;
+}
+
+@media (max-width: 640px) {
+  .in:not(.otp),
+  .jrp-input,
+  input[type="search"] {
+    font-size: 16px !important;
+  }
+}
+
+.in:-webkit-autofill,
+.in:-webkit-autofill:hover {
+  -webkit-text-fill-color: var(--navy-900);
+  caret-color: var(--navy-900);
+  box-shadow: 0 0 0 1000px #fff inset;
+}
+.in:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--navy-900);
+  box-shadow:
+    0 0 0 1000px #fff inset,
+    0 0 0 3px rgb(8 116 249 / 0.16);
+}
+.fld.bad .in:-webkit-autofill:focus {
+  box-shadow:
+    0 0 0 1000px #fff inset,
+    0 0 0 3px rgb(209 52 60 / 0.15);
+}
+
+:where(main, [role="dialog"]) :where(p, dd, li, h1, h2, h3, h4) {
+  overflow-wrap: anywhere;
+}
+:where(main, [role="dialog"]) :where(td) {
+  overflow-wrap: break-word;
+}
+
+.fld.bad .in.jrp-box:focus-within {
+  border-color: var(--red-fg);
+  box-shadow: 0 0 0 3px rgb(209 52 60 / 0.15);
+}
+
+.btn.o:is(:disabled, [aria-disabled="true"], .dis),
+.btn.o:is(:disabled, [aria-disabled="true"], .dis):hover {
+  background: var(--slate-100);
+}
+.btn.g:is(:disabled, [aria-disabled="true"], .dis),
+.btn.g:is(:disabled, [aria-disabled="true"], .dis):hover {
+  background: transparent;
+  color: var(--slate-400);
+}
+.btn.l:is(:disabled, [aria-disabled="true"], .dis),
+.btn.l:is(:disabled, [aria-disabled="true"], .dis):hover {
+  background: #fff;
+  border-color: var(--slate-200);
+  color: var(--slate-400);
+}
+
+.toast {
+  overflow-wrap: anywhere;
 }

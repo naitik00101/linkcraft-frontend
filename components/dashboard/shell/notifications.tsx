@@ -7,6 +7,8 @@ import { api } from "@/lib/api/domain"
 import { cn } from "@/lib/utils"
 import { toast } from "@/hooks/use-toast"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Loader } from "@/components/ui/loader"
+import { useLockedClick } from "@/components/ui/button"
 import { Icons } from "@/components/icons"
 import { timeAgo } from "@/components/kit"
 
@@ -37,7 +39,6 @@ export function NotificationsMenu({
   const panel = React.useRef<HTMLDivElement>(null)
   const [older, setOlder] = React.useState<NotificationView[]>([])
   const [olderHasMore, setOlderHasMore] = React.useState(false)
-  const [loadingMore, setLoadingMore] = React.useState(false)
   const [readIds, setReadIds] = React.useState<Set<string>>(() => new Set())
 
   const items = React.useMemo(() => {
@@ -73,18 +74,17 @@ export function NotificationsMenu({
 
   const loadMore = async () => {
     const last = items[items.length - 1]
-    if (!last || loadingMore) return
-    setLoadingMore(true)
+    if (!last) return
     try {
       const page = await api.engagement.notifications(last.createdAt)
       setOlder((prev) => [...prev, ...page.items])
       setOlderHasMore(page.hasMore)
     } catch (error) {
       fail(error)
-    } finally {
-      setLoadingMore(false)
     }
   }
+  const more = useLockedClick(loadMore)
+  const retry = useLockedClick(onRetry)
 
   React.useEffect(() => {
     if (open) panel.current?.focus()
@@ -142,6 +142,7 @@ export function NotificationsMenu({
                 disabled={marking}
                 aria-busy={marking}
               >
+                {marking && <Loader variant="inline" label="Marking" />}
                 {marking ? "Marking…" : "Mark all read"}
               </button>
             )}
@@ -169,18 +170,26 @@ export function NotificationsMenu({
                 <button
                   type="button"
                   className="sh-nt-all"
-                  onClick={() => void loadMore()}
-                  disabled={loadingMore}
-                  aria-busy={loadingMore}
+                  onClick={more.onClick}
+                  disabled={more.busy}
+                  aria-busy={more.busy}
                 >
-                  {loadingMore ? "Loading…" : "Load more"}
+                  {more.busy && <Loader variant="inline" label="Loading" />}
+                  {more.busy ? "Loading…" : "Load more"}
                 </button>
               )}
             </>
           ) : failed ? (
             <div className="sh-nt" role="alert">
               Could not load notifications.
-              <button type="button" className="sh-nt-all" onClick={onRetry}>
+              <button
+                type="button"
+                className="sh-nt-all"
+                onClick={retry.onClick}
+                disabled={retry.busy}
+                aria-busy={retry.busy || undefined}
+              >
+                {retry.busy && <Loader variant="inline" label="Retrying" />}
                 Try again
               </button>
             </div>

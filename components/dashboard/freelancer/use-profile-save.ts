@@ -4,7 +4,7 @@ import * as React from "react"
 import { UpdateProfileSchema, type UpdateProfileDto } from "@linkcraft/contracts"
 
 import { api } from "@/lib/api/domain"
-import { ApiError, errorMessage, isReportedGlobally } from "@/lib/api/client"
+import { applyApiErrors } from "@/lib/forms/apply-api-errors"
 import { toast } from "@/hooks/use-toast"
 
 export type FieldErrors = Record<string, string>
@@ -34,10 +34,9 @@ export function useProfileSave(onSaved: () => void) {
       onSaved()
       return parsed.data
     } catch (error) {
-      if (!isReportedGlobally(error)) toast(errorMessage(error))
-      if (error instanceof ApiError) {
-        setErrors(Object.fromEntries(error.fieldErrors.map((f) => [f.path, f.message])))
-      }
+      const next: FieldErrors = {}
+      applyApiErrors(error, (path, message) => (next[path] = message), toast)
+      setErrors(next)
       return null
     } finally {
       setBusy(false)

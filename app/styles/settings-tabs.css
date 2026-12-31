@@ -44,6 +44,7 @@
 .stx-grow {
   flex: 1 1 auto;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 .stx-body {
   display: flex;
@@ -107,6 +108,7 @@
 .stx-name {
   color: var(--k-navy);
   font-size: 16px;
+  overflow-wrap: anywhere;
 }
 .stx-chip {
   display: inline-flex;
@@ -142,6 +144,7 @@
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;
+  overflow-wrap: anywhere;
   transition: background var(--k-fast);
 }
 .stx-mi:hover {

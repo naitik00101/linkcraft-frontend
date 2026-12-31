@@ -4,6 +4,7 @@ import Link from "next/link"
 
 import { AuthSplitShell } from "@/components/auth/auth-split-shell"
 import { LoginForm } from "@/components/forms/login-form"
+import { Loader } from "@/components/ui/loader"
 
 export const metadata: Metadata = {
   title: "Log in",
@@ -16,7 +17,7 @@ export default function LoginPage() {
     <AuthSplitShell>
       <h1>Welcome back</h1>
       <p className="lead">Log in to pick up where you left off.</p>
-      <Suspense>
+      <Suspense fallback={<Loader />}>
         <LoginForm />
       </Suspense>
       <p className="alt">

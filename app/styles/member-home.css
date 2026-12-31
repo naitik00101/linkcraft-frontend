@@ -154,6 +154,7 @@
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 .mh-text b {
   font-size: 14px;
@@ -205,18 +206,6 @@
 }
 .mh-skel-card {
   height: 200px;
-}
-.mh-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 20px 22px;
-}
-.mh-empty p {
-  margin: 0;
-  font-size: 14px;
-  color: var(--color-text-muted);
 }
 .mh-jobs {
   display: flex;

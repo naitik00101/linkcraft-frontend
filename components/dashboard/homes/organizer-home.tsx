@@ -7,23 +7,23 @@ import type {
   EventView,
   OrgView,
   Paged,
-  RegistrationView,
 } from "@linkcraft/contracts"
 
+import { crewCounts } from "@/lib/adapters"
 import { api } from "@/lib/api/domain"
-import { fmtDate, registrationStatusLabel } from "@/lib/dashboard-live/common"
+import { fmtDate } from "@/lib/dashboard-live/common"
 import { initials } from "@/lib/utils"
 import { useApi } from "@/hooks/use-api"
 import { Icons } from "@/components/icons"
-import { Avatar } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { IdentityCard, roleTone, timeAgo } from "@/components/kit"
+import { Loader } from "@/components/ui/loader"
+import { IdentityCard, roleTone } from "@/components/kit"
 import { ActionButton } from "@/components/dashboard/action-button"
 import { StatusBadge } from "@/components/dashboard/row-list"
 
 import { CrewCard } from "./organizer/crew-card"
-import { SeatsCard } from "./organizer/seats-card"
+import { NextEventCard } from "./organizer/next-event-card"
 
 export interface OrganizerHomeProps {
   user: AuthUser
@@ -34,7 +34,6 @@ interface HomeData {
   events: EventView[]
   upcoming: EventView[]
   apps: Paged<ApplicationView> | null
-  regs: Map<string, RegistrationView[]>
 }
 
 const LATEST = 5
@@ -42,7 +41,7 @@ const LATEST = 5
 const load = async (): Promise<HomeData> => {
   const org = await api.orgs.mine("organizer")
   if (!org)
-    return { org, events: [], upcoming: [], apps: null, regs: new Map() }
+    return { org, events: [], upcoming: [], apps: null }
   const [events, apps] = await Promise.all([
     api.events.mine(),
     api.applications.received({ kind: "staff", status: "applied" }),
@@ -51,15 +50,7 @@ const load = async (): Promise<HomeData> => {
   const upcoming = events
     .filter((e) => e.status !== "cancelled" && Date.parse(e.startsAt) >= now)
     .reverse()
-  const open = upcoming.filter((e) => e.status === "published").slice(0, 10)
-  const lists = await Promise.all(open.map((e) => api.events.registrations(e.id)))
-  return {
-    org,
-    events,
-    upcoming,
-    apps,
-    regs: new Map(open.map((e, i) => [e.id, lists[i]])),
-  }
+  return { org, events, upcoming, apps }
 }
 
 const eventStatus = (e: EventView): string => {
@@ -96,7 +87,7 @@ function TrustBadge({ org, onDone }: { org: OrgView; onDone: () => void }) {
 export function OrganizerHome({ user }: OrganizerHomeProps) {
   const { data, error, loading, reload } = useApi(load, [user.id])
 
-  if (loading && !data) return <p className="mut">Loading…</p>
+  if (loading && !data) return <Loader label="Loading your organizer home" />
   if (error && !data)
     return (
       <div className="dnote warn" role="alert">
@@ -108,7 +99,7 @@ export function OrganizerHome({ user }: OrganizerHomeProps) {
     )
   if (!data) return null
 
-  const { org, events, upcoming, apps, regs } = data
+  const { org, events, upcoming, apps } = data
   if (!org)
     return (
       <section className="dp oh-first" aria-labelledby="oh-first-title">
@@ -129,32 +120,17 @@ export function OrganizerHome({ user }: OrganizerHomeProps) {
       </section>
     )
 
-  const byId = new Map(events.map((e) => [e.id, e]))
-  const waiting = new Map<string, number>()
-  for (const [id, list] of regs)
-    waiting.set(id, list.filter((r) => r.status === "waitlist").length)
   const next = upcoming.find((e) => e.status === "published") ?? null
   const published = upcoming.filter((e) => e.status === "published")
   const drafts = upcoming.length - published.length
-  const registered = published.reduce((n, e) => n + e.registeredCount, 0)
-  const seats = published.reduce((n, e) => n + e.capacity, 0)
-  const totalWaiting = [...waiting.values()].reduce((n, w) => n + w, 0)
-  const crewSlots = upcoming.reduce(
-    (n, e) => n + e.staffRoles.reduce((m, r) => m + r.slots, 0),
-    0
-  )
-  const crewFilled = upcoming.reduce(
-    (n, e) => n + e.staffRoles.reduce((m, r) => m + r.filled, 0),
-    0
+  const crew = published.reduce(
+    (acc, e) => {
+      const { hired, open } = crewCounts(e)
+      return { hired: acc.hired + hired, open: acc.open + open, needed: acc.needed + e.capacity }
+    },
+    { hired: 0, open: 0, needed: 0 }
   )
   const applicants = apps?.items ?? []
-  const latest = [...regs]
-    .flatMap(([id, list]) =>
-      list.map((r) => ({ ...r, event: byId.get(id)?.title ?? "" }))
-    )
-    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
-    .slice(0, LATEST)
-
   return (
     <div className="oh">
       <IdentityCard
@@ -189,20 +165,17 @@ export function OrganizerHome({ user }: OrganizerHomeProps) {
             label: `Upcoming · ${published.length} published, ${drafts} draft`,
           },
           {
-            value: String(registered),
-            hint: `/${seats}`,
-            label: "Registered for upcoming events",
+            value: String(crew.hired),
+            hint: `/${crew.needed}`,
+            label: "Crew hired for upcoming events",
           },
           {
-            value: String(totalWaiting),
-            label: next
-              ? `On the waitlist for ${next.title}`
-              : "On the waitlist",
+            value: String(crew.open),
+            label: "Paid places still open",
           },
           {
-            value: String(crewFilled),
-            hint: `/${crewSlots}`,
-            label: `Crew filled · ${apps?.total ?? 0} new applicants`,
+            value: String(apps?.total ?? 0),
+            label: "New crew applicants",
           },
         ]}
       />
@@ -226,7 +199,7 @@ export function OrganizerHome({ user }: OrganizerHomeProps) {
                   <tr>
                     <th>Event</th>
                     <th>Date</th>
-                    <th>Seats</th>
+                    <th>Crew hired</th>
                     <th>Status</th>
                     <th>
                       <span className="sr-only">Actions</span>
@@ -236,7 +209,6 @@ export function OrganizerHome({ user }: OrganizerHomeProps) {
                 <tbody>
                   {events.map((e) => {
                     const status = eventStatus(e)
-                    const wait = waiting.get(e.id)
                     return (
                       <tr key={e.id}>
                         <td>
@@ -253,8 +225,7 @@ export function OrganizerHome({ user }: OrganizerHomeProps) {
                         <td>
                           {e.status === "cancelled"
                             ? "–"
-                            : `${Math.min(e.registeredCount, e.capacity)}/${e.capacity}`}
-                          {wait ? <small>{wait} waitlisted</small> : null}
+                            : `${crewCounts(e).hired}/${e.capacity}`}
                         </td>
                         <td>
                           <StatusBadge status={status} />
@@ -280,50 +251,14 @@ export function OrganizerHome({ user }: OrganizerHomeProps) {
           )}
         </section>
 
-        <SeatsCard
-          key={next?.id ?? "none"}
-          event={next}
-          waiting={next ? (waiting.get(next.id) ?? 0) : 0}
-          onSaved={reload}
-        />
+        <NextEventCard event={next} />
       </div>
 
-      <div className="oh-grid oh-grid-even">
-        <CrewCard
-          events={upcoming}
-          applicants={applicants.slice(0, LATEST)}
-          onChanged={reload}
-        />
-
-        <section className="dp" aria-labelledby="oh-regs-title">
-          <div className="dph">
-            <h3 id="oh-regs-title">Latest registrations</h3>
-            <Link className="lnk" href="/dashboard/organizer/registrations">
-              Participants
-            </Link>
-          </div>
-          {latest.length === 0 ? (
-            <p className="dpb mut">
-              No registrations yet for your upcoming events.
-            </p>
-          ) : (
-            <div className="oh-list">
-              {latest.map((r) => (
-                <div className="m" key={r.id}>
-                  <Avatar name={r.name || r.email} />
-                  <div className="mi">
-                    <b>{r.name || r.email}</b>
-                    <small>
-                      {r.event} · {timeAgo(r.createdAt)}
-                    </small>
-                  </div>
-                  <StatusBadge status={registrationStatusLabel(r.status)} />
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-      </div>
+      <CrewCard
+        events={upcoming}
+        applicants={applicants.slice(0, LATEST)}
+        onChanged={reload}
+      />
     </div>
   )
 }

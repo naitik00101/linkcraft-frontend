@@ -15,7 +15,7 @@ import {
   type ReportView,
 } from "@linkcraft/contracts"
 
-import { trustLabel } from "@/lib/adapters"
+import { crewCounts, trustLabel } from "@/lib/adapters"
 import { api, type AdminStats } from "@/lib/api/domain"
 import { header } from "@/data/dashboard/helpers"
 
@@ -27,7 +27,7 @@ const LISTING_LABEL: Record<ListingStatus, string> = { open: "Open", closed: "Cl
 const EVENT_LABEL: Record<EventStatus, string> = { draft: "Draft", published: "Published", cancelled: "Cancelled" }
 const REMOVE_CONFIRM: Record<ReportView["targetType"], string> = {
   listing: "Remove the reported listing from the site?",
-  event: "Cancel the reported event? Attendees will be notified.",
+  event: "Cancel the reported event? Its crew applicants will be notified.",
   profile: "Hide the reported profile from the public?",
   organization: "Remove the verified badge from the reported organization?",
 }
@@ -220,14 +220,14 @@ const events = live<Paged<EventView>>({
       ? {
           type: "table",
           title: `${page.total} events`,
-          columns: ["Event", "Organizer", "Date", "City", "Registered", "Status", ""],
+          columns: ["Event", "Organizer", "Date", "City", "Crew hired", "Status", ""],
           statusColumn: 5,
           rows: page.items.map((e) => [
             cell(e.title, e.category, e.status === "draft" ? undefined : `/events/${e.slug}`),
             cell(e.org.name, undefined, `/organizers/${e.org.slug}`),
             fmtDate(e.startsAt),
             e.mode === "remote" ? "Remote" : e.city,
-            `${e.registeredCount} / ${e.capacity}`,
+            `${crewCounts(e).hired} / ${e.capacity}`,
             EVENT_LABEL[e.status],
             {
               actions:
@@ -236,7 +236,7 @@ const events = live<Paged<EventView>>({
                   : [
                       act("Cancel", ctx, () => api.admin.cancelEvent(e.id), {
                         variant: "light",
-                        confirm: `Cancel ${e.title}? Attendees will be notified.`,
+                        confirm: `Cancel ${e.title}? Its crew applicants will be notified.`,
                         message: "Event cancelled",
                       }),
                     ],

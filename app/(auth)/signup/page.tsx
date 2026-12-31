@@ -2,6 +2,7 @@ import { Suspense } from "react"
 import type { Metadata } from "next"
 
 import { SignupForm } from "@/components/forms/signup-form"
+import { Loader } from "@/components/ui/loader"
 
 export const metadata: Metadata = {
   title: "Sign up",
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function SignupPage() {
   return (
-    <Suspense>
+    <Suspense fallback={<Loader />}>
       <SignupForm />
     </Suspense>
   )

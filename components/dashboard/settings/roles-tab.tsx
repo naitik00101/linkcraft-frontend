@@ -21,20 +21,21 @@ import { toast } from "@/hooks/use-toast"
 import { useAuth } from "@/components/auth/auth-provider"
 import { Icon, Icons } from "@/components/icons"
 import { Button } from "@/components/ui/button"
+import { Loader } from "@/components/ui/loader"
 import { RadioCard, RoleIcon, Switch, roleIcon, roleLabel, roleTone } from "@/components/kit"
 
 const ROLE_DESC: Record<SignupRole, string> = {
-  member: "Applications, tickets and messages",
+  member: "Applications, event work and messages",
   freelancer: "Profile, portfolio, services and proposals",
   company: "Jobs, applicants and Find talent",
-  organizer: "Events, seats, registrations and crew",
+  organizer: "Events, paid roles and crew",
 }
 
 export const ADD_DESC: Record<SignupRole, string> = {
   member: "Apply to jobs, projects and collaborations, and track every application",
   freelancer: "Show a portfolio and services, and send proposals to projects",
   company: "Post jobs and projects, manage applicants and find freelancers",
-  organizer: "Run events: seats, waitlist, registrations and crew",
+  organizer: "Run events and hire paid crew",
 }
 
 export const reportError = (error: unknown) => {
@@ -64,7 +65,7 @@ export function RolesTab({ user }: RolesTabProps) {
   const [warn, setWarn] = React.useState(false)
   const current = saved ?? data
 
-  if (!ready || (loading && !current)) return <p className="mut">Loading…</p>
+  if (!ready || (loading && !current)) return <Loader />
   if (error && !current) {
     return (
       <div className="dnote warn" role="alert">

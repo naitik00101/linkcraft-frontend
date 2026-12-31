@@ -4,6 +4,7 @@ import type { ListingView, ProfileView } from "@linkcraft/contracts"
 
 import { availabilityKey } from "@/lib/utils"
 import { PersonCard } from "@/components/kit"
+import { EmptyPlaceholder } from "@/components/empty-placeholder"
 
 export interface TalentCardProps {
   listing: ListingView | null
@@ -23,7 +24,10 @@ export function TalentCard({ listing, freelancers }: TalentCardProps) {
         </Link>
       </div>
       {!listing ? (
-        <p className="ch-empty">Post an opportunity to see freelancers who match it.</p>
+        <EmptyPlaceholder className="empty-sm">
+          <EmptyPlaceholder.Icon name="users" />
+          <EmptyPlaceholder.Description>Post an opportunity to see freelancers who match it.</EmptyPlaceholder.Description>
+        </EmptyPlaceholder>
       ) : freelancers.length ? (
         <div className="ch-grid">
           {freelancers.map((p) => (
@@ -49,7 +53,10 @@ export function TalentCard({ listing, freelancers }: TalentCardProps) {
           ))}
         </div>
       ) : (
-        <p className="ch-empty">No public freelancers match {listing.title} yet.</p>
+        <EmptyPlaceholder className="empty-sm">
+          <EmptyPlaceholder.Icon name="users" />
+          <EmptyPlaceholder.Description>No public freelancers match {listing.title} yet.</EmptyPlaceholder.Description>
+        </EmptyPlaceholder>
       )}
     </section>
   )
