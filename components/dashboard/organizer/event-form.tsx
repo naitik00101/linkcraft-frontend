@@ -79,6 +79,7 @@ export function EventForm({ event, onSaved, onCancel }: EventFormProps) {
     handleSubmit,
     setValue,
     setError,
+    reset,
     formState: { errors, isSubmitting },
   } = useForm<EventInput, unknown, EventBodyDto>({
     resolver: zodResolver(EventBodySchema),
@@ -95,6 +96,8 @@ export function EventForm({ event, onSaved, onCancel }: EventFormProps) {
     try {
       if (!event) {
         await api.events.create(dto)
+        // The page is about to change; an emptied form means a second click cannot save a copy.
+        reset(defaultsFor())
         toast("Draft saved. Publish it from Manage events.")
       } else {
         const { staffRoles, ...rest } = dto

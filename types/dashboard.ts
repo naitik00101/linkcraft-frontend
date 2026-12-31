@@ -146,6 +146,8 @@ export type Block =
       note?: string
       /** Called with the form values. Reject to show the error under the form. */
       onSubmit?: (values: Record<string, string>) => Promise<string | void>
+      /** Empty the form after a successful submit. For "create" forms, so a second click makes no copy. */
+      resetOnSuccess?: boolean
     }
   | { type: "messages" }
   | { type: "empty"; title: string; text: string }

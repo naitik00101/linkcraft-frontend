@@ -190,6 +190,7 @@ const post = live<OrgView | null>({
         type: "form",
         title: "New opportunity",
         submitLabel: "Publish",
+        resetOnSuccess: true,
         fields: listingFields(),
         onSubmit: async (v) => {
           await api.listings.create(parse(ListingBodySchema, listingInput(v)))
