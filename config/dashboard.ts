@@ -86,6 +86,7 @@ export const dashboardConfig: Record<DashboardRole, DashboardRoleConfig> = {
       { view: "reports", title: "Reports", icon: "flag" },
       { view: "verification", title: "Verification", icon: "shield" },
       { view: "moderation", title: "Moderation", icon: "eye" },
+      { view: "support", title: "Support inbox", icon: "msg" },
       { view: "audit", title: "Audit logs", icon: "log" },
     ],
   },

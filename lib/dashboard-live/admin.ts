@@ -6,6 +6,7 @@
 import {
   type AdminUserView,
   type AuditView,
+  type ContactMessageView,
   type EventStatus,
   type EventView,
   type ListingStatus,
@@ -204,6 +205,35 @@ const verification = live<OrgView[]>({
   ],
 })
 
+// Messages from the public contact form. Admins answer by email and tick them off here.
+const support = live<Paged<ContactMessageView>>({
+  load: () => loadAll((page) => api.admin.contactMessages({ page })),
+  build: (page, ctx) => [
+    header("Support inbox", "Messages from the contact page. Reply by email, then mark them as handled."),
+    page.items.length
+      ? {
+          type: "table",
+          title: `${page.total} messages`,
+          columns: ["Message", "From", "Received", "Status", ""],
+          statusColumn: 3,
+          rows: page.items.map((m) => [
+            cell(m.topic, m.message),
+            cell(m.name, m.email),
+            fmtDateTime(m.createdAt),
+            m.status === "open" ? "Open" : "Handled",
+            {
+              actions:
+                m.status === "open"
+                  ? [act("Mark handled", ctx, () => api.admin.markHandled(m.id), { message: "Marked as handled" })]
+                  : [],
+            },
+          ]),
+        }
+      : { type: "empty", title: "Inbox is empty", text: "Nobody has written to support yet." },
+    ...cappedNote(page),
+  ],
+})
+
 // Immutable log of admin moderation and verification actions for accountability.
 const audit = live<Paged<AuditView>>({
   load: () => loadAll((page) => api.admin.audit({ page })),
@@ -308,6 +338,7 @@ export const adminViews: Record<string, LiveView> = {
   reports,
   verification,
   moderation,
+  support,
   analytics,
   audit,
 }
