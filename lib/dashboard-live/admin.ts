@@ -20,7 +20,7 @@ import { api, type AdminStats } from "@/lib/api/domain"
 import { fullPlace } from "@/lib/utils"
 import { header } from "@/data/dashboard/helpers"
 
-import { act, cell, fmtDate, fmtDateTime, live, type LiveView, type ViewCtx } from "./common"
+import { act, cappedNote, cell, fmtDate, fmtDateTime, live, loadAll, type LiveView, type ViewCtx } from "./common"
 
 // Maps internal report status keys to human-readable labels shown in the admin table.
 const REPORT_LABEL = { open: "Open report", resolved: "Resolved", dismissed: "Declined" } as const
@@ -78,7 +78,7 @@ const dashboard = live<Record<string, number>>({
 
 // Paginated directory of all registered users and their verification state.
 const users = live<Paged<AdminUserView>>({
-  load: () => api.admin.users(),
+  load: () => loadAll((page) => api.admin.users({ page })),
   build: (page) => [
     header("Users"),
     {
@@ -87,12 +87,13 @@ const users = live<Paged<AdminUserView>>({
       columns: ["Name", "Email", "Roles", "Email verified", "Joined"],
       rows: page.items.map((u) => [u.name, u.email, u.roles.join(", "), u.isEmailVerified ? "Verified" : "Unverified", fmtDate(u.createdAt)]),
     },
+    ...cappedNote(page),
   ],
 })
 
 // Directory of all companies and event organizers with links to their public pages.
 const orgs = live<Paged<OrgView>>({
-  load: () => api.admin.orgsList(),
+  load: () => loadAll((page) => api.admin.orgsList({ page })),
   build: (page) => [
     header("Organizations"),
     {
@@ -107,12 +108,13 @@ const orgs = live<Paged<OrgView>>({
         trustLabel(o.trust),
       ]),
     },
+    ...cappedNote(page),
   ],
 })
 
 // All opportunity listings with quick-remove moderation for active items.
 const listings = live<Paged<ListingView>>({
-  load: () => api.admin.listings(),
+  load: () => loadAll((page) => api.admin.listings({ page })),
   build: (page, ctx) => [
     header("Listings"),
     {
@@ -139,11 +141,12 @@ const listings = live<Paged<ListingView>>({
         },
       ]),
     },
+    ...cappedNote(page),
   ],
 })
 
 const reports = live<Paged<ReportView>>({
-  load: () => api.admin.reports(),
+  load: () => loadAll((page) => api.admin.reports({ page })),
   build: (page, ctx) => [
     header("Reports"),
     {
@@ -153,12 +156,13 @@ const reports = live<Paged<ReportView>>({
       statusColumn: 3,
       rows: reportRows(page.items, ctx),
     },
+    ...cappedNote(page),
   ],
 })
 
 // Filtered view showing only unresolved reports that still require an admin decision.
 const moderation = live<Paged<ReportView>>({
-  load: () => api.admin.reports({ status: "open" }),
+  load: () => loadAll((page) => api.admin.reports({ status: "open", page })),
   build: (page, ctx) => [
     header("Moderation", "Open reports waiting for a decision."),
     page.items.length
@@ -169,6 +173,7 @@ const moderation = live<Paged<ReportView>>({
           rows: reportRows(page.items, ctx),
         }
       : { type: "empty", title: "Queue is clear", text: "No open reports." },
+    ...cappedNote(page),
   ],
 })
 
@@ -201,7 +206,7 @@ const verification = live<OrgView[]>({
 
 // Immutable log of admin moderation and verification actions for accountability.
 const audit = live<Paged<AuditView>>({
-  load: () => api.admin.audit(),
+  load: () => loadAll((page) => api.admin.audit({ page })),
   build: (page) => [
     header("Audit logs", "Every admin action is recorded here."),
     {
@@ -210,11 +215,12 @@ const audit = live<Paged<AuditView>>({
       columns: ["When", "Admin", "Action", "Target", "Note"],
       rows: page.items.map((a) => [fmtDateTime(a.createdAt), a.adminName, a.action, `${a.targetType} ${a.targetId.slice(-6)}`, a.note]),
     },
+    ...cappedNote(page),
   ],
 })
 
 const events = live<Paged<EventView>>({
-  load: () => api.admin.events(),
+  load: () => loadAll((page) => api.admin.events({ page })),
   build: (page, ctx) => [
     header("Events", "Every event on the site. Reports about an event appear under Reports."),
     page.items.length
@@ -245,6 +251,7 @@ const events = live<Paged<EventView>>({
           ]),
         }
       : { type: "empty", title: "No events yet", text: "No organizer has created an event." },
+    ...cappedNote(page),
   ],
 })
 

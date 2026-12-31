@@ -9,6 +9,7 @@ import {
   type ApplicationView,
   type AuthUser,
   type LocationView,
+  type Paged,
 } from "@linkcraft/contracts"
 
 import type { ReactNode } from "react"
@@ -30,6 +31,43 @@ export interface LiveView<D = unknown> {
 /** Registers a view. The cast keeps each view's data type private to the view. */
 export const live = <D>(view: LiveView<D>): LiveView =>
   view as unknown as LiveView
+
+/**
+ * Loads the first pages of a paged endpoint as one list. The dashboard filters, searches and counts in the browser,
+ * so one page of 20 rows would hide the rest. The cap keeps a huge list from flooding the API.
+ */
+export async function loadAll<T>(
+  fetchPage: (page: number) => Promise<Paged<T>>,
+  maxPages = 5
+): Promise<Paged<T>> {
+  const first = await fetchPage(1)
+  const pages = Math.min(Math.ceil(first.total / first.pageSize), maxPages)
+  const rest = await Promise.all(
+    Array.from({ length: Math.max(pages - 1, 0) }, (_, i) => fetchPage(i + 2))
+  )
+  return { ...first, items: [first, ...rest].flatMap((p) => p.items) }
+}
+
+/** Says so when loadAll stopped at its cap. */
+export const cappedNote = (page: Paged<unknown>): Block[] =>
+  page.items.length < page.total
+    ? [{ type: "caption", text: `Showing ${page.items.length} of ${page.total}.` }]
+    : []
+
+/** Job applications and project proposals as one list, newest first. Event work is listed on its own pages. */
+export async function loadHiring(
+  fetchPage: (query: { kind: ApplicationKind; page: number }) => Promise<Paged<ApplicationView>>,
+  maxPages?: number
+): Promise<Paged<ApplicationView>> {
+  const [jobs, proposals] = await Promise.all(
+    (["application", "proposal"] as const).map((kind) => loadAll((page) => fetchPage({ kind, page }), maxPages))
+  )
+  return {
+    ...jobs,
+    total: jobs.total + proposals.total,
+    items: [...jobs.items, ...proposals.items].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+  }
+}
 
 export const customView = (render: (ctx: ViewCtx) => ReactNode): LiveView =>
   live({

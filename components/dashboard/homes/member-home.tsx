@@ -13,7 +13,7 @@ import { api } from "@/lib/api/domain"
 import { errorMessage, isReportedGlobally } from "@/lib/api/client"
 import { toOpportunity } from "@/lib/adapters"
 import { firstName, initials } from "@/lib/utils"
-import { statusLabel, targetHref, targetTitle } from "@/lib/dashboard-live/common"
+import { loadHiring, statusLabel, targetHref, targetTitle } from "@/lib/dashboard-live/common"
 import { useApi } from "@/hooks/use-api"
 import { toast } from "@/hooks/use-toast"
 import { JobCard, Mark, StatStrip, toneFor } from "@/components/kit"
@@ -169,10 +169,9 @@ function Hero({ user, category }: { user: AuthUser; category: string }) {
 }
 
 function Applications() {
-  const list = useApi(() => api.applications.mine(), [])
+  const list = useApi(() => loadHiring((query) => api.applications.mine(query), 1), [])
   const [changed, setChanged] = React.useState<Map<string, ApplicationView>>(new Map())
   const items = (list.data?.items ?? [])
-    .filter((a) => a.kind !== "staff")
     .slice(0, 4)
     .map((a) => changed.get(a.id) ?? a)
 

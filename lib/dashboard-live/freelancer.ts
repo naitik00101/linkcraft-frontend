@@ -7,7 +7,7 @@ import { FreelancerHome } from "@/components/dashboard/homes/freelancer-home"
 import { FindProjects } from "@/components/dashboard/freelancer/find-projects"
 import { ListEditor } from "@/components/dashboard/freelancer/list-editor"
 
-import { customView, live, type LiveView } from "./common"
+import { cappedNote, customView, live, loadAll, type LiveView } from "./common"
 import { applicationsTable } from "./member"
 import { profileView } from "./profile"
 
@@ -47,10 +47,11 @@ const projects = live({
 })
 
 const proposals = live<Paged<ApplicationView>>({
-  load: () => api.applications.mine({ kind: "proposal" }),
+  load: () => loadAll((page) => api.applications.mine({ kind: "proposal", page })),
   build: (page, ctx) => [
     header("Proposals", "Proposals move Sent, Shortlisted, then Accepted."),
     applicationsTable("Your proposals", page.items, ctx, true, "freelancer"),
+    ...cappedNote(page),
   ],
 })
 

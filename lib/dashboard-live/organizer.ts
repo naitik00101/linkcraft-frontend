@@ -9,7 +9,7 @@ import { header } from "@/data/dashboard/helpers"
 import { OrganizerHome } from "@/components/dashboard/homes/organizer-home"
 import { EventForm } from "@/components/dashboard/organizer/event-form"
 
-import { act, cell, customView, fmtDate, fmtDateTime, kanban, live, type LiveView } from "./common"
+import { act, cappedNote, cell, customView, fmtDate, fmtDateTime, kanban, live, loadAll, type LiveView } from "./common"
 import { needsOrg, orgView } from "./org"
 
 const siblingView = (view: string): string => window.location.pathname.replace(/[^/]+$/, view)
@@ -131,7 +131,7 @@ const manage = live<EventView[]>({
 
 const staff = live<{ events: EventView[]; apps: Paged<ApplicationView> }>({
   load: async () => {
-    const [events, apps] = await Promise.all([api.events.mine(), api.applications.received({ kind: "staff" })])
+    const [events, apps] = await Promise.all([api.events.mine(), loadAll((page) => api.applications.received({ kind: "staff", page }), 10)])
     return { events, apps }
   },
   build: ({ events, apps }, ctx) => {
@@ -163,17 +163,18 @@ const staff = live<{ events: EventView[]; apps: Paged<ApplicationView> }>({
         type: "panel",
         title: `Crew applications · ${apps.total}`,
         link: { label: "Open full list", href: "/dashboard/organizer/applications" },
-        children: [kanban(apps.items, ctx, api.applications.setStatus, "organizer")],
+        children: [kanban(apps.items, ctx, api.applications.setStatus, "organizer"), ...cappedNote(apps)],
       },
     ]
   },
 })
 
 const applications = live<Paged<ApplicationView>>({
-  load: () => api.applications.received({ kind: "staff" }),
+  load: () => loadAll((page) => api.applications.received({ kind: "staff", page }), 10),
   build: (page, ctx) => [
     header("Crew applications", "Confirming someone uses one of the role's slots."),
     kanban(page.items, ctx, api.applications.setStatus, "organizer"),
+    ...cappedNote(page),
   ],
 })
 
