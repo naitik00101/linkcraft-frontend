@@ -36,6 +36,9 @@ const TAB_OPTIONS: { value: Tab; label: string }[] = [
   { value: "event", label: "Events" },
   { value: "collab", label: "Collaborations" },
 ]
+const toTab = (value: string | null): Tab =>
+  TAB_OPTIONS.find((o) => o.value === value)?.value ?? "all"
+
 const LISTING_TYPE = {
   job: "job",
   project: "project",
@@ -48,7 +51,10 @@ const lower = (values?: string[]) => values?.map((v) => v.toLowerCase())
 export function ExploreList() {
   const params = useSearchParams()
   const q = useSearchTerm()
-  const [tab, setTab] = React.useState<Tab>((params.get("tab") as Tab) || "all")
+  // Links like /explore?tab=project can be followed while this page is already open, so the tab follows the URL.
+  const urlTab = toTab(params.get("tab"))
+  const [tab, setTab] = React.useState<Tab>(urlTab)
+  React.useEffect(() => setTab(urlTab), [urlTab])
   const [selection, setSelection] = React.useState<Selection>({})
   const [location, setLocation] = React.useState(NO_LOCATION)
 
@@ -59,19 +65,24 @@ export function ExploreList() {
   }
 
   const showListings = tab !== "event"
-  const showEvents = tab === "all" || tab === "event"
+  // Events are either remote or on-site: "Hybrid" is not a value the events API accepts.
+  const modes = lower(selection.mode)
+  const eventModes = modes?.filter((m) => m !== "hybrid")
+  const onlyHybrid = Boolean(modes?.length) && eventModes?.length === 0
+  const showEvents =
+    (tab === "all" || tab === "event") && !selection.exp?.length && !onlyHybrid
   const query = {
     q,
     ...location,
     category: selection.cat,
-    mode: lower(selection.mode),
   }
-  const key = JSON.stringify({ tab, query, exp: selection.exp })
+  const key = JSON.stringify({ tab, query, modes, exp: selection.exp })
 
   const listings = usePaged(
     (page, { signal }) =>
       api.listings.list({
         ...query,
+        mode: modes,
         level: lower(selection.exp),
         type: tab === "all" ? undefined : LISTING_TYPE[tab as keyof typeof LISTING_TYPE],
         page,
@@ -80,9 +91,9 @@ export function ExploreList() {
     showListings
   )
   const events = usePaged(
-    (page, { signal }) => api.events.list({ ...query, page }, signal),
+    (page, { signal }) => api.events.list({ ...query, mode: eventModes, page }, signal),
     key,
-    showEvents && !selection.exp?.length
+    showEvents
   )
 
   const total = listings.total + events.total

@@ -43,9 +43,10 @@ const CATEGORY_OPTIONS = EVENT_CATEGORIES.map((value) => ({ value }))
 export function EventList() {
   const params = useSearchParams()
   const q = useSearchTerm()
-  const [tab, setTab] = React.useState<Tab>(
-    params.get("tab") === "staff" ? "staff" : "upcoming"
-  )
+  // The tab follows the URL, so a link to /events?tab=staff also works while this page is already open.
+  const urlTab: Tab = params.get("tab") === "staff" ? "staff" : "upcoming"
+  const [tab, setTab] = React.useState<Tab>(urlTab)
+  React.useEffect(() => setTab(urlTab), [urlTab])
   const [selection, setSelection] = React.useState<Selection>({})
   const [location, setLocation] = React.useState(NO_LOCATION)
 
