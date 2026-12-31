@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { useSearchParams } from "next/navigation"
-import type { AuthUser, ProfileView } from "@linkcraft/contracts"
+import type { AuthUser, LocationView, ProfileView } from "@linkcraft/contracts"
 
 import { AVAILABILITY, CATEGORIES } from "@/config/taxonomy"
 import { apiRequest, errorMessage, isReportedGlobally } from "@/lib/api/client"
@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button"
 import { Loader } from "@/components/ui/loader"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Icon } from "@/components/icons"
+import { LocationSelect, NO_LOCATION } from "@/components/forms/location-select"
 import { PersonCard } from "@/components/kit"
 import { ListError, LoadMore } from "@/components/listings/list-state"
 
@@ -23,14 +24,13 @@ export interface TalentViewProps {
   user: AuthUser
 }
 
-interface Filters {
+interface Filters extends LocationView {
   q: string
   category: string
   availability: string
-  city: string
 }
 
-const EMPTY: Filters = { q: "", category: "", availability: "", city: "" }
+const EMPTY: Filters = { q: "", category: "", availability: "", ...NO_LOCATION }
 const viewed = new Set<string>()
 
 function useDebounced<T>(value: T, ms: number) {
@@ -56,6 +56,8 @@ export function TalentView({ user }: TalentViewProps) {
         q: query.q.trim(),
         category: query.category || undefined,
         availability: query.availability || undefined,
+        country: query.country,
+        state: query.state,
         city: query.city.trim(),
         page,
       }),
@@ -119,7 +121,12 @@ export function TalentView({ user }: TalentViewProps) {
   }, [selectedSlug])
 
   const setFilter = (name: keyof Filters, value: string) =>
-    setFilters((prev) => ({ ...prev, [name]: value }))
+    setFilters((prev) => ({
+      ...prev,
+      [name]: value,
+      // A state belongs to its country and a city to its state, so they are cleared together.
+      ...(name === "country" ? { state: "", city: "" } : name === "state" ? { city: "" } : {}),
+    }))
 
   const toggleSave = async () => {
     if (!selected || savePending) return
@@ -143,6 +150,8 @@ export function TalentView({ user }: TalentViewProps) {
       ["q", filters.q.trim()],
       ["category", filters.category],
       ["availability", filters.availability],
+      ["country", filters.country],
+      ["state", filters.state],
       ["city", filters.city.trim()],
     ] as const
   ).filter(([, value]) => value)
@@ -155,7 +164,7 @@ export function TalentView({ user }: TalentViewProps) {
         <h1>Find talent</h1>
         <p>
           Freelancers who turned on their directory listing. Search by skill,
-          availability, category and city.
+          availability, category and location.
         </p>
       </div>
 
@@ -198,14 +207,11 @@ export function TalentView({ user }: TalentViewProps) {
             <option key={c}>{c}</option>
           ))}
         </select>
-        <input
-          className="in tl-sel tl-city"
-          aria-label="City"
-          placeholder="Any city or remote"
-          autoComplete="off"
-          maxLength={80}
-          value={filters.city}
-          onChange={(e) => setFilter("city", e.target.value)}
+        <LocationSelect
+          idPrefix="tl-loc"
+          variant="filter"
+          value={{ country: filters.country, state: filters.state, city: filters.city }}
+          onValueChange={(place) => setFilters((prev) => ({ ...prev, ...place }))}
         />
       </div>
 

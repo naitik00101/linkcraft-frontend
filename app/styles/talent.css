@@ -42,8 +42,14 @@
   height: 52px;
   border-radius: var(--radius-pill);
 }
-.in.tl-city {
-  flex-basis: 210px;
+.tl-bar .locsel {
+  flex: 1 1 100%;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.tl-bar .locsel .in {
+  height: 52px;
+  border-radius: var(--radius-pill);
 }
 .tl-pills {
   display: flex;
@@ -286,6 +292,9 @@
   .tl-search,
   .in.tl-sel {
     flex: 1 1 100%;
+  }
+  .tl-bar .locsel {
+    grid-template-columns: minmax(0, 1fr);
   }
   .tl-work {
     grid-template-columns: repeat(2, minmax(0, 1fr));
