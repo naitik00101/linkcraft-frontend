@@ -66,7 +66,7 @@ export function ProjectsForYou({ category }: { category: string }) {
                       className={buttonVariants({ size: "sm" })}
                       href={`/opportunities/${listing.id}`}
                     >
-                      Send proposal
+                      {o.status === "Closed" ? "View (closed)" : "Send proposal"}
                     </Link>
                   }
                 />

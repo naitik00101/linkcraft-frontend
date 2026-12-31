@@ -69,8 +69,9 @@ export interface EventItem {
   cat: string
   mode: "On-site" | "Remote"
   cap: number
+  /** Paid places people can apply for right now. */
   left: number
-  status: "Hiring" | "Fully staffed"
+  status: "Hiring" | "Fully staffed" | "Applications closed" | "Cancelled"
   staff: StaffRole[]
   work: WorkWithUs[]
   about: string

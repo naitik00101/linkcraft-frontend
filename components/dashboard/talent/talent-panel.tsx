@@ -4,6 +4,7 @@ import * as React from "react"
 import Link from "next/link"
 import type { ListingView, ProfileView } from "@linkcraft/contracts"
 
+import { listingOpen } from "@/lib/adapters"
 import { ApiError, errorMessage, isReportedGlobally } from "@/lib/api/client"
 import { api } from "@/lib/api/domain"
 import { toast } from "@/hooks/use-toast"
@@ -39,7 +40,7 @@ export function TalentPanel({
   initialListingId,
 }: TalentPanelProps) {
   const open = React.useMemo(
-    () => (listings ?? []).filter((l) => l.status === "open"),
+    () => (listings ?? []).filter(listingOpen),
     [listings]
   )
   const preset = open.some((l) => l.id === initialListingId)

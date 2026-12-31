@@ -17,6 +17,7 @@ import type {
   EventView,
   ListingView,
   ProfileView,
+  StaffRoleView,
   TrustState as ApiTrust,
 } from "@linkcraft/contracts"
 
@@ -88,11 +89,13 @@ export const shortDate = (iso: string): string => {
 /** "D Mon YYYY" for detail pages. */
 export const longDate = (iso: string): string => `${shortDate(iso)} ${dateParts(iso).year}`
 
+/** Whether people can apply now. Past the deadline the API refuses, even though the listing itself is still "open". */
+export const listingOpen = (l: Pick<ListingView, "status" | "deadline">): boolean =>
+  l.status === "open" && !(l.deadline && new Date(l.deadline).getTime() < Date.now())
+
 // Maps a backend listing view into the Opportunity card/detail shape with human-readable fallbacks.
 export function toOpportunity(l: ListingView): Opportunity {
-  const closingSoon =
-    l.deadline !== null && new Date(l.deadline).getTime() - Date.now() < SOON_MS
-  // console.debug("[adapters] toOpportunity", { id: l.id, status: l.status, closingSoon })
+  const timeLeft = l.deadline ? new Date(l.deadline).getTime() - Date.now() : Infinity
   return {
     id: l.id,
     orgSlug: l.org.slug,
@@ -105,7 +108,7 @@ export function toOpportunity(l: ListingView): Opportunity {
     exp: LEVEL[l.level],
     cat: l.category,
     pay: l.pay || "Not disclosed",
-    status: l.status !== "open" ? "Closed" : closingSoon ? "Closing soon" : "Open",
+    status: !listingOpen(l) ? "Closed" : timeLeft < SOON_MS ? "Closing soon" : "Open",
   }
 }
 
@@ -116,9 +119,17 @@ export function crewCounts(e: Pick<EventView, "staffRoles">): { hired: number; o
   )
 }
 
+/** Places in a role that people can apply for now. The API refuses cancelled and started events and late applications. */
+export function openPlaces(e: Pick<EventView, "status" | "startsAt">, r: StaffRoleView): number {
+  const now = Date.now()
+  const closed = e.status !== "published" || new Date(e.startsAt).getTime() < now
+  const late = r.deadline !== null && new Date(r.deadline).getTime() < now
+  return closed || late ? 0 : Math.max(r.slots - r.filled, 0)
+}
+
 // Maps a backend event view into an EventItem, splitting startsAt into calendar fields and counting open paid places.
 export function toEventItem(e: EventView): EventItem {
-  const left = crewCounts(e).open
+  const left = e.staffRoles.reduce((sum, r) => sum + openPlaces(e, r), 0)
   // console.debug("[adapters] toEventItem", { id: e.id, left, staffRoles: e.staffRoles.length })
   return {
     id: e.id,
@@ -137,11 +148,18 @@ export function toEventItem(e: EventView): EventItem {
     mode: e.mode === "remote" ? "Remote" : "On-site",
     cap: e.capacity,
     left,
-    status: left === 0 ? "Fully staffed" : "Hiring",
+    status:
+      e.status === "cancelled"
+        ? "Cancelled"
+        : left > 0
+          ? "Hiring"
+          : crewCounts(e).open > 0 || new Date(e.startsAt).getTime() < Date.now()
+            ? "Applications closed"
+            : "Fully staffed",
     staff: e.staffRoles.map((r) => ({
       id: r.id,
       role: r.role,
-      n: Math.max(r.slots - r.filled, 0),
+      n: openPlaces(e, r),
       pay: r.pay || "Pay on request",
       deadline: r.deadline ? shortDate(r.deadline) : "event day",
     })),

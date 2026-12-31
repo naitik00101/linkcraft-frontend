@@ -9,6 +9,7 @@ import {
   type ListingView,
 } from "@linkcraft/contracts"
 
+import { listingOpen } from "@/lib/adapters"
 import { api } from "@/lib/api/domain"
 import { errorMessage } from "@/lib/api/client"
 import { withNext } from "@/lib/auth/session"
@@ -141,11 +142,7 @@ export function ListingPanel({ listing }: { listing: ListingView }) {
     )
   }
 
-  const closed =
-    listing.status !== "open" ||
-    (listing.deadline !== null && new Date(listing.deadline).getTime() < Date.now())
-
-  if (closed) {
+  if (!listingOpen(listing)) {
     return (
       <section className="pb-card" aria-labelledby="pb-closed-h">
         <h2 id="pb-closed-h" className="pb-cht">

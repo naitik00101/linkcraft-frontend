@@ -330,7 +330,7 @@ function Jobs({ category, ready }: { category: string; ready: boolean }) {
                 actions={
                   <>
                     <Link href={href} className={buttonVariants({ size: "sm", variant: isApplied(l.id) ? "light" : "default" })}>
-                      {isApplied(l.id) ? "Applied" : "Apply"}
+                      {isApplied(l.id) ? "Applied" : o.status === "Closed" ? "View (closed)" : "Apply"}
                     </Link>
                     <SaveButton type="listing" id={l.id} label={l.title} variant="light" size="sm" />
                   </>

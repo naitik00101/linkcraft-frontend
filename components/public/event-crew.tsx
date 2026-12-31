@@ -1,10 +1,11 @@
 import type { EventView } from "@linkcraft/contracts"
 
-import { crewCounts } from "@/lib/adapters"
+import { crewCounts, openPlaces } from "@/lib/adapters"
 import { Icons } from "@/components/icons"
 
 export function EventCrew({ event }: { event: EventView }) {
-  const { hired, open } = crewCounts(event)
+  const { hired, open: free } = crewCounts(event)
+  const open = event.staffRoles.reduce((sum, r) => sum + openPlaces(event, r), 0)
   const started = new Date(event.startsAt).getTime() < Date.now()
   const note =
     event.status === "cancelled"
@@ -12,7 +13,9 @@ export function EventCrew({ event }: { event: EventView }) {
       : started
         ? "This event has started. Crew applications are closed."
         : open === 0
-          ? "Every paid role is filled."
+          ? free === 0
+            ? "Every paid role is filled."
+            : "The apply-by date for the open roles has passed."
           : `${open} paid ${open === 1 ? "place is" : "places are"} open. Pick a role and apply.`
 
   return (

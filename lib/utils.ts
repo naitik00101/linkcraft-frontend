@@ -56,8 +56,8 @@ export const availabilityKey = (label: string): AvailabilityKey =>
       ? "limited"
       : "soon"
 
-export const crewLabel = (ev: Pick<EventItem, "left">): string =>
-  ev.left === 0 ? "Fully staffed" : `${ev.left} paid ${ev.left === 1 ? "place" : "places"} open`
+export const crewLabel = (ev: Pick<EventItem, "left" | "status">): string =>
+  ev.status !== "Hiring" ? ev.status : `${ev.left} paid ${ev.left === 1 ? "place" : "places"} open`
 
 /** True when nothing is selected, or any of the item's values is selected. */
 export const matchesAny = (
