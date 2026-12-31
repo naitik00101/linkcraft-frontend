@@ -11,6 +11,7 @@
  * - `applications` — applying to listings or event staff roles, viewing received apps, status moves
  * - `events`       — public event directory, organizer event CRUD, crew applications per event
  * - `engagement`   — bookmarks, application message threads, notifications, overview counts, abuse reports
+ * - `support`      — public contact form
  * - `admin`        — moderation overview, org verification, reports, audit log, user/listing management
  */
 
@@ -21,6 +22,8 @@ import type {
   ApplyBodyDto,
   AuditView,
   CompanyEventsOrgDto,
+  ContactBodyDto,
+  ContactMessageView,
   EmailPrefsDto,
   EmailPrefsView,
   EventBodyDto,
@@ -212,6 +215,11 @@ export const api = {
       reason: string
     }) => send<MessageResponse>("POST", "/reports", dto),
   },
+  // Public contact form; no account needed.
+  support: {
+    contact: (dto: ContactBodyDto) =>
+      apiRequest<MessageResponse>("/contact", { method: "POST", body: dto }),
+  },
   // Admin-only moderation, verification, and audit endpoints.
   admin: {
     overview: () => get<Record<string, number>>("/admin/overview"),
@@ -235,6 +243,10 @@ export const api = {
     orgsList: (query: Query = {}) => get<Paged<OrgView>>("/admin/orgs", query),
     listings: (query: Query = {}) =>
       get<Paged<ListingView>>("/admin/listings", query),
+    contactMessages: (query: Query = {}) =>
+      get<Paged<ContactMessageView>>("/admin/contact-messages", query),
+    markHandled: (id: string) =>
+      send<MessageResponse>("POST", `/admin/contact-messages/${id}/handled`),
     removeListing: (id: string) =>
       send<MessageResponse>("POST", `/admin/listings/${id}/remove`),
     events: (query: Query = {}) =>
