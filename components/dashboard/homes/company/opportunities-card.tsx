@@ -129,7 +129,7 @@ export function OpportunitiesCard({ listings, newByListing, onClosed }: Opportun
                       <span className="ch-row">
                         {l.status === "open" ? (
                           <>
-                            <Link className="btn g sm" href={`/dashboard/company/post?edit=${l.id}`}>
+                            <Link className="btn g sm" href={`/dashboard/company/opportunities?edit=${l.id}`}>
                               Edit
                             </Link>
                             <button type="button" className="btn g sm" onClick={() => setClosing(l)}>
