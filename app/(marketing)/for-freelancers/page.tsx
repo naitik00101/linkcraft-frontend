@@ -1,6 +1,9 @@
 import type { Metadata } from "next"
 import Link from "next/link"
+import type { ListingView, Paged } from "@linkcraft/contracts"
 
+import { toOpportunity } from "@/lib/adapters"
+import { serverGet } from "@/lib/api/server"
 import { buildMetadata } from "@/lib/seo"
 import { buttonVariants } from "@/components/ui/button"
 import { Hero } from "@/components/hero"
@@ -13,7 +16,12 @@ export const metadata: Metadata = buildMetadata({
   path: "/for-freelancers",
 })
 
-export default function Page() {
+export const revalidate = 60
+
+export default async function Page() {
+  const listings = await serverGet<Paged<ListingView>>("/listings?type=project")
+  const projects = (listings?.items ?? []).slice(0, 3).map(toOpportunity)
+
   return (
     <>
       <Hero
@@ -35,94 +43,8 @@ export default function Page() {
             Create your freelancer profile
           </Link>
         }
-        illustration={
-          <div className="illus">
-            <div className="win">
-              <div className="bar">
-                <i />
-                <i />
-                <i />
-                <span>linkcraft.app / freelancer / dashboard</span>
-              </div>
-              <div className="wb">
-                <aside className="sb">
-                  <b>LinkCraft</b>
-                  <a className="on">Dashboard</a>
-                  <a>Profile</a>
-                  <a>My services</a>
-                  <a>Projects</a>
-                  <a>Proposals</a>
-                  <a>Reviews</a>
-                </aside>
-                <div className="mn">
-                  <div className="mt">
-                    <div>
-                      <h3>Ananya Desai</h3>
-                      <small>Your work this week</small>
-                    </div>
-                    <span className="bd g">Verified</span>
-                  </div>
-                  <div className="sts">
-                    <div>
-                      <small>Active projects</small>
-                      <b>2</b>
-                    </div>
-                    <div>
-                      <small>Proposals sent</small>
-                      <b>5</b>
-                    </div>
-                    <div>
-                      <small>New inquiries</small>
-                      <b>3</b>
-                    </div>
-                    <div>
-                      <small>Reviews</small>
-                      <b>18</b>
-                    </div>
-                  </div>
-                  <div className="m">
-                    <span className="ava ">NL</span>
-                    <div className="mi">
-                      <b>Northwind Labs</b>
-                      <small>Dashboard UI · MVP design</small>
-                    </div>
-                    <span className="bd g">New inquiry</span>
-                    <span className="fit">Today</span>
-                  </div>
-                  <div className="m">
-                    <span className="ava ">CL</span>
-                    <div className="mi">
-                      <b>Cartly</b>
-                      <small>Landing page copy and design</small>
-                    </div>
-                    <span className="bd">Proposal sent</span>
-                    <span className="fit">Yesterday</span>
-                  </div>
-                  <div className="m">
-                    <span className="ava ">KL</span>
-                    <div className="mi">
-                      <b>Kiran Labs</b>
-                      <small>Brand refresh</small>
-                    </div>
-                    <span className="bd">In progress</span>
-                    <span className="fit">2 days ago</span>
-                  </div>
-                  <div className="m">
-                    <span className="ava ">PW</span>
-                    <div className="mi">
-                      <b>Pixelwave</b>
-                      <small>Mobile app UI</small>
-                    </div>
-                    <span className="bd">In progress</span>
-                    <span className="fit">Last week</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        }
       />
-      <main>
+      <main id="main">
         <section className="sec" id="profile">
           <div className="w">
             <span className="eb">Profile</span>
@@ -148,14 +70,6 @@ export default function Page() {
                   aria-hidden="true"
                   style={{ display: "grid", gap: "14px" }}
                 >
-                  <div className="pf">
-                    <span className="ava ">AD</span>
-                    <div>
-                      <b>Ananya Desai</b>
-                      <small>Product designer · Pune</small>
-                    </div>
-                    <span className="bd g">Verified</span>
-                  </div>
                   <div className="chips" style={{ margin: "0" }}>
                     <span className="chip on">Figma</span>
                     <span className="chip">UX research</span>
@@ -244,28 +158,6 @@ export default function Page() {
                     what clients see is earned.
                   </p>
                 </div>
-                <div className="rv mid" aria-hidden="true">
-                  <div className="big">
-                    <em>★</em>
-                    <b>4.9</b>
-                    <span className="mut">18 reviews</span>
-                  </div>
-                  <div className="rq">
-                    <div className="top">
-                      <span className="ava ">PM</span>
-                      <div>
-                        <b style={{ fontWeight: "500" }}>Priya Menon</b>
-                        <div className="mut" style={{ fontSize: "12px" }}>
-                          Northwind Labs
-                        </div>
-                      </div>
-                      <span className="bd g" style={{ marginLeft: "auto" }}>
-                        Completed project
-                      </span>
-                    </div>
-                    Clear scope, quick turnaround and easy to work with.
-                  </div>
-                </div>
               </div>
             </div>
           </div>
@@ -333,70 +225,29 @@ export default function Page() {
                     >
                       Projects
                     </button>
-                    <span>Sample data</span>
+                    <Link href="/explore?tab=project">See all</Link>
                   </div>
-                  <div className="srch2">
-                    <div className="srch">
-                      <svg
-                        className="ic"
-                        width="16"
-                        height="16"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                      >
-                        <circle cx="11" cy="11" r="8" />
-                        <path d="m21 21-4.3-4.3" />
-                      </svg>
-                      Product design, remote
-                    </div>
-                    <div className="chips">
-                      <span className="chip on">Remote</span>
-                      <span className="chip">₹30k+</span>
-                      <span className="chip">Verified clients</span>
-                    </div>
-                  </div>
-                  <div className="lst" aria-hidden="true">
-                    <div className="lc">
-                      <div className="top">
-                        <span className="bd">Project</span>
-                        <span className="bd g">Open</span>
-                      </div>
-                      <b>MVP dashboard UI</b>
-                      <small>Northwind Labs · Remote</small>
-                      <div className="meta">
-                        <span>₹40,000–60,000</span>
-                        <span className="btn r">Apply</span>
-                      </div>
-                    </div>
-                    <div className="lc">
-                      <div className="top">
-                        <span className="bd">Project</span>
-                        <span className="bd g">Open</span>
-                      </div>
-                      <b>Brand refresh for a climate startup</b>
-                      <small>Kiran Labs · Hybrid, Pune</small>
-                      <div className="meta">
-                        <span>₹25,000–35,000</span>
-                        <span className="btn r">Apply</span>
-                      </div>
-                    </div>
-                    <div className="lc">
-                      <div className="top">
-                        <span className="bd">Project</span>
-                        <span className="bd g">Closing soon</span>
-                      </div>
-                      <b>Landing page and pitch deck</b>
-                      <small>Cartly · Remote</small>
-                      <div className="meta">
-                        <span>₹18,000</span>
-                        <span className="btn r">Apply</span>
-                      </div>
-                    </div>
+                  <div className="lst">
+                    {projects.length === 0 ? (
+                      <p className="mut">No open projects right now.</p>
+                    ) : (
+                      projects.map((p) => (
+                        <Link key={p.id} className="lc" href={`/opportunities/${p.id}`}>
+                          <div className="top">
+                            <span className="bd">{p.type}</span>
+                            <span className={p.status === "Closed" ? "bd" : "bd g"}>{p.status}</span>
+                          </div>
+                          <b>{p.title}</b>
+                          <small>
+                            {p.org} · {p.loc}
+                          </small>
+                          <div className="meta">
+                            <span>{p.pay}</span>
+                            <span className="btn r">View</span>
+                          </div>
+                        </Link>
+                      ))
+                    )}
                   </div>
                 </div>
               </div>
@@ -429,16 +280,15 @@ export default function Page() {
                     aria-selected="true"
                     style={{ cursor: "default" }}
                   >
-                    MVP dashboard UI
+                    How a project moves
                   </button>
-                  <span>Sample data</span>
                 </div>
                 <div className="tl" aria-hidden="true">
                   <div className="s">
                     <span className="n d">✓</span>
                     <div>
                       <b>Inquiry received</b>
-                      <small>Northwind Labs asked about dashboard design</small>
+                      <small>A client asks about your service</small>
                     </div>
                     <span className="bd g">Done</span>
                   </div>
@@ -446,7 +296,7 @@ export default function Page() {
                     <span className="n d">✓</span>
                     <div>
                       <b>Proposal sent</b>
-                      <small>₹45,000 · 3 weeks · 2 revision rounds</small>
+                      <small>Price, timeline and revision rounds</small>
                     </div>
                     <span className="bd g">Accepted</span>
                   </div>
@@ -454,7 +304,7 @@ export default function Page() {
                     <span className="n ">3</span>
                     <div>
                       <b>Deliver the project</b>
-                      <small>Week 2 of 3</small>
+                      <small>Share progress until the work is done</small>
                       <div className="prg">
                         <i style={{ width: "60%" }} />
                       </div>
@@ -614,8 +464,7 @@ export default function Page() {
               </Link>
             </div>
             <p className="note">
-              Names, prices and figures on this page are sample content for
-              illustration.
+              Service examples on this page are for illustration.
             </p>
           </div>
         </section>

@@ -5,6 +5,7 @@
  */
 
 import * as React from "react"
+import { createPortal } from "react-dom"
 
 import { api } from "@/lib/api/domain"
 import { errorMessage } from "@/lib/api/client"
@@ -30,9 +31,13 @@ export function ReportButton({ targetType, targetId, children = "Report" }: Repo
   const [reason, setReason] = React.useState("")
   const [busy, setBusy] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
+  const [mounted, setMounted] = React.useState(false)
+
+  React.useEffect(() => setMounted(true), [])
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault()
+    if (busy) return
     setBusy(true)
     setError(null)
     try {
@@ -50,44 +55,54 @@ export function ReportButton({ targetType, targetId, children = "Report" }: Repo
 
   return (
     <>
-      <a
-        href="#"
-        onClick={(e) => {
-          e.preventDefault()
+      <button
+        type="button"
+        className="btn sm g pb-report"
+        onClick={() => {
           if (status !== "authenticated") return requireAuth("Log in to send a report")
           dialog.current?.showModal()
         }}
       >
+        <Icons.flag size={14} />
         {children}
-      </a>
-      <dialog ref={dialog} aria-label="Report">
-        <form method="dialog">
-          <button className="gx" aria-label="Close">
-            <Icons.x size={18} />
-          </button>
-        </form>
-        <h3>What is wrong?</h3>
-        <form onSubmit={submit}>
-          <div className="fld">
-            <Label htmlFor={`report-${targetId}`}>Reason</Label>
-            <Textarea
-              id={`report-${targetId}`}
-              value={reason}
-              maxLength={500}
-              required
-              onChange={(e) => setReason(e.target.value)}
-            />
-          </div>
-          {error && (
-            <p className="err" role="alert">
-              {error}
-            </p>
-          )}
-          <Button type="submit" size="lg" disabled={busy || !reason.trim()}>
-            {busy ? "Sending…" : "Send report"}
-          </Button>
-        </form>
-      </dialog>
+      </button>
+      {mounted &&
+        createPortal(
+          <dialog ref={dialog} aria-label="Report">
+            <form method="dialog">
+              <button className="gx" aria-label="Close">
+                <Icons.x size={18} />
+              </button>
+            </form>
+            <h3>What is wrong?</h3>
+            <form onSubmit={submit}>
+              <div className="fld">
+                <Label htmlFor={`report-${targetId}`}>Reason</Label>
+                <Textarea
+                  id={`report-${targetId}`}
+                  value={reason}
+                  maxLength={500}
+                  required
+                  onChange={(e) => setReason(e.target.value)}
+                />
+              </div>
+              {error && (
+                <p className="err" role="alert">
+                  {error}
+                </p>
+              )}
+              <Button
+                type="submit"
+                size="lg"
+                disabled={busy || !reason.trim()}
+                loading={busy}
+              >
+                {busy ? "Sending…" : "Send report"}
+              </Button>
+            </form>
+          </dialog>,
+          document.body
+        )}
     </>
   )
 }

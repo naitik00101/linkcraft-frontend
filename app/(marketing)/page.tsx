@@ -147,7 +147,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <main>
+      <main id="main">
         <section className="sec">
           <div className="w">
             <div className="aud">

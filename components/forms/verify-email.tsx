@@ -13,14 +13,15 @@ import * as React from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useForm } from "react-hook-form"
+import { useForm, type Path } from "react-hook-form"
 
 import { authApi } from "@/lib/api/auth"
 import { errorMessage, isReportedGlobally } from "@/lib/api/client"
+import { applyApiErrors } from "@/lib/forms/apply-api-errors"
 import { safeNextPath } from "@/lib/auth/session"
 import { verifyEmailSchema, type VerifyEmailData } from "@/lib/validations/auth"
 import { useAuth } from "@/components/auth/auth-provider"
-import { Button } from "@/components/ui/button"
+import { Button, useLockedClick } from "@/components/ui/button"
 import { FormField } from "@/components/ui/form-field"
 import { Input } from "@/components/ui/input"
 
@@ -40,13 +41,14 @@ export function VerifyEmail() {
       : null
   )
   const [cooldown, setCooldown] = React.useState(0)
-  const [resending, setResending] = React.useState(false)
+  const [redirecting, setRedirecting] = React.useState(false)
 
   const {
     register,
     handleSubmit,
     getValues,
     setValue,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<VerifyEmailData>({
     resolver: zodResolver(verifyEmailSchema),
@@ -68,12 +70,12 @@ export function VerifyEmail() {
   const onSubmit = handleSubmit(async (data) => {
     setServerError(null)
     try {
-      // console.debug("[verify-email] verifying OTP", data.email)
       await authApi.verifyEmail(data)
       await Promise.resolve(refreshUser()).catch(() => undefined)
+      setRedirecting(true)
       router.replace(next ?? "/onboarding")
     } catch (error) {
-      if (!isReportedGlobally(error)) setServerError(errorMessage(error))
+      applyApiErrors(error, (path, message) => setError(path as Path<VerifyEmailData>, { message }), setServerError)
     }
   })
 
@@ -84,18 +86,16 @@ export function VerifyEmail() {
       return
     }
     setServerError(null)
-    setResending(true)
     try {
-      // console.debug("[verify-email] resending OTP", email)
       const { message } = await authApi.resendVerification(email)
       setNotice(message)
       setCooldown(RESEND_COOLDOWN_SEC)
     } catch (error) {
       if (!isReportedGlobally(error)) setServerError(errorMessage(error))
-    } finally {
-      setResending(false)
     }
   }
+  const resend = useLockedClick(handleResend)
+  const busy = isSubmitting || redirecting
 
   return (
     <form onSubmit={onSubmit} noValidate>
@@ -133,8 +133,8 @@ export function VerifyEmail() {
         />
       </FormField>
 
-      <Button type="submit" size="lg" block disabled={isSubmitting}>
-        {isSubmitting ? "Verifying…" : "Verify & continue"}
+      <Button type="submit" size="lg" block loading={busy}>
+        {busy ? "Verifying…" : "Verify & continue"}
       </Button>
 
       <p className="alt">
@@ -142,10 +142,11 @@ export function VerifyEmail() {
         <button
           type="button"
           className="lnk"
-          onClick={handleResend}
-          disabled={resending || cooldown > 0}
+          onClick={resend.onClick}
+          disabled={resend.busy || cooldown > 0}
+          aria-busy={resend.busy || undefined}
         >
-          {cooldown > 0 ? `Resend in ${cooldown}s` : resending ? "Sending…" : "Resend code"}
+          {cooldown > 0 ? `Resend in ${cooldown}s` : resend.busy ? "Sending…" : "Resend code"}
         </button>{" "}
         · <Link href="/login">Back to log in</Link>
       </p>

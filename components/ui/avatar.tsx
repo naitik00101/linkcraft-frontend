@@ -2,7 +2,7 @@ import * as React from "react"
 
 import { cn, initials } from "@/lib/utils"
 
-export interface AvatarProps extends React.HTMLAttributes<HTMLSpanElement> {
+interface AvatarProps extends React.HTMLAttributes<HTMLSpanElement> {
   name: string
 }
 

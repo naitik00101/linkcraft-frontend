@@ -51,7 +51,7 @@ function depsKey(deps: React.DependencyList): string {
 
 /** Runs `load` on mount and whenever `deps` change. Stale responses are ignored. */
 export function useApi<T>(
-  load: () => Promise<T>,
+  load: (options: { signal: AbortSignal }) => Promise<T>,
   deps: React.DependencyList
 ): ApiState<T> {
   const currentKey = depsKey(deps)
@@ -69,6 +69,7 @@ export function useApi<T>(
 
   React.useEffect(() => {
     let current = true
+    const controller = new AbortController()
     setState((prev) => {
       if (prev.key === currentKey) {
         return prev.loading && prev.error === null
@@ -86,7 +87,7 @@ export function useApi<T>(
       return { key: null, data: null, error: null, loading: true }
     })
     loadRef
-      .current()
+      .current({ signal: controller.signal })
       .then((result) => {
         if (!current) return
         setState({ key: currentKey, data: result, error: null, loading: false })
@@ -102,6 +103,7 @@ export function useApi<T>(
       })
     return () => {
       current = false
+      controller.abort()
     }
   }, [currentKey, tick])
 

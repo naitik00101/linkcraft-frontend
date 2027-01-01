@@ -1,15 +1,9 @@
-/**
- * Public event summary card used on the events directory and organizer profile pages.
- */
-
-import Image from "next/image"
 import Link from "next/link"
 
 import type { EventItem } from "@/types"
-import { coverAt, seatsLabel } from "@/lib/utils"
-import { Badge } from "@/components/ui/badge"
+import { crewLabel } from "@/lib/utils"
+import { EventPoster, MetaLine } from "@/components/kit"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { Icons } from "@/components/icons"
 
 export type EventTab = "upcoming" | "staff" | "work"
 
@@ -31,92 +25,59 @@ const COVERS = Object.values(COVER_BY_CATEGORY)
 export const eventCover = (category: string, index: number) =>
   COVER_BY_CATEGORY[category] ?? COVERS[index % COVERS.length]
 
-const STATUS_BADGE = {
-  "Registration open": <Badge variant="success">Registration open</Badge>,
-  Waitlist: <Badge variant="warning">Waitlist</Badge>,
-  Full: <Badge variant="destructive">Full</Badge>,
-} as const
-
 interface EventCardProps {
   event: EventItem
   index?: number
-  /** Which tab the card is shown in. Staff and partner callouts only appear in their own tab. */
   tab?: EventTab
 }
 
-// Renders an event card with gradient cover, date badge, optional staff/partner callout, and registration CTA.
-export function EventCard({
-  event: ev,
-  index = 0,
-  tab = "upcoming",
-}: EventCardProps) {
-  const [from, to] = coverAt(index)
+export function EventCard({ event: ev, tab = "upcoming" }: EventCardProps) {
   const href = `/events/${ev.slug}`
+  const open = ev.staff.filter((x) => x.n > 0)
 
   return (
-    <article className="ev">
-      <div
-        className="cv"
-        style={{ "--a": from, "--b": to } as React.CSSProperties}
-      >
-        {/* Decorative cover; the gradient behind it shows while it loads. */}
-        <Image
-          src={eventCover(ev.cat, index)}
-          alt=""
-          fill
-          sizes="(min-width: 900px) 300px, 100vw"
-          priority={index < 3}
-        />
-        <div className="dtb">
-          <small>{ev.mon}</small>
-          {ev.day}
+    <article className="k-person k-linked">
+      <EventPoster
+        startsAt={ev.startsAt}
+        title={ev.title}
+        label={ev.cat}
+      />
+      <div className="k-person-body">
+        <div className="k-person-text">
+          <h3 className="k-person-name">
+            <Link href={href} className="k-stretch">
+              {ev.title}
+            </Link>
+          </h3>
+          <p className="k-person-headline">by {ev.org}</p>
+          <MetaLine
+            items={[
+              `${ev.dow}, ${ev.day} ${ev.mon}`,
+              ev.city,
+              crewLabel(ev),
+            ]}
+          />
         </div>
-      </div>
-      <div className="bdy">
-        <div className="inf">
-          <div className="lhd">
-            <h3>
-              <Link href={href}>{ev.title}</Link>
-            </h3>
-            <Badge variant="event">Event</Badge>
-            <Badge variant="secondary">{ev.cat}</Badge>
-            {STATUS_BADGE[ev.status]}
-          </div>
-          <div className="meta">
-            <span>by {ev.org}</span>
-            <span>
-              <Icons.pin size={14} />
-              {ev.city}
-            </span>
-            <span>
-              <Icons.clock size={14} />
-              {ev.dow}, {ev.day} {ev.mon}
-            </span>
-          </div>
-          {tab === "staff" && ev.staff.length > 0 && (
-            <div className="stf">
-              <Icons.users size={14} />{" "}
-              <b>{ev.staff.reduce((s, x) => s + x.n, 0)} staff needed</b>:{" "}
-              {ev.staff.map((x) => x.role.toLowerCase()).join(", ")}. Apply by{" "}
-              {ev.staff[0].deadline}.
-            </div>
-          )}
-          {tab === "work" && ev.work.length > 0 && (
-            <div className="stf">
-              <Icons.link size={14} /> <b>Seeking:</b>{" "}
-              {ev.work.map((x) => x.who.toLowerCase()).join(", ")}.
-            </div>
-          )}
-        </div>
-        <div className="ft2">
-          <span className="mut seats">{seatsLabel(ev)}</span>
-          {ev.status === "Full" ? (
+        {open.length > 0 && (
+          <p className="pp-note">
+            {ev.left} needed:{" "}
+            {open.map((x) => x.role.toLowerCase()).join(", ")}. Apply by{" "}
+            {open[0].deadline}.
+          </p>
+        )}
+        {tab === "work" && ev.work.length > 0 && (
+          <p className="pp-note">
+            Seeking: {ev.work.map((x) => x.who.toLowerCase()).join(", ")}.
+          </p>
+        )}
+        <div className="k-actions k-raise">
+          {ev.status !== "Hiring" ? (
             <Button size="sm" disabled>
-              Full
+              {ev.status}
             </Button>
           ) : (
             <Link className={buttonVariants({ size: "sm" })} href={href}>
-              {ev.status === "Waitlist" ? "Join waitlist" : "Register"}
+              See paid roles
             </Link>
           )}
         </div>

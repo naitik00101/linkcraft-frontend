@@ -16,18 +16,27 @@ export function FilterPanel({
   children: React.ReactNode
 }) {
   const [open, setOpen] = React.useState(false)
+  const bodyId = React.useId()
   return (
     <aside className={"fp" + (open ? " o" : "")} aria-label="Filters">
       <div className="top">
         <span>Filters</span>
-        <button className="tog" type="button" onClick={() => setOpen(!open)}>
+        <button
+          className="tog"
+          type="button"
+          aria-expanded={open}
+          aria-controls={bodyId}
+          onClick={() => setOpen(!open)}
+        >
           {open ? "Hide filters" : "Show filters"}
         </button>
         <button type="button" onClick={onReset}>
           Clear all
         </button>
       </div>
-      <div className="fbody">{children}</div>
+      <div id={bodyId} className="fbody">
+        {children}
+      </div>
     </aside>
   )
 }

@@ -6,10 +6,10 @@
 
 import * as React from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useForm } from "react-hook-form"
+import { useForm, type Path } from "react-hook-form"
 
 import { authApi } from "@/lib/api/auth"
-import { errorMessage } from "@/lib/api/client"
+import { applyApiErrors } from "@/lib/forms/apply-api-errors"
 import { resetSchema, type ResetData } from "@/lib/validations/auth"
 import { Button } from "@/components/ui/button"
 import { FormField } from "@/components/ui/form-field"
@@ -23,6 +23,7 @@ export function ResetForm() {
   const {
     register,
     handleSubmit,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<ResetData>({ resolver: zodResolver(resetSchema) })
 
@@ -43,12 +44,10 @@ export function ResetForm() {
   const onSubmit = handleSubmit(async (data) => {
     setServerError(null)
     try {
-      // console.debug("[reset-form] requesting password reset", data.email)
       await authApi.forgotPassword(data)
       setEmail(data.email)
     } catch (error) {
-      // console.debug("[reset-form] reset request failed", error)
-      setServerError(errorMessage(error))
+      applyApiErrors(error, (path, message) => setError(path as Path<ResetData>, { message }), setServerError)
     }
   })
 
@@ -67,7 +66,7 @@ export function ResetForm() {
           {...register("email")}
         />
       </FormField>
-      <Button type="submit" size="lg" block disabled={isSubmitting}>
+      <Button type="submit" size="lg" block loading={isSubmitting}>
         {isSubmitting ? "Sending…" : "Send reset link"}
       </Button>
     </form>

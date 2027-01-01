@@ -1,14 +1,17 @@
 "use client"
 
 /**
- * Public contact/support form (preview-only: validates fields locally without hitting a backend endpoint).
+ * Public contact/support form. The message is stored for the support team and emailed to them.
  */
 
 import * as React from "react"
 import Link from "next/link"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
+import { CONTACT_TOPICS } from "@linkcraft/contracts"
 
+import { api } from "@/lib/api/domain"
+import { errorMessage } from "@/lib/api/client"
 import { contactSchema, type ContactData } from "@/lib/validations/forms"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { FormField } from "@/components/ui/form-field"
@@ -17,33 +20,26 @@ import { Select } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { Icons } from "@/components/icons"
 
-const TOPICS = [
-  "I need help with my account",
-  "I want to report a profile or listing",
-  "I am an organizer or company",
-  "Something else",
-]
-
-/** Contact form. Frontend preview: validates, then shows a confirmation. Nothing is sent. */
+/** Contact form. Validates, sends the message to support, then shows a confirmation. */
 export function ContactForm() {
-  const [sent, setSent] = React.useState(false)
+  const [sentTo, setSentTo] = React.useState<string | null>(null)
+  const [serverError, setServerError] = React.useState<string | null>(null)
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm<ContactData>({
     resolver: zodResolver(contactSchema),
-    defaultValues: { topic: TOPICS[0] },
+    defaultValues: { topic: CONTACT_TOPICS[0] },
   })
 
-  if (sent) {
+  if (sentTo) {
     return (
       <div className="done on">
         <Icons.check size={40} />
-        <h3>Message ready</h3>
+        <h3>Message sent</h3>
         <p>
-          In the live product this goes to our support team. In this preview
-          nothing was sent.
+          Our support team will reply to <b>{sentTo}</b>.
         </p>
         <Link className={buttonVariants({ size: "lg" })} href="/">
           Back to home
@@ -54,9 +50,14 @@ export function ContactForm() {
 
   return (
     <form
-      onSubmit={handleSubmit(() => {
-        // console.debug("[contact-form] preview submit")
-        setSent(true)
+      onSubmit={handleSubmit(async (data) => {
+        setServerError(null)
+        try {
+          await api.support.contact(data)
+          setSentTo(data.email)
+        } catch (error) {
+          setServerError(errorMessage(error))
+        }
       })}
       noValidate
     >
@@ -74,7 +75,7 @@ export function ContactForm() {
         </FormField>
         <FormField id="tp" label="Topic" className="full">
           <Select id="tp" {...register("topic")}>
-            {TOPICS.map((t) => (
+            {CONTACT_TOPICS.map((t) => (
               <option key={t}>{t}</option>
             ))}
           </Select>
@@ -88,15 +89,14 @@ export function ContactForm() {
           <Textarea id="ms" {...register("message")} />
         </FormField>
       </div>
-      <Button type="submit" size="lg">
-        Send message
+      {serverError && (
+        <p className="err" role="alert" style={{ marginBottom: 10 }}>
+          {serverError}
+        </p>
+      )}
+      <Button type="submit" size="lg" disabled={isSubmitting}>
+        {isSubmitting ? "Sending…" : "Send message"}
       </Button>
-      <p
-        className="hint"
-        style={{ fontSize: 12, color: "#6b7893", marginTop: 10 }}
-      >
-        Preview only: this form does not send anything yet.
-      </p>
     </form>
   )
 }

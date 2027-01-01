@@ -5,8 +5,8 @@ import { StatusBadge } from "@/components/dashboard/row-list"
 export function CardGrid({ items }: { items: CardDef[] }) {
   return (
     <div className="clist">
-      {items.map((c) => (
-        <div className="dc" key={c.title}>
+      {items.map((c, i) => (
+        <div className="dc" key={i}>
           <div className="inf">
             <div className="row">
               <h3>{c.title}</h3>

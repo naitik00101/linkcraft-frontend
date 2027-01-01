@@ -17,7 +17,7 @@ const PILLARS: { icon: IconName; title: string; text: string }[] = [
   {
     icon: "calendar",
     title: "Events",
-    text: "Discover and take part. Listings, registrations, event staffing and organizer tools.",
+    text: "Find work. Listings, paid event roles and organizer tools.",
   },
   {
     icon: "briefcase",
@@ -66,7 +66,7 @@ export default function AboutPage() {
         title="About LinkCraft"
         description="A connected platform for events, freelancers, founders and the people who work with them."
       />
-      <main>
+      <main id="main">
         <section className="sec">
           <div className="w">
             <SectionHeader

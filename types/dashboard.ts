@@ -1,3 +1,6 @@
+import type { ReactNode } from "react"
+import type { LocationView } from "@linkcraft/contracts"
+
 import type { IconName } from "@/components/icons"
 
 export type DashboardRole =
@@ -8,28 +11,25 @@ export interface DashboardNavItem {
   view: string
   title: string
   icon: IconName
+  section?: "tools" | "events" | "shared" | "account"
+  hidden?: boolean
+  href?: string
 }
 
 export interface DashboardRoleConfig {
   role: DashboardRole
   label: string
-  user: string
-  /** Second line under the user's name: organization or role. */
-  subtitle: string
   nav: DashboardNavItem[]
-  notifications: { text: string; time: string }[]
   /** Shown above every view of this role. */
   banner?: { tone?: "warn"; text: string }
 }
 
-/** A button. With `run` it calls the API; without it, it only shows a toast. */
+/** A button that calls the API. */
 export interface ActionDef {
   label: string
   variant?: "light"
-  /** Toast text when there is no `run`. */
-  toast?: string
   /** Runs the action. Resolve with a message to show it, reject to show the error. */
-  run?: () => Promise<string | void>
+  run: () => Promise<string | void>
   /** Ask before running. */
   confirm?: string
 }
@@ -77,17 +77,12 @@ export interface FieldDef {
     | "number"
     | "select"
     | "textarea"
-    /** Country → State → City picker; submits only the city name. */
+    /** Country → State → City picker; starts at `place` and submits `country`, `state` and `city`. */
     | "location"
   value?: string
+  place?: LocationView
   options?: string[]
   full?: boolean
-}
-
-export interface ToggleDef {
-  label: string
-  description?: string
-  on?: boolean
 }
 
 export type Block =
@@ -128,17 +123,11 @@ export type Block =
           detail: string,
           when: string,
           actions?: ActionDef[],
+          href?: string,
         ][]
       }[]
     }
   | { type: "legend"; states: string[] }
-  | {
-      type: "chat"
-      people: [name: string, detail: string][]
-      messages: [fromMe: 0 | 1, text: string][]
-      peer: string
-    }
-  | { type: "toggles"; items: ToggleDef[] }
   | {
       type: "table"
       title: string
@@ -157,9 +146,12 @@ export type Block =
       note?: string
       /** Called with the form values. Reject to show the error under the form. */
       onSubmit?: (values: Record<string, string>) => Promise<string | void>
+      /** Empty the form after a successful submit. For "create" forms, so a second click makes no copy. */
+      resetOnSuccess?: boolean
     }
   | { type: "messages" }
   | { type: "empty"; title: string; text: string }
   | { type: "change-password" }
+  | { type: "custom"; node: ReactNode }
 
 export type ViewDef = Block[]

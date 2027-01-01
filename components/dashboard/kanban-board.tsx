@@ -1,3 +1,4 @@
+import Link from "next/link"
 import type { Block } from "@/types/dashboard"
 import { Avatar } from "@/components/ui/avatar"
 import { ActionButton } from "@/components/dashboard/action-button"
@@ -17,12 +18,12 @@ export function KanbanBoard({ columns }: { columns: KanbanBlock["columns"] }) {
           <h4>
             {col.title} <span>{col.cards.length}</span>
           </h4>
-          {col.cards.map(([name, detail, when, actions], i) => (
+          {col.cards.map(([name, detail, when, actions, href], i) => (
             <div className="kcard" key={`${name}-${i}`}>
               <div className="top">
                 <Avatar name={name} />
                 <div>
-                  <b>{name}</b>
+                  <b>{href ? <Link href={href}>{name}</Link> : name}</b>
                   <small>{detail}</small>
                 </div>
               </div>

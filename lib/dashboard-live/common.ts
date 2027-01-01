@@ -8,10 +8,14 @@ import {
   type ApplicationStatus,
   type ApplicationView,
   type AuthUser,
-  type RegistrationStatus,
+  type LocationView,
+  type Paged,
 } from "@linkcraft/contracts"
 
-import type { ActionDef, Block, TableCell } from "@/types/dashboard"
+import type { ReactNode } from "react"
+
+import type { ActionDef, Block, FieldDef, TableCell } from "@/types/dashboard"
+import { placeOf } from "@/lib/utils"
 import { header } from "@/data/dashboard/helpers"
 
 export interface ViewCtx {
@@ -28,13 +32,47 @@ export interface LiveView<D = unknown> {
 export const live = <D>(view: LiveView<D>): LiveView =>
   view as unknown as LiveView
 
-export const comingSoon = (
-  title: string,
-  text = "This view is not part of the first release. It will show real data when it ships."
-): LiveView =>
+/**
+ * Loads the first pages of a paged endpoint as one list. The dashboard filters, searches and counts in the browser,
+ * so one page of 20 rows would hide the rest. The cap keeps a huge list from flooding the API.
+ */
+export async function loadAll<T>(
+  fetchPage: (page: number) => Promise<Paged<T>>,
+  maxPages = 5
+): Promise<Paged<T>> {
+  const first = await fetchPage(1)
+  const pages = Math.min(Math.ceil(first.total / first.pageSize), maxPages)
+  const rest = await Promise.all(
+    Array.from({ length: Math.max(pages - 1, 0) }, (_, i) => fetchPage(i + 2))
+  )
+  return { ...first, items: [first, ...rest].flatMap((p) => p.items) }
+}
+
+/** Says so when loadAll stopped at its cap. */
+export const cappedNote = (page: Paged<unknown>): Block[] =>
+  page.items.length < page.total
+    ? [{ type: "caption", text: `Showing ${page.items.length} of ${page.total}.` }]
+    : []
+
+/** Job applications and project proposals as one list, newest first. Event work is listed on its own pages. */
+export async function loadHiring(
+  fetchPage: (query: { kind: ApplicationKind; page: number }) => Promise<Paged<ApplicationView>>,
+  maxPages?: number
+): Promise<Paged<ApplicationView>> {
+  const [jobs, proposals] = await Promise.all(
+    (["application", "proposal"] as const).map((kind) => loadAll((page) => fetchPage({ kind, page }), maxPages))
+  )
+  return {
+    ...jobs,
+    total: jobs.total + proposals.total,
+    items: [...jobs.items, ...proposals.items].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+  }
+}
+
+export const customView = (render: (ctx: ViewCtx) => ReactNode): LiveView =>
   live({
     load: async () => null,
-    build: () => [header(title), { type: "empty", title: "Coming soon", text }],
+    build: (_data: null, ctx) => [{ type: "custom", node: render(ctx) }],
   })
 
 const FINAL: Record<ApplicationKind, string> = {
@@ -60,19 +98,10 @@ const MOVE_FINAL: Record<ApplicationKind, string> = {
   staff: "Confirm",
 }
 
-const REGISTRATION_LABEL: Record<RegistrationStatus, string> = {
-  registered: "Registered",
-  waitlist: "Waitlist",
-  cancelled: "Cancelled",
-}
-
 export const statusLabel = (
   status: ApplicationStatus,
   kind: ApplicationKind
 ): string => (status === "hired" ? FINAL[kind] : LABEL[status])
-
-export const registrationStatusLabel = (status: RegistrationStatus): string =>
-  REGISTRATION_LABEL[status]
 
 export const fmtDate = (iso: string): string =>
   new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })
@@ -84,6 +113,16 @@ export const fmtDateTime = (iso: string): string =>
     hour: "numeric",
     minute: "2-digit",
   })
+
+/** Local "YYYY-MM-DDTHH:mm", the format date inputs need. The first 10 characters are the local day. */
+export const toDateTimeLocal = (iso: string): string => {
+  const d = new Date(iso)
+  const pad = (n: number) => String(n).padStart(2, "0")
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+/** The chosen day is included: applications close when it ends. `day` is "YYYY-MM-DD" in the user's own time zone. */
+export const endOfDay = (day: string): Date => new Date(`${day}T23:59:59`)
 
 /** An action that calls the API, then refreshes the view. */
 export const act = (
@@ -100,6 +139,20 @@ export const act = (
     ctx.reload()
     return options.message ?? `${label}: done`
   },
+})
+
+/** Country, state and city dropdowns, starting at the saved place of `row` when editing. */
+export const locationField = (row?: LocationView | null): FieldDef => ({
+  name: "location",
+  label: "Location",
+  type: "location",
+  place: placeOf(row),
+})
+
+export const locationValues = (v: Record<string, string>): LocationView => ({
+  country: v.country,
+  state: v.state,
+  city: v.city,
 })
 
 export const lines = (text = ""): string[] =>
@@ -184,6 +237,7 @@ export function kanban(
           [targetTitle(a), a.note].filter(Boolean).join(" · "),
           fmtDate(a.createdAt),
           moveActions(a, ctx, setStatus, workspace),
+          a.applicant.slug ? `/freelancers/${a.applicant.slug}` : undefined,
         ]),
       }
     }),

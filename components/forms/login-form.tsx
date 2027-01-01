@@ -1,62 +1,63 @@
 "use client"
 
-/**
- * Login form with Zod validation, unverified-email resend prompt, and safe post-login redirect.
- */
-
 import * as React from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useForm } from "react-hook-form"
+import { landingRole } from "@linkcraft/contracts"
+import { useForm, type Path } from "react-hook-form"
 
 import { authApi } from "@/lib/api/auth"
 import { ApiError, errorMessage, isReportedGlobally } from "@/lib/api/client"
+import { applyApiErrors } from "@/lib/forms/apply-api-errors"
 import { safeNextPath } from "@/lib/auth/session"
 import { loginSchema, type LoginData } from "@/lib/validations/auth"
 import { toast } from "@/hooks/use-toast"
-import { Button } from "@/components/ui/button"
+import { Button, useLockedClick } from "@/components/ui/button"
 import { FormField } from "@/components/ui/form-field"
 import { Input } from "@/components/ui/input"
 import { PasswordInput } from "@/components/ui/password-input"
-import { useAuth } from "@/components/auth/auth-provider"
+import { useAuth, useRedirectIfSignedIn } from "@/components/auth/auth-provider"
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button"
 
-// Renders email/password sign-in and redirects either to `next` or the user's primary role dashboard.
 export function LoginForm() {
   const router = useRouter()
-  const next = safeNextPath(useSearchParams().get("next"))
-  const { signIn } = useAuth()
-  const [serverError, setServerError] = React.useState<string | null>(null)
+  const searchParams = useSearchParams()
+  const next = safeNextPath(searchParams.get("next"))
+  const { signIn, status } = useAuth()
+  useRedirectIfSignedIn(next)
+  const [serverError, setServerError] = React.useState<string | null>(
+    searchParams.get("error") === "google"
+      ? "Google sign-in was cancelled or could not be completed. Please try again."
+      : null
+  )
   const [needsVerification, setNeedsVerification] = React.useState(false)
   const {
     register,
     handleSubmit,
     getValues,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<LoginData>({ resolver: zodResolver(loginSchema) })
 
-  // Authenticates the user; 403 indicates an unverified email so we reveal the resend action.
   const onSubmit = handleSubmit(async (data) => {
     setServerError(null)
     setNeedsVerification(false)
     try {
-      // console.debug("[login-form] signing in", { email: data.email, remember: data.remember })
       const user = await signIn(data)
-      // console.debug("[login-form] signed in, redirecting", next ?? `/dashboard/${user.roles[0]}`)
-      router.replace(next ?? `/dashboard/${user.roles[0]}`)
+      router.replace(next ?? `/dashboard/${landingRole(user)}`)
     } catch (error) {
-      // console.debug("[login-form] sign-in failed", error)
-      setServerError(errorMessage(error))
+      applyApiErrors(error, (path, message) => setError(path as Path<LoginData>, { message }))
+      if (!isReportedGlobally(error) || (error instanceof ApiError && error.status === 429)) {
+        setServerError(errorMessage(error))
+      }
       setNeedsVerification(error instanceof ApiError && error.status === 403)
     }
   })
 
-  // Triggers a fresh verification OTP for the entered address and opens the OTP form.
   const resendVerification = async () => {
     const email = getValues("email").trim()
     try {
-      // console.debug("[login-form] resending verification OTP", email)
       await authApi.resendVerification(email)
       const params = new URLSearchParams({ email })
       if (next) params.set("next", next)
@@ -65,6 +66,8 @@ export function LoginForm() {
       if (!isReportedGlobally(error)) toast(errorMessage(error))
     }
   }
+  const resend = useLockedClick(resendVerification)
+  const busy = isSubmitting || status === "authenticated"
 
   return (
     <form onSubmit={onSubmit} noValidate>
@@ -72,12 +75,20 @@ export function LoginForm() {
         <p className="form-err" role="alert">
           {serverError}
           {needsVerification && (
-            <button type="button" className="lnk" onClick={resendVerification}>
+            <button
+              type="button"
+              className="lnk"
+              onClick={resend.onClick}
+              disabled={resend.busy}
+              aria-busy={resend.busy || undefined}
+            >
               Send verification code
             </button>
           )}
         </p>
       )}
+      <GoogleSignInButton next={next} />
+      <p className="divider">or</p>
       <FormField id="e" label="Email" error={errors.email?.message}>
         <Input
           id="e"
@@ -93,27 +104,18 @@ export function LoginForm() {
           {...register("password")}
         />
       </FormField>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: 16,
-        }}
-      >
-        <label className="chk" style={{ margin: 0 }}>
+      <div className="lc-auth-row">
+        <label className="chk lc-auth-chk">
           <input type="checkbox" {...register("remember")} />
-          Keep me signed in
+          Keep me signed in on this device
         </label>
-        <Link className="lnk" href="/reset" style={{ fontSize: 14 }}>
+        <Link className="lnk lc-auth-link" href="/reset">
           Forgot password?
         </Link>
       </div>
-      <Button type="submit" size="lg" block disabled={isSubmitting}>
-        {isSubmitting ? "Logging in…" : "Log in"}
+      <Button type="submit" size="lg" block loading={busy}>
+        {busy ? "Logging in…" : "Log in"}
       </Button>
-      <p className="divider">or</p>
-      <GoogleSignInButton next={next} />
     </form>
   )
 }

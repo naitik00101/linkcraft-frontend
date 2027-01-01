@@ -10,7 +10,6 @@ import { ActionButton } from "@/components/dashboard/action-button"
 import { BarChart } from "@/components/dashboard/bar-chart"
 import { CardGrid } from "@/components/dashboard/card-grid"
 import { ChangePasswordForm } from "@/components/dashboard/change-password-form"
-import { ChatPanel } from "@/components/dashboard/chat-panel"
 import { ConfigForm } from "@/components/dashboard/config-form"
 import { LiveMessages } from "@/components/dashboard/live-messages"
 import { DataTable } from "@/components/dashboard/data-table"
@@ -19,7 +18,6 @@ import { DashboardHeader } from "@/components/dashboard/page-header"
 import { LineList, RowList, StatusBadge } from "@/components/dashboard/row-list"
 import { EmptyPlaceholder } from "@/components/empty-placeholder"
 import { StatGrid } from "@/components/dashboard/stat-grid"
-import { ToggleList } from "@/components/dashboard/toggle-list"
 import { Icons } from "@/components/icons"
 
 interface BlockRendererProps {
@@ -192,16 +190,6 @@ function BlockView({ block, role }: { block: Block; role: DashboardRole }) {
           ))}
         </div>
       )
-    case "chat":
-      return (
-        <ChatPanel
-          people={block.people}
-          messages={block.messages}
-          peer={block.peer}
-        />
-      )
-    case "toggles":
-      return <ToggleList items={block.items} />
     case "table":
       return (
         <DataTable
@@ -221,6 +209,7 @@ function BlockView({ block, role }: { block: Block; role: DashboardRole }) {
           submitLabel={block.submitLabel}
           note={block.note}
           onSubmit={block.onSubmit}
+          resetOnSuccess={block.resetOnSuccess}
         />
       )
     case "messages":
@@ -233,6 +222,8 @@ function BlockView({ block, role }: { block: Block; role: DashboardRole }) {
           <EmptyPlaceholder.Description>{block.text}</EmptyPlaceholder.Description>
         </EmptyPlaceholder>
       )
+    case "custom":
+      return <>{block.node}</>
     case "change-password":
       return <ChangePasswordForm />
   }

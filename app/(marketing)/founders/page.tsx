@@ -59,7 +59,7 @@ export default function Page() {
           />
         }
       />
-      <main>
+      <main id="main">
         <section className="sec" id="hire">
           <div className="w">
             <span className="eb">Hire</span>
@@ -512,7 +512,7 @@ export default function Page() {
                         </div>
                       </div>
                       <div className="rt">
-                        <em>★</em>
+                        <em aria-hidden="true">★</em>
                         {" 4.9 · 18 reviews"}
                       </div>
                       <div className="chips">
@@ -537,7 +537,7 @@ export default function Page() {
                         </div>
                       </div>
                       <div className="rt">
-                        <em>★</em>
+                        <em aria-hidden="true">★</em>
                         {" 4.8 · 9 reviews"}
                       </div>
                       <div className="chips">

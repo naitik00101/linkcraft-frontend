@@ -17,7 +17,7 @@ export default function DashboardError({
   }, [error])
 
   return (
-    <main className="sec">
+    <main id="main" className="sec">
       <div className="w" style={{ maxWidth: 640 }}>
         <div className="pc">
           <div className="dnote warn" role="alert">

@@ -1,7 +1,7 @@
 "use client"
 
 /**
- * Events page: upcoming events and staff-needed events, paged from the API.
+ * Events page: upcoming events hiring paid crew, paged from the API.
  */
 
 import * as React from "react"
@@ -15,7 +15,7 @@ import { usePaged } from "@/hooks/use-paged"
 import { Skeleton } from "@/components/ui/skeleton"
 import { PillTabs } from "@/components/ui/tabs"
 import { EventCard, type EventTab } from "@/components/event-card"
-import { LocationSelect } from "@/components/forms/location-select"
+import { LocationSelect, NO_LOCATION } from "@/components/forms/location-select"
 
 import {
   CheckboxGroup,
@@ -30,34 +30,35 @@ import { NoResults } from "./no-results"
 type Tab = Extract<EventTab, "upcoming" | "staff">
 const TAB_OPTIONS: { value: Tab; label: string }[] = [
   { value: "upcoming", label: "Upcoming and open" },
-  { value: "staff", label: "Staff required" },
+  { value: "staff", label: "Open roles" },
 ]
 const BLURB: Record<Tab, string> = {
   upcoming:
-    "Events open for registration. Select an event to see the schedule, venue and organizer.",
+    "Upcoming events that need paid crew. Open an event to see its roles, pay and schedule.",
   staff:
-    "Organizers hiring volunteers and event staff. Each role shows headcount, pay or benefits and the application deadline.",
+    "Events with paid roles to fill. Each role shows how many people are needed, the pay and the apply-by date.",
 }
 const CATEGORY_OPTIONS = EVENT_CATEGORIES.map((value) => ({ value }))
 
 export function EventList() {
   const params = useSearchParams()
   const q = useSearchTerm()
-  const [tab, setTab] = React.useState<Tab>(
-    params.get("tab") === "staff" ? "staff" : "upcoming"
-  )
+  // The tab follows the URL, so a link to /events?tab=staff also works while this page is already open.
+  const urlTab: Tab = params.get("tab") === "staff" ? "staff" : "upcoming"
+  const [tab, setTab] = React.useState<Tab>(urlTab)
+  React.useEffect(() => setTab(urlTab), [urlTab])
   const [selection, setSelection] = React.useState<Selection>({})
-  const [city, setCity] = React.useState("")
+  const [location, setLocation] = React.useState(NO_LOCATION)
 
   const reset = () => {
     setSelection({})
-    setCity("")
+    setLocation(NO_LOCATION)
     setTab("upcoming")
   }
 
   const query = {
     q,
-    city,
+    ...location,
     category: selection.cat,
     mode: selection.mode?.map((m) => m.toLowerCase()),
     staff: tab === "staff" ? "true" : undefined,
@@ -100,8 +101,8 @@ export function EventList() {
             <LocationSelect
               idPrefix="ev-loc"
               variant="filter"
-              value={city}
-              onValueChange={setCity}
+              value={location}
+              onValueChange={setLocation}
             />
           </FilterGroup>
         </FilterPanel>
@@ -110,9 +111,9 @@ export function EventList() {
             count={events.total}
             busy={events.loading && events.items.length === 0}
           />
-          {events.error ? (
+          {events.error && !events.loading ? (
             <ListError message={events.error} onRetry={events.reload} />
-          ) : events.loading && events.items.length === 0 ? (
+          ) : events.loading && (events.error || events.items.length === 0) ? (
             <div className="grid2 evgrid skl on" aria-hidden="true">
               <Skeleton />
               <Skeleton />
@@ -127,8 +128,7 @@ export function EventList() {
             />
           ) : (
             <>
-              {/* evgrid: photo cards in columns (handoff "Discover Events"). */}
-              <div className="grid2 evgrid">
+              <div className="pp-grid">
                 {events.items.map((e, i) => (
                   <EventCard key={e.id} event={toEventItem(e)} index={i} tab={tab} />
                 ))}

@@ -1,110 +1,219 @@
 "use client"
 
 /**
- * Shared dashboard shell: sidebar navigation, workspace switcher, notification polling, and account menu.
+ * Shared dashboard shell: sidebar navigation, role switcher, notification polling, and account menu.
  */
 
 import * as React from "react"
-import Link from "next/link"
-import { useRouter } from "next/navigation"
-import type { NotificationsResponse } from "@linkcraft/contracts"
+import { useParams, useRouter, useSearchParams } from "next/navigation"
+import {
+  isSignupRole,
+  type NotificationsResponse,
+  type RoleSummaryView,
+} from "@linkcraft/contracts"
 
-import type { DashboardRoleConfig } from "@/types/dashboard"
-import { dashboardRoles } from "@/config/dashboard"
+import type { DashboardNavItem, DashboardRoleConfig } from "@/types/dashboard"
 import { errorMessage, isReportedGlobally } from "@/lib/api/client"
 import { api } from "@/lib/api/domain"
-import { cn, displayName } from "@/lib/utils"
+import { cn } from "@/lib/utils"
 import { toast } from "@/hooks/use-toast"
 import { Avatar } from "@/components/ui/avatar"
-import { Select } from "@/components/ui/select"
-import { Toaster } from "@/components/ui/toaster"
+import { Skeleton } from "@/components/ui/skeleton"
 import { useAuth } from "@/components/auth/auth-provider"
-import { Icon, Icons } from "@/components/icons"
+import { Icons } from "@/components/icons"
 import { Logo } from "@/components/site-header"
+import { AccountMenu } from "@/components/dashboard/shell/account-menu"
+import {
+  RoleBlock,
+  RoleChips,
+  RoleRows,
+  shortSubtitle,
+} from "@/components/dashboard/shell/roles"
+import { NavSection } from "@/components/dashboard/shell/side-nav"
+import { NotificationsMenu } from "@/components/dashboard/shell/notifications"
 
 interface DashboardFrameProps {
   config: DashboardRoleConfig
-  /** Current view slug. */
-  view: string
   children: React.ReactNode
 }
 
-// Builds the dashboard route path; the first nav item maps to the role root URL.
-const hrefFor = (role: string, view: string, index: string) =>
-  view === index ? `/dashboard/${role}` : `/dashboard/${role}/${view}`
+type Popover = "notifications" | "account" | null
 
-// Main layout frame wrapping every dashboard role view with navigation, notifications, and logout.
-export function DashboardFrame({
-  config,
-  view,
-  children,
-}: DashboardFrameProps) {
+const SETTINGS_TABS: Record<string, string> = {
+  profile: "Profile",
+  security: "Login and security",
+  roles: "Roles",
+  "add-role": "Roles",
+  "company-events": "Company and events",
+  notifications: "Notifications",
+  privacy: "Privacy",
+}
+
+const report = (error: unknown) => {
+  if (!isReportedGlobally(error)) toast(errorMessage(error))
+}
+
+function SettingsTab() {
+  const tab = useSearchParams().get("tab") ?? ""
+  return SETTINGS_TABS[tab] ?? SETTINGS_TABS.roles
+}
+
+export function DashboardFrame({ config, children }: DashboardFrameProps) {
   const router = useRouter()
-  const { user, signOut } = useAuth()
-  const userName = user ? displayName(user) || config.user : config.user
-  const workspaces = dashboardRoles.filter((r) =>
-    user?.roles.some((role) => role === r.role)
+  const { user, refreshUser, signOut } = useAuth()
+  const params = useParams<{ view?: string[] }>()
+  const [roles, setRoles] = React.useState<RoleSummaryView[] | null>(null)
+  const [alerts, setAlerts] = React.useState<NotificationsResponse | null>(
+    null
   )
+  const [alertsFailed, setAlertsFailed] = React.useState(false)
+  const [marking, setMarking] = React.useState(false)
+  const [popover, setPopover] = React.useState<Popover>(null)
   const [sidebarOpen, setSidebarOpen] = React.useState(false)
   const [search, setSearch] = React.useState("")
-  const [popover, setPopover] = React.useState<
-    "notifications" | "account" | null
-  >(null)
-  const [alerts, setAlerts] = React.useState<NotificationsResponse | null>(null)
+  const [leaving, setLeaving] = React.useState(false)
+  const searchRef = React.useRef<HTMLInputElement>(null)
+  const sideRef = React.useRef<HTMLElement>(null)
+  const menuBtnRef = React.useRef<HTMLButtonElement>(null)
+  const meBtnRef = React.useRef<HTMLButtonElement>(null)
+  const activated = React.useRef<string | null>(null)
+  const seen = React.useRef(-1)
+
+  const userId = user?.id
+  const userName = user?.name ?? ""
   const index = config.nav[0].view
-  const current = config.nav.find((n) => n.view === view) ?? config.nav[0]
+  const view = params.view?.[0] ?? index
+  const routes = new Map(
+    config.nav.filter((n) => !n.href).map((n) => [n.view, n] as const)
+  )
+  const current = routes.get(view) ?? config.nav[0]
+  const pathFor = (v: string) =>
+    v === index ? `/dashboard/${config.role}` : `/dashboard/${config.role}/${v}`
+  const hrefOf = (n: DashboardNavItem) => n.href ?? pathFor(n.view)
 
-  // Poll unread notifications every 30s while signed in; errors are ignored silently to avoid noisy toasts.
+  const loadRoles = React.useCallback(
+    () =>
+      api.profiles.roles().then(
+        (res) => setRoles(res.roles),
+        () => setRoles((prev) => prev ?? [])
+      ),
+    []
+  )
+
   React.useEffect(() => {
-    if (!user) return
-    const pull = () =>
-      api.engagement
-        .notifications()
-        .then((res) => {
-          // console.debug("[dashboard-frame] notifications polled", { unread: res.unread, count: res.items.length })
-          setAlerts(res)
-        })
-        .catch(() => undefined)
-    void pull()
-    const timer = setInterval(pull, 30_000)
-    return () => clearInterval(timer)
-  }, [user])
+    if (!user || activated.current === config.role) return
+    activated.current = config.role
+    const ready =
+      user.lastRole === config.role
+        ? Promise.resolve()
+        : api.profiles
+            .setActiveRole(config.role)
+            .then(() => void refreshUser())
+    void ready.catch(report).then(loadRoles)
+  }, [user, config.role, refreshUser, loadRoles])
 
-  // Close the mobile sidebar and popovers after navigating.
+  React.useEffect(() => {
+    const changed = () => {
+      void refreshUser()
+      void loadRoles()
+    }
+    window.addEventListener("focus", loadRoles)
+    window.addEventListener("linkcraft:roles-changed", changed)
+    return () => {
+      window.removeEventListener("focus", loadRoles)
+      window.removeEventListener("linkcraft:roles-changed", changed)
+    }
+  }, [loadRoles, refreshUser])
+
+  const pullAlerts = React.useCallback(
+    () =>
+      api.engagement.notifications().then(
+        (res) => {
+          if (seen.current >= 0 && res.unread > seen.current) void loadRoles()
+          seen.current = res.unread
+          setAlerts(res)
+          setAlertsFailed(false)
+        },
+        () => setAlertsFailed(true)
+      ),
+    [loadRoles]
+  )
+
+  React.useEffect(() => {
+    if (!userId) return
+    seen.current = -1
+    void pullAlerts()
+    const timer = setInterval(pullAlerts, 30_000)
+    return () => clearInterval(timer)
+  }, [userId, pullAlerts])
+
   React.useEffect(() => {
     setSidebarOpen(false)
     setPopover(null)
     window.scrollTo(0, 0)
   }, [view, config.role])
 
-  // Dismiss open header popovers whenever the user clicks outside any `.rel` wrapper.
+  React.useEffect(() => {
+    if (sidebarOpen) sideRef.current?.querySelector<HTMLElement>("a")?.focus()
+  }, [sidebarOpen])
+
   React.useEffect(() => {
     const close = (e: MouseEvent) => {
-      if (!(e.target as Element).closest(".rel")) setPopover(null)
+      if (!(e.target as Element).closest(".sh-rel")) setPopover(null)
+    }
+    const keys = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (sideRef.current?.contains(document.activeElement)) {
+          menuBtnRef.current?.focus()
+        }
+        setPopover(null)
+        setSidebarOpen(false)
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault()
+        searchRef.current?.focus()
+      }
     }
     document.addEventListener("click", close)
-    return () => document.removeEventListener("click", close)
+    document.addEventListener("keydown", keys)
+    return () => {
+      document.removeEventListener("click", close)
+      document.removeEventListener("keydown", keys)
+    }
   }, [])
 
-  // Signs out via auth context and surfaces any non-global error as a toast.
-  const logOut = (event: React.MouseEvent<HTMLAnchorElement>) => {
-    event.preventDefault()
-    // console.debug("[dashboard-frame] signing out")
+  const logOut = () => {
+    if (leaving) return
+    setLeaving(true)
     signOut().catch((error: unknown) => {
-      if (!isReportedGlobally(error)) toast(errorMessage(error))
+      setLeaving(false)
+      report(error)
     })
   }
 
-  // Toggles a header popover and marks unread notifications as read when opening the bell menu.
   const togglePopover = (name: "notifications" | "account") => () => {
-    if (name === "notifications" && popover !== name && alerts?.unread) {
-      // console.debug("[dashboard-frame] marking notifications read", alerts.unread)
-      api.engagement
-        .markRead()
-        .then(() => setAlerts({ ...alerts, unread: 0 }))
-        .catch(() => undefined)
-    }
+    if (name === "notifications" && popover !== name) void pullAlerts()
     setPopover((p) => (p === name ? null : name))
+  }
+
+  const markAllRead = () => {
+    if (marking || !alerts) return
+    const before = alerts
+    setMarking(true)
+    setAlerts({
+      ...before,
+      unread: 0,
+      items: before.items.map((n) => ({ ...n, read: true })),
+    })
+    api.engagement
+      .markRead()
+      .then(() => {
+        seen.current = 0
+      })
+      .catch((error: unknown) => {
+        setAlerts(before)
+        report(error)
+      })
+      .finally(() => setMarking(false))
   }
 
   const handleSearch = (event: React.FormEvent<HTMLFormElement>) => {
@@ -113,148 +222,216 @@ export function DashboardFrame({
     router.push(q ? `/explore?q=${encodeURIComponent(q)}` : "/explore")
   }
 
-  return (
-    <div className="dbody">
-      <div className="ds">
-        <aside className={cn("dsb", sidebarOpen && "o")}>
-          <Logo />
-          <div className="wsw">
-            <label htmlFor="ws">Workspace</label>
-            <Select
-              id="ws"
-              value={config.role}
-              onChange={(e) => router.push(`/dashboard/${e.target.value}`)}
-            >
-              {workspaces.map((r) => (
-                <option key={r.role} value={r.role}>
-                  {r.label}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <nav aria-label="Workspace">
-            {config.nav.map((n) => (
-              <Link
-                key={n.view}
-                href={hrefFor(config.role, n.view, index)}
-                className={n.view === current.view ? "on" : ""}
-                aria-current={n.view === current.view ? "page" : undefined}
-              >
-                <Icon name={n.icon} size={17} />
-                {n.title}
-              </Link>
-            ))}
-          </nav>
-          <div className="bot">
-            <Link href="/">
-              <Icons.globe size={17} />
-              Public site
-            </Link>
-            <Link href="/login" onClick={logOut}>
-              <Icons.lock size={17} />
-              Log out
-            </Link>
-          </div>
-        </aside>
+  const mustOnboard = Boolean(
+    user &&
+      isSignupRole(config.role) &&
+      user.roles.includes(config.role) &&
+      !user.onboardedRoles.includes(config.role)
+  )
+  React.useEffect(() => {
+    if (mustOnboard) router.replace(`/onboarding?role=${config.role}`)
+  }, [mustOnboard, router, config.role])
+  if (mustOnboard) {
+    return (
+      <p className="mut lc-onb-shell" aria-busy="true">
+        Opening your setup…
+      </p>
+    )
+  }
 
-        <div className="dcol">
-          <header className="dtop">
+  const counts = new Map<string, number>()
+  for (const n of alerts?.items ?? []) {
+    if (n.read) continue
+    const path = n.link.split("?")[0]
+    counts.set(path, (counts.get(path) ?? 0) + 1)
+  }
+
+  const byRole = new Map(roles?.map((r) => [r.role, r] as const))
+  const mine = byRole.get(config.role)
+  const switchable =
+    roles?.filter(
+      (r) => r.role === config.role || (!r.hidden && !r.mergedInto)
+    ) ?? []
+  const roleLabel = mine?.label ?? config.label
+  const orgName =
+    mine && mine.subtitle !== userName ? shortSubtitle(mine.subtitle) : ""
+  const crumbRole = orgName ? `${roleLabel} · ${orgName}` : roleLabel
+  const hostsEvents = byRole.get("organizer")?.mergedInto === "company"
+  const eventsOrg = mine?.subtitle.split(" · ")[1]
+  const eventsLabel = eventsOrg ? `${eventsOrg} · events` : "Events"
+
+  const sections = new Map<string, DashboardNavItem[]>()
+  for (const n of config.nav) {
+    if (n.hidden) continue
+    const key = n.section ?? "tools"
+    const list = sections.get(key)
+    if (list) list.push(n)
+    else sections.set(key, [n])
+  }
+  const section = (name: string) => sections.get(name) ?? []
+  const navProps = { active: current.view, hrefOf, counts }
+  const settingsHref = routes.has("settings") ? pathFor("settings") : undefined
+  const profileHref = routes.has("profile") ? pathFor("profile") : undefined
+
+  return (
+    <div className="sh-app">
+      <aside
+        ref={sideRef}
+        className={cn("sh-side", sidebarOpen && "o")}
+        onClick={(e) => {
+          if ((e.target as Element).closest("a")) setSidebarOpen(false)
+        }}
+      >
+        <Logo />
+        {roles === null ? (
+          <Skeleton className="sh-role-skel" aria-hidden="true" />
+        ) : switchable.length > 1 ? (
+          <div className="sh-roles" role="group" aria-label="Your roles">
+            <RoleRows
+              roles={switchable}
+              current={config.role}
+              userName={userName}
+            />
+          </div>
+        ) : (
+          <RoleBlock
+            role={config.role}
+            label={roleLabel}
+            subtitle={mine ? shortSubtitle(mine.subtitle) : ""}
+          />
+        )}
+        <NavSection
+          label={`${roleLabel} tools`}
+          heading
+          items={section("tools")}
+          {...navProps}
+        />
+        {hostsEvents && (
+          <NavSection
+            label={eventsLabel}
+            heading
+            items={section("events")}
+            {...navProps}
+          />
+        )}
+        <NavSection
+          label="Shared in every role"
+          heading
+          items={section("shared")}
+          {...navProps}
+        />
+        <span className="sh-grow" />
+        <NavSection
+          label="Account"
+          items={section("account")}
+          className="sh-account"
+          {...navProps}
+        />
+      </aside>
+
+      <div className="sh-col">
+        <header className="sh-top">
+          <button
+            type="button"
+            ref={menuBtnRef}
+            className="sh-ib sh-menu-btn"
+            aria-label="Menu"
+            aria-expanded={sidebarOpen}
+            onClick={() => setSidebarOpen(true)}
+          >
+            <Icons.list size={18} />
+          </button>
+          <nav className="sh-crumb" aria-label="Breadcrumb">
+            <span>{current.view === "settings" ? "Settings" : crumbRole}</span>
+            <span aria-hidden="true">/</span>
+            <b>
+              {current.view === "settings" ? (
+                <React.Suspense fallback={SETTINGS_TABS.profile}>
+                  <SettingsTab />
+                </React.Suspense>
+              ) : (
+                current.title
+              )}
+            </b>
+          </nav>
+          <form className="sh-search" role="search" onSubmit={handleSearch}>
+            <Icons.search size={16} />
+            <input
+              ref={searchRef}
+              type="search"
+              placeholder="Search jobs, events, people…"
+              aria-label="Search jobs, events, people"
+              aria-keyshortcuts="Meta+K Control+K"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            <kbd className="sh-kbd">⌘K</kbd>
+          </form>
+          <NotificationsMenu
+            alerts={alerts}
+            failed={alertsFailed}
+            open={popover === "notifications"}
+            marking={marking}
+            fallbackHref={pathFor(index)}
+            onToggle={togglePopover("notifications")}
+            onClose={() => setPopover(null)}
+            onRetry={() => pullAlerts()}
+            onMarkAll={markAllRead}
+          />
+          <div
+            className="sh-rel"
+            onKeyDown={(e) => {
+              if (e.key === "Escape") meBtnRef.current?.focus()
+            }}
+          >
             <button
-              className="mb"
-              aria-label="Menu"
-              onClick={() => setSidebarOpen(true)}
+              ref={meBtnRef}
+              type="button"
+              className="sh-me"
+              aria-label={`Account menu for ${userName}`}
+              aria-expanded={popover === "account"}
+              aria-controls="sh-account"
+              onClick={togglePopover("account")}
             >
-              <Icons.list size={18} />
+              <Avatar name={userName} />
             </button>
-            <div className="ttl">
-              {config.label} · {current.title}
-            </div>
-            <form className="gs" role="search" onSubmit={handleSearch}>
-              <Icons.search size={16} />
-              <input
-                type="search"
-                placeholder="Search"
-                aria-label="Search"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
+            {popover === "account" && (
+              <AccountMenu
+                name={userName}
+                email={user?.email ?? ""}
+                roles={switchable}
+                current={config.role}
+                settingsHref={settingsHref}
+                profileHref={profileHref}
+                leaving={leaving}
+                onLogOut={logOut}
+                onClose={() => setPopover(null)}
               />
-            </form>
-            <div className="rel">
-              <button
-                className="ib"
-                aria-label="Notifications"
-                aria-expanded={popover === "notifications"}
-                onClick={togglePopover("notifications")}
-              >
-                <Icons.bell size={18} />
-                {alerts?.unread ? <i className="dot" /> : null}
-              </button>
-              <div className={cn("dpop", popover === "notifications" && "on")}>
-                <h4>Notifications</h4>
-                {alerts?.items.length ? (
-                  alerts.items.map((n) => (
-                    <Link className="nt" key={n.id} href={n.link || "#"}>
-                      {n.text}
-                      <small>
-                        {new Date(n.createdAt).toLocaleString("en-IN", {
-                          day: "numeric",
-                          month: "short",
-                          hour: "numeric",
-                          minute: "2-digit",
-                        })}
-                      </small>
-                    </Link>
-                  ))
-                ) : (
-                  <div className="nt">You are all caught up.</div>
-                )}
-              </div>
-            </div>
-            <div className="rel">
-              <button
-                className="me"
-                aria-label="Account menu"
-                aria-expanded={popover === "account"}
-                onClick={togglePopover("account")}
-              >
-                <Avatar name={userName} />
-              </button>
-              <div className={cn("dpop", popover === "account" && "on")}>
-                <h4>
-                  {userName} · {config.subtitle}
-                </h4>
-                <Link href={hrefFor(config.role, config.nav[1].view, index)}>
-                  Profile
-                </Link>
-                <Link href={hrefFor(config.role, "settings", index)}>
-                  Settings
-                </Link>
-                <Link href="/">Public site</Link>
-                <Link href="/login" onClick={logOut}>
-                  Log out
-                </Link>
-              </div>
-            </div>
-          </header>
-          <main className="dmain">
-            {config.banner && (
-              <div
-                className={
-                  "dnote" + (config.banner.tone === "warn" ? " warn" : "")
-                }
-              >
-                {config.banner.text}
-              </div>
             )}
-            {children}
-          </main>
-        </div>
+          </div>
+        </header>
+        <main id="main" className="sh-main" inert={sidebarOpen}>
+          {switchable.length > 1 && (
+            <RoleChips roles={switchable} current={config.role} />
+          )}
+          {config.banner && (
+            <div
+              className={cn(
+                "dnote",
+                config.banner.tone === "warn" && "warn"
+              )}
+            >
+              {config.banner.text}
+            </div>
+          )}
+          {children}
+        </main>
       </div>
       <div
-        className={cn("scrim", sidebarOpen && "on")}
+        className={cn("sh-scrim", sidebarOpen && "on")}
+        aria-hidden="true"
         onClick={() => setSidebarOpen(false)}
       />
-      <Toaster />
     </div>
   )
 }

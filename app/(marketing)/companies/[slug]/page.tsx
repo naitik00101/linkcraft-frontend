@@ -1,25 +1,21 @@
-/**
- * Public company page: organization info plus its open listings, cached for 60s.
- */
-
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import type { ListingView, OrgView } from "@linkcraft/contracts"
 
-import { toOpportunity, trustLabel } from "@/lib/adapters"
+import { toOpportunity } from "@/lib/adapters"
 import { serverGet } from "@/lib/api/server"
 import {
   buildMetadata,
   organizationJsonLd,
   summarizeDescription,
 } from "@/lib/seo"
+import { fullPlace, initials } from "@/lib/utils"
 import { Hero } from "@/components/hero"
-import { Icons } from "@/components/icons"
+import { IdentityCard, toneFor } from "@/components/kit"
 import { OpportunityCard } from "@/components/opportunity-card"
-import { ReportButton } from "@/components/report-button"
+import { OrgActions, VerifiedBadge } from "@/components/public/org-actions"
 import { JsonLd } from "@/components/seo/json-ld"
-import { TrustBadge } from "@/components/talent-card"
 
 interface PageProps {
   params: Promise<{ slug: string }>
@@ -28,11 +24,11 @@ interface PageProps {
 interface CompanyPage {
   org: OrgView
   listings: ListingView[]
+  eventsOrg: OrgView | null
 }
 
 export const revalidate = 60
 
-// Populates SEO title and meta description from the company profile; returns empty metadata if not found.
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const page = await serverGet<CompanyPage>(`/companies/${(await params).slug}`)
   if (!page) return {}
@@ -46,80 +42,55 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   })
 }
 
-// Server-rendered public company profile showing trust status, about text, and open opportunities.
 export default async function CompanyPage({ params }: PageProps) {
   const page = await serverGet<CompanyPage>(`/companies/${(await params).slug}`)
-  // console.debug("[company-page] loaded", { slug: (await params).slug, found: !!page })
   if (!page) notFound()
-  const { org, listings } = page
+  const { org, listings, eventsOrg } = page
 
   return (
     <>
       <JsonLd data={organizationJsonLd(org)} />
       <Hero variant="nav" />
-      <main className="pt">
-        <div className="w">
+      <main id="main" className="pt">
+        <div className="w pb-page">
           <div className="crumb">
             <Link href="/explore">Explore</Link> / {org.name}
           </div>
-          <div className="dl">
-            <div>
-              <div className="pc">
-                <h1 style={{ fontSize: 30, margin: "0 0 6px", textAlign: "left" }}>{org.name}</h1>
-                <div className="row2">
-                  <TrustBadge state={trustLabel(org.trust)} />
-                  {org.city && (
-                    <span>
-                      <Icons.pin size={14} />
-                      {org.city}
-                    </span>
-                  )}
-                  {org.category && (
-                    <span>
-                      <Icons.briefcase size={14} />
-                      {org.category}
-                    </span>
-                  )}
-                </div>
+          <IdentityCard
+            initials={initials(org.name)}
+            tone={toneFor(org.name)}
+            title={org.name}
+            badge={<VerifiedBadge trust={org.trust} />}
+            lede={org.about}
+            meta={[org.category, fullPlace(org)]}
+            stats={[
+              {
+                value: String(listings.length),
+                label: listings.length === 1 ? "Open opportunity" : "Open opportunities",
+              },
+            ]}
+            actions={<OrgActions org={org} />}
+          >
+            {eventsOrg && (
+              <p className="pb-part">
+                Runs events as <Link href={`/organizers/${eventsOrg.slug}`}>{eventsOrg.name}</Link>
+              </p>
+            )}
+          </IdentityCard>
+          <section className="pb-sec" aria-labelledby="pb-open">
+            <h2 id="pb-open" className="pb-h2">
+              Open opportunities
+            </h2>
+            {listings.length === 0 ? (
+              <p className="pb-mut">No open opportunities right now.</p>
+            ) : (
+              <div className="pb-grid">
+                {listings.map((l) => (
+                  <OpportunityCard key={l.id} opportunity={toOpportunity(l)} />
+                ))}
               </div>
-              {org.about && (
-                <div className="pc">
-                  <h2>About</h2>
-                  <p style={{ whiteSpace: "pre-line" }}>{org.about}</p>
-                </div>
-              )}
-              <div className="pc">
-                <h2>Open roles ({listings.length})</h2>
-                {listings.length === 0 ? (
-                  <p className="mut">No open roles right now.</p>
-                ) : (
-                  <div className="grid2" style={{ marginTop: 12 }}>
-                    {listings.map((l) => (
-                      <OpportunityCard key={l.id} opportunity={toOpportunity(l)} />
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-            <aside className="side">
-              <div className="pc">
-                <h2 style={{ fontSize: 17 }}>Company</h2>
-                {org.website && (
-                  <p>
-                    <a href={org.website} target="_blank" rel="noopener noreferrer nofollow">
-                      {org.website.replace(/^https?:\/\//, "")}
-                    </a>
-                  </p>
-                )}
-                <p className="fine">
-                  <ReportButton targetType="organization" targetId={org.id}>
-                    Report
-                  </ReportButton>{" "}
-                  this page.
-                </p>
-              </div>
-            </aside>
-          </div>
+            )}
+          </section>
         </div>
       </main>
     </>

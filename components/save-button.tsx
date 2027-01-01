@@ -44,7 +44,7 @@ export function SaveButton({
       // Signed-out users get the login prompt instead of a failing API call.
       onClick={() =>
         status === "authenticated"
-          ? void toggleSave(type, id)
+          ? toggleSave(type, id)
           : requireAuth(`Log in to save ${label}`)
       }
     >

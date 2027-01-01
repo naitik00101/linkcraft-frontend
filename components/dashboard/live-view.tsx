@@ -11,6 +11,7 @@ import type { DashboardRole } from "@/types/dashboard"
 import { liveViews } from "@/lib/dashboard-live"
 import { useApi } from "@/hooks/use-api"
 import { Button } from "@/components/ui/button"
+import { Loader } from "@/components/ui/loader"
 import { useAuth } from "@/components/auth/auth-provider"
 import { BlockRenderer } from "@/components/dashboard/block-renderer"
 
@@ -31,7 +32,7 @@ function LiveViewContent({ role, view }: LiveViewProps) {
 
   // Only show the loader on first load; later reloads keep old data on screen to avoid flicker.
   if (status === "loading" || !ready || (loading && data === null)) {
-    return <p className="mut">Loading…</p>
+    return <Loader />
   }
   if (!user || !def) return null
 
@@ -53,7 +54,12 @@ function LiveViewContent({ role, view }: LiveViewProps) {
     )
   }
 
-  return <BlockRenderer blocks={def.build(data, { user, reload })} role={role} />
+  return (
+    <div className="sh-rel" aria-busy={loading || undefined}>
+      {loading && <Loader variant="overlay" label="Refreshing" />}
+      <BlockRenderer blocks={def.build(data, { user, reload })} role={role} />
+    </div>
+  )
 }
 
 export function LiveView({ role, view }: LiveViewProps) {

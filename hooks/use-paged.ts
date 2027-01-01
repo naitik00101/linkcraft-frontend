@@ -24,7 +24,7 @@ interface PagedState<T> {
  * A new key (new filters) starts over; responses for an old key are ignored.
  */
 export function usePaged<T>(
-  fetchPage: (page: number) => Promise<Paged<T>>,
+  fetchPage: (page: number, options: { signal: AbortSignal }) => Promise<Paged<T>>,
   key: string,
   enabled = true
 ): PagedState<T> {
@@ -55,10 +55,12 @@ export function usePaged<T>(
     }
     // `current` goes false when filters change or the component unmounts, so a slow old response can never overwrite newer results.
     let current = true
+    const controller = new AbortController()
     // console.debug("[usePaged] fetch", { key, page })
     setLoading(true)
+    setError(null)
     fetchRef
-      .current(page)
+      .current(page, { signal: controller.signal })
       .then((result) => {
         if (!current) return
         setItems((prev) => (page === 1 ? result.items : [...prev, ...result.items]))
@@ -69,6 +71,7 @@ export function usePaged<T>(
       .finally(() => current && setLoading(false))
     return () => {
       current = false
+      controller.abort()
     }
   }, [key, page, enabled, tick])
 

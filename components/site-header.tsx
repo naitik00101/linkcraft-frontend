@@ -11,6 +11,7 @@ import { usePathname } from "next/navigation"
 
 import { marketingConfig } from "@/config/marketing"
 import { siteConfig } from "@/config/site"
+import { useAuth } from "@/components/auth/auth-provider"
 import { buttonVariants } from "@/components/ui/button"
 import { MainNav, useIsActive } from "@/components/main-nav"
 
@@ -31,7 +32,16 @@ export function Logo() {
 }
 
 /** Handoff buttons: "Log in" is the secondary (outlined) style, "Sign Up" the primary fill. */
-function AuthActions() {
+function AuthActions({ signedIn }: { signedIn: boolean }) {
+  if (signedIn) {
+    return (
+      <div className="hr">
+        <Link className={buttonVariants()} href="/dashboard">
+          Dashboard
+        </Link>
+      </div>
+    )
+  }
   return (
     <div className="hr">
       <Link className={buttonVariants({ variant: "light" })} href="/login">
@@ -49,19 +59,30 @@ export function SiteHeader() {
   const [open, setOpen] = useState(false)
   const isActive = useIsActive()
   const pathname = usePathname()
+  // Pages are pre-rendered without a user, so the sign-in links show until the session is restored.
+  const signedIn = useAuth().status === "authenticated"
   // Close the mobile menu after navigating, otherwise it stays open over the new page.
   useEffect(() => setOpen(false), [pathname])
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false)
+    }
+    document.addEventListener("keydown", onKey)
+    return () => document.removeEventListener("keydown", onKey)
+  }, [open])
 
   return (
     <header className="topbar">
       <div className="hnav">
         <Logo />
         <MainNav />
-        <AuthActions />
+        <AuthActions signedIn={signedIn} />
         <button
           className="bur"
           aria-label="Menu"
           aria-expanded={open}
+          aria-controls="mm"
           onClick={() => setOpen(!open)}
         >
           {open ? "✕" : "☰"}
@@ -79,10 +100,18 @@ export function SiteHeader() {
             </Link>
           )
         )}
-        <Link href="/login">Log in</Link>
-        <Link href="/signup">
-          <b>Sign up free</b>
-        </Link>
+        {signedIn ? (
+          <Link href="/dashboard">
+            <b>Dashboard</b>
+          </Link>
+        ) : (
+          <>
+            <Link href="/login">Log in</Link>
+            <Link href="/signup">
+              <b>Sign up free</b>
+            </Link>
+          </>
+        )}
       </div>
     </header>
   )

@@ -12,7 +12,8 @@ import { api } from "@/lib/api/domain"
 import { useSearchTerm } from "@/hooks/use-list-search"
 import { usePaged } from "@/hooks/use-paged"
 import { Skeleton } from "@/components/ui/skeleton"
-import { FreelancerRow } from "@/components/freelancer-row"
+import { FreelancerCard } from "@/components/freelancer-card"
+import { LocationSelect, NO_LOCATION } from "@/components/forms/location-select"
 import { Icon, type IconName } from "@/components/icons"
 
 import {
@@ -42,13 +43,17 @@ const CATEGORY_ICON: Record<(typeof CATEGORIES)[number], IconName> = {
 export function FreelancerList() {
   const q = useSearchTerm()
   const [selection, setSelection] = React.useState<Selection>({})
+  const [location, setLocation] = React.useState(NO_LOCATION)
 
-  const query = { q, category: selection.cat, availability: selection.avail }
+  const query = { q, ...location, category: selection.cat, availability: selection.avail }
   const list = usePaged(
-    (page) => api.profiles.freelancers({ ...query, page }),
+    (page, { signal }) => api.profiles.freelancers({ ...query, page }, signal),
     JSON.stringify(query)
   )
-  const reset = () => setSelection({})
+  const reset = () => {
+    setSelection({})
+    setLocation(NO_LOCATION)
+  }
 
   return (
     <>
@@ -87,6 +92,14 @@ export function FreelancerList() {
             onSelectionChange={setSelection}
           />
         </FilterGroup>
+        <FilterGroup title="Location">
+          <LocationSelect
+            idPrefix="fr-loc"
+            variant="filter"
+            value={location}
+            onValueChange={setLocation}
+          />
+        </FilterGroup>
       </FilterPanel>
 
       <section aria-label="Freelancers">
@@ -106,9 +119,9 @@ export function FreelancerList() {
           </p>
         </div>
 
-        {list.error ? (
+        {list.error && !list.loading ? (
           <ListError message={list.error} onRetry={list.reload} />
-        ) : list.loading && list.items.length === 0 ? (
+        ) : list.loading && (list.error || list.items.length === 0) ? (
           <div className="grid2 skl on" aria-hidden="true">
             <Skeleton />
             <Skeleton />
@@ -117,14 +130,14 @@ export function FreelancerList() {
           <NoResults
             icon="users"
             title="No freelancers match"
-            description="Try a different skill or clear the availability filter."
+            description="Try a different skill or clear the filters."
             onReset={reset}
           />
         ) : (
           <>
-            <div className="flist">
-              {list.items.map((p, i) => (
-                <FreelancerRow key={p.id} freelancer={toFreelancer(p)} index={i} />
+            <div className="pp-grid">
+              {list.items.map((p) => (
+                <FreelancerCard key={p.id} freelancer={toFreelancer(p)} />
               ))}
             </div>
             {list.hasMore && (

@@ -18,6 +18,7 @@ import type { EventItem, Opportunity } from "@/types"
 import { Badge, type BadgeProps } from "@/components/ui/badge"
 import { PillTabs } from "@/components/ui/tabs"
 import { Icon, Icons, type IconName } from "@/components/icons"
+import { EmptyPlaceholder } from "@/components/empty-placeholder"
 
 type Kind = "all" | "job" | "project" | "event"
 
@@ -69,7 +70,7 @@ function fromEvent(e: EventItem): FeaturedItem {
     { icon: "pin", text: e.city },
     { icon: "calendar", text: `${e.day} ${e.mon}` },
   ]
-  if (e.staff.length > 0) meta.push({ icon: "users", text: "Staff required" })
+  if (e.status === "Hiring") meta.push({ icon: "users", text: "Staff required" })
   return {
     key: `e-${e.id}`,
     badge: { label: "Event", variant: "event", icon: "calendar" },
@@ -125,7 +126,7 @@ function FeaturedCard({ item }: { item: FeaturedItem }) {
       <p className="org">{item.org}</p>
       <div className="feat-meta">
         {item.meta.map((m) => (
-          <span key={m.text}>
+          <span key={m.icon}>
             <Icon name={m.icon} size={14} />
             {m.text}
           </span>
@@ -168,7 +169,11 @@ export function FeaturedTabs({
           ))}
         </div>
       ) : (
-        <p className="mut">Nothing is published yet. Check back soon.</p>
+        <EmptyPlaceholder>
+          <EmptyPlaceholder.Icon name="layers" />
+          <EmptyPlaceholder.Title>Nothing is published yet</EmptyPlaceholder.Title>
+          <EmptyPlaceholder.Description>Check back soon.</EmptyPlaceholder.Description>
+        </EmptyPlaceholder>
       )}
     </>
   )

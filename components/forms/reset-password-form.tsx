@@ -8,10 +8,10 @@ import * as React from "react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useForm } from "react-hook-form"
+import { useForm, type Path } from "react-hook-form"
 
 import { authApi } from "@/lib/api/auth"
-import { errorMessage } from "@/lib/api/client"
+import { applyApiErrors } from "@/lib/forms/apply-api-errors"
 import {
   newPasswordSchema,
   type NewPasswordData,
@@ -29,6 +29,7 @@ export function ResetPasswordForm() {
   const {
     register,
     handleSubmit,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<NewPasswordData>({ resolver: zodResolver(newPasswordSchema) })
 
@@ -59,12 +60,10 @@ export function ResetPasswordForm() {
   const onSubmit = handleSubmit(async ({ password }) => {
     setServerError(null)
     try {
-      // console.debug("[reset-password-form] submitting new password", { hasToken: !!token })
       await authApi.resetPassword({ token, password })
       setDone(true)
     } catch (error) {
-      // console.debug("[reset-password-form] reset failed", error)
-      setServerError(errorMessage(error))
+      applyApiErrors(error, (path, message) => setError(path as Path<NewPasswordData>, { message }), setServerError)
     }
   })
 
@@ -91,7 +90,7 @@ export function ResetPasswordForm() {
           {...register("password")}
         />
       </FormField>
-      <Button type="submit" size="lg" block disabled={isSubmitting}>
+      <Button type="submit" size="lg" block loading={isSubmitting}>
         {isSubmitting ? "Saving…" : "Set new password"}
       </Button>
     </form>

@@ -8,7 +8,7 @@
 
 // Where /api/* is proxied to. Rewrites are written into the build output,
 // so a Docker image must get this value at build time too (see Dockerfile).
-const apiOrigin = process.env.API_ORIGIN ?? "http://localhost:4000"
+const apiOrigin = process.env.API_ORIGIN ?? "http://localhost:5000"
 
 // Dev mode needs eval (React Refresh / HMR) and a websocket for hot reload; production needs neither.
 const isDev = process.env.NODE_ENV !== "production"

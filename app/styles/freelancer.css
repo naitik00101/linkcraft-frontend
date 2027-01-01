@@ -1,0 +1,69 @@
+.fv-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.fv-item {
+  display: grid;
+  grid-template-columns: 160px 1fr;
+  gap: 16px;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.fv-item:not(:has(.fv-preview)) {
+  grid-template-columns: 1fr;
+}
+
+.fv-preview {
+  align-self: start;
+}
+
+.fv-fields,
+.fv-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.fv-full {
+  grid-column: 1 / -1;
+}
+
+.fv-remove {
+  grid-column: 1 / -1;
+  justify-self: end;
+}
+
+.fv-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.fv-foot .fv-count {
+  flex: 1;
+}
+
+.fv-count,
+.fv-empty {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.fv-skel {
+  height: 132px;
+  border-radius: var(--radius-lg);
+}
+
+@media (max-width: 640px) {
+  .fv-item {
+    grid-template-columns: 1fr;
+  }
+}

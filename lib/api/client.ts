@@ -63,6 +63,7 @@ interface RequestOptions {
   auth?: boolean
   // Skips the global error toast; use for background polling so it never spams the user.
   silent?: boolean
+  signal?: AbortSignal
 }
 
 // The refresh call that is running right now, shared by every request that got 401 at the same moment.
@@ -209,8 +210,10 @@ async function send(path: string, options: RequestOptions): Promise<Response> {
       headers,
       body:
         options.body === undefined ? undefined : JSON.stringify(options.body),
+      signal: options.signal,
     })
-  } catch {
+  } catch (error) {
+    if (options.signal?.aborted) throw error
     // fetch only rejects when no response arrived at all. HTTP errors (4xx/5xx) resolve normally and are
     // handled in apiRequest. Status 0 is this file's code for "no connection".
     // console.debug("[api] network failure", path)
@@ -276,6 +279,7 @@ export async function apiRequest<T>(
   options: RequestOptions = {}
 ): Promise<T> {
   let res = await sendReporting(path, options)
+  options.signal?.throwIfAborted()
 
   // Access cookie expired: refresh it once and retry the same request. Only `auth` calls do this, so a wrong
   // password on /auth/sign-in (also a 401) is never retried. If the refresh fails, the 401 is kept as-is.
@@ -291,6 +295,7 @@ export async function apiRequest<T>(
   // Read the JSON envelope. An empty or non-JSON body (204, a proxy error page) becomes null instead of throwing.
   const payload = (await res.json().catch(() => null)) as
     ApiResponse<T> | ApiErrorResponse | null
+  options.signal?.throwIfAborted()
 
   // Fail on a bad status OR on a 2xx whose body is not { success: true }, so callers never get half-valid data.
   if (!res.ok || !payload?.success) {

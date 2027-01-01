@@ -40,10 +40,3 @@ export function statusVariant(
   if (GRAY.has(status)) return "secondary"
   return "default"
 }
-
-/** Toast text for a preview-only action. */
-export function actionToast(label: string, toast?: string): string {
-  const message = toast ?? label
-  // Avoid appending "(preview only)" twice if the caller already included it.
-  return /preview\)$/.test(message) ? message : `${message} (preview only)`
-}

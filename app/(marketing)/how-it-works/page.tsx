@@ -59,10 +59,10 @@ const JOURNEYS = [
     title: "Event organizer",
     steps: [
       "Create an event",
-      "Publish staffing requirements",
+      "Add paid roles and how many people you need",
       "Review applicants",
-      "Confirm participants",
-      "Manage the roster and registrations",
+      "Hire your crew",
+      "Track who is hired for each role",
     ],
   },
 ]
@@ -92,7 +92,7 @@ export default function HowItWorksPage() {
         title="How LinkCraft works"
         description="Create an account, build a profile, discover, connect and build."
       />
-      <main>
+      <main id="main">
         <section className="sec">
           <div className="w">
             <SectionHeader

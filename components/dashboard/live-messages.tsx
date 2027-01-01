@@ -14,9 +14,15 @@ import { toast } from "@/hooks/use-toast"
 import { Avatar } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Loader } from "@/components/ui/loader"
 import { EmptyPlaceholder } from "@/components/empty-placeholder"
 
 const POLL_MS = 15_000
+
+const merge = (shown: MessageView[], fresh: MessageView[]): MessageView[] => {
+  const seen = new Set(shown.map((m) => m.id))
+  return [...shown, ...fresh.filter((m) => !seen.has(m.id))]
+}
 
 /** Message threads, one per application. New messages are fetched every 15 seconds. */
 export function LiveMessages() {
@@ -25,6 +31,9 @@ export function LiveMessages() {
   const [messages, setMessages] = React.useState<MessageView[]>([])
   const [text, setText] = React.useState("")
   const [sending, setSending] = React.useState(false)
+  const [loaded, setLoaded] = React.useState(false)
+  // The open thread right now, so a reply that arrives after switching is not added to the wrong one.
+  const openId = React.useRef<string | undefined>(undefined)
   const bottom = React.useRef<HTMLDivElement>(null)
 
   const items = threads.data ?? []
@@ -37,22 +46,23 @@ export function LiveMessages() {
   }, [])
 
   React.useEffect(() => {
+    openId.current = activeId
     if (!activeId) return
     let current = true
     let latest: string | undefined
     setMessages([])
+    setLoaded(false)
 
     const pull = async () => {
       try {
         const fresh = await api.engagement.messages(activeId, latest)
         if (!current || fresh.length === 0) return
         latest = fresh[fresh.length - 1].createdAt
-        setMessages((prev) => {
-          const seen = new Set(prev.map((m) => m.id))
-          return [...prev, ...fresh.filter((m) => !seen.has(m.id))]
-        })
+        setMessages((prev) => merge(prev, fresh))
       } catch {
         /* the next poll retries */
+      } finally {
+        if (current) setLoaded(true)
       }
     }
     void pull()
@@ -73,7 +83,8 @@ export function LiveMessages() {
     setSending(true)
     try {
       const sent = await api.engagement.sendMessage(activeId, text.trim())
-      setMessages((prev) => [...prev, sent])
+      // A poll may have delivered this message already.
+      if (openId.current === activeId) setMessages((prev) => merge(prev, [sent]))
       setText("")
     } catch (error) {
       if (!isReportedGlobally(error)) toast(errorMessage(error))
@@ -82,11 +93,11 @@ export function LiveMessages() {
     }
   }
 
-  if (threads.loading && !threads.data) return <p className="mut">Loading messages…</p>
+  if (threads.loading && !threads.data) return <Loader label="Loading messages" />
   if (threads.error) return <div className="dnote warn">{threads.error}</div>
   if (items.length === 0) {
     return (
-      <EmptyPlaceholder style={{ boxShadow: "none", padding: 32 }}>
+      <EmptyPlaceholder className="empty-sm">
         <EmptyPlaceholder.Icon name="msg" />
         <EmptyPlaceholder.Title>No conversations yet</EmptyPlaceholder.Title>
         <EmptyPlaceholder.Description>
@@ -102,19 +113,19 @@ export function LiveMessages() {
         <div className="cl">
           <b className="h">Messages</b>
           {items.map((t) => (
-            <a
+            <button
+              type="button"
               key={t.applicationId}
               className={t.applicationId === activeId ? "on" : ""}
+              aria-pressed={t.applicationId === activeId}
               onClick={() => setSelected(t.applicationId)}
-              role="button"
-              tabIndex={0}
             >
               <Avatar name={t.peerName || "?"} />
               <div>
                 <b style={{ fontWeight: 500 }}>{t.peerName}</b>
                 <small>{t.lastMessage || t.subject}</small>
               </div>
-            </a>
+            </button>
           ))}
         </div>
         <div className="ct">
@@ -126,7 +137,11 @@ export function LiveMessages() {
             </div>
           </div>
           <div className="cb dm">
-            {messages.length === 0 && <span className="sys">No messages yet. Say hello.</span>}
+            {!loaded ? (
+              <Loader label="Loading messages" />
+            ) : (
+              messages.length === 0 && <span className="sys">No messages yet. Say hello.</span>
+            )}
             {messages.map((m) => (
               <div key={m.id} className={m.fromMe ? "me" : "th"}>
                 {m.text}
@@ -143,7 +158,12 @@ export function LiveMessages() {
               style={{ flex: 1 }}
               onChange={(e) => setText(e.target.value)}
             />
-            <Button type="submit" size="sm" disabled={sending || !text.trim()}>
+            <Button
+              type="submit"
+              size="sm"
+              disabled={sending || !text.trim()}
+              loading={sending}
+            >
               Send
             </Button>
           </form>

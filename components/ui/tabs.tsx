@@ -2,7 +2,7 @@
 
 import * as React from "react"
 
-export interface PillTabOption<T extends string> {
+interface PillTabOption<T extends string> {
   value: T
   label: string
 }

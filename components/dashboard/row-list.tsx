@@ -16,8 +16,8 @@ export function StatusBadge({ status }: { status: string }) {
 export function RowList({ items }: { items: RowTuple[] }) {
   return (
     <>
-      {items.map(([name, detail, status, aside]) => (
-        <div className="m" key={name}>
+      {items.map(([name, detail, status, aside], i) => (
+        <div className="m" key={i}>
           <Avatar name={name} />
           <div className="mi">
             <b>{name}</b>
@@ -45,8 +45,8 @@ export function LineList({
 }) {
   return (
     <>
-      {items.map((i) => (
-        <div className="trow" key={i.title}>
+      {items.map((i, index) => (
+        <div className="trow" key={index}>
           <span>
             <b style={{ fontWeight: 500 }}>{i.title}</b>
             {i.sub && (

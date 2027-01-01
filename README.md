@@ -1,8 +1,6 @@
 # LinkCraft Web
 
-The LinkCraft UI in Next.js: the public site, auth screens and five role workspaces. Auth (sign up, email verification, log in, password reset, session) talks to the NestJS API in the separate `backend` folder. Everything else (marketplace listings and dashboard content) is still **sample data**.
-
-All names, companies, prices, dates and reviews are **sample content**.
+The LinkCraft UI in Next.js: the public site, auth screens and five role workspaces. All data comes from the NestJS API in the separate `linkcraft-backend` repository: auth, listings, events, freelancers, applications, messages, the contact form and every dashboard view. For demo content, run `npm run seed` there.
 
 ## Run it
 
@@ -11,9 +9,9 @@ npm install
 npm run dev
 ```
 
-Start `backend` first (default `http://localhost:4000`). Next proxies `/api/*` there, so the browser sees one origin. No env file is needed in development; to point at another backend, set `API_ORIGIN` in the shell, for example `API_ORIGIN=http://localhost:5000 npm run dev`. If this app runs on a port other than 3000, set `FRONTEND_URL` and `ALLOWED_ORIGINS` to it in the backend `.env`.
+Start `linkcraft-backend` first, on `http://localhost:5000`. Next proxies `/api/*` there, so the browser sees one origin. No env file is needed in development; to point at another backend, set `API_ORIGIN` and `NEXT_PUBLIC_API_ORIGIN`, for example `API_ORIGIN=http://localhost:4000 npm run dev`. Set `FRONTEND_URL` to this app's URL in both this `.env` (canonical, Open Graph, sitemap and robots links) and the backend `.env` (email links, Google sign-in redirect, allowed origins).
 
-`contracts/` is a copy of the shared zod schemas (`@linkcraft/contracts`), built on `npm install`. The `backend` folder is the source of truth: when it changes, copy `contracts/` here and run `npm run build:contracts`.
+`contracts/` is a copy of the shared zod schemas (`@linkcraft/contracts`), built on `npm install`. The `linkcraft-backend` repository is the source of truth: when it changes, copy `contracts/` here and run `npm run build:contracts`.
 
 Do not run `npm run build` while `npm run dev` is running; both write to `.next`.
 
@@ -33,7 +31,8 @@ components/listings/     search + filter lists (explore, freelancers, events)
 components/forms/        react-hook-form + zod forms
 components/dashboard/    workspace shell (DashboardFrame) and the block renderer
 config/                  site, marketing nav and dashboard role config
-data/                    sample data. data/dashboard/* defines each workspace view as blocks.
+lib/api/                 typed API client: client.ts (fetch wrapper), domain.ts (one function per endpoint)
+lib/dashboard-live/      one file per role: loads API data and turns it into dashboard blocks
 lib/                     utils (cn, initials…), validations (zod), icon paths
 hooks/                   toast, list search, loading helpers
 types/                   shared TypeScript types
@@ -45,15 +44,17 @@ public/threads.mp4       looping hero background
 
 - **Primitives use `cva` + `forwardRef`.** Variants map to the theme's CSS classes, so `buttonVariants({ variant: "light", size: "lg" })` gives `btn l r`. Use `buttonVariants` on a `<Link>` when a link should look like a button.
 - **Server components by default.** `"use client"` only where there is state or browser events: forms, filters, the dashboard frame, tables, toggles.
-- **Config-driven nav and workspaces.** Menus live in `config/`. A workspace view is an array of typed blocks (`types/dashboard.ts`) rendered by `components/dashboard/block-renderer.tsx`. To add a view: add a nav item in `config/dashboard.ts` and its blocks in `data/dashboard/<role>.ts`. To add a new kind of block: add it to the `Block` union and to the renderer `switch`. TypeScript will flag any case you miss.
+- **Config-driven nav and workspaces.** Menus live in `config/`. A workspace view is an array of typed blocks (`types/dashboard.ts`) rendered by `components/dashboard/block-renderer.tsx`. To add a view: add a nav item in `config/dashboard.ts` and its view in `lib/dashboard-live/<role>.ts`. To add a new kind of block: add it to the `Block` union and to the renderer `switch`. TypeScript will flag any case you miss.
 - **Validation in one place.** Zod schemas in `lib/validations/`, wired with `@hookform/resolvers/zod`.
-- **Filters live in the URL** (`?q=`, `?tab=`), so results can be shared and survive a refresh.
+- **Search and tab live in the URL** (`?q=`, `?tab=`), so those can be shared and survive a refresh.
+- **Places** use `components/forms/location-select.tsx` (country, then state, then city). The lists come from the `@countrystatecity/countries-browser` package through jsDelivr, so no API key is needed. If the CDN is down, the fields become text boxes.
+- **Public dates** are shown in the zone set in `config/site.ts` (India time), because pages render on a UTC server.
 - kebab-case file names, `@/` import alias, imports sorted by Prettier.
 
 ## Going to production
 
-1. Replace `data/` with API calls (server components can `await` data directly).
-2. Point form `onSubmit` handlers to server actions or API routes. Replace `toast(...)` previews with real mutations.
+1. Deploy `linkcraft-backend` before this app whenever `contracts/` changed: new screens call new endpoints.
+2. Set the variables in `.env.example` (`API_ORIGIN`, `NEXT_PUBLIC_API_ORIGIN`, `FRONTEND_URL`).
 3. Get the legal text reviewed. The current copy is a placeholder.
 
 Payments, milestones, co-founder matching, video calls and event check-in are **future scope** in the blueprint, so they are not built as working features.

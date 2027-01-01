@@ -19,7 +19,7 @@ import type { ApiResponse } from "@linkcraft/contracts"
 
 // Full backend URL. A relative "/api" would not work here because server-side fetch has no page origin.
 // Same default as next.config.mjs, so the app runs locally without an env file.
-const ORIGIN = process.env.API_ORIGIN ?? "http://localhost:4000"
+const ORIGIN = process.env.API_ORIGIN ?? "http://localhost:5000"
 
 /**
  * Public GET used by server components. Returns null on 404 or when the API is down.
