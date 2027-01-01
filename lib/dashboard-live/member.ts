@@ -67,7 +67,7 @@ export function applicationsTable(
       }
       return [
         cell(targetTitle(a), a.kind === "proposal" ? "Proposal" : a.kind === "staff" ? "Event staff" : "Application", targetHref(a)),
-        a.orgName,
+        a.contactPhone ? cell(a.orgName, a.contactPhone) : a.orgName,
         fmtDate(a.createdAt),
         statusLabel(a.status, a.kind),
         { actions },
@@ -87,7 +87,7 @@ const jobs = live({
 })
 
 const applications = live<Paged<ApplicationView>>({
-  load: () => loadAll((page) => api.applications.mine({ kind: "application", page })),
+  load: () => loadAll((page) => api.applications.mine({ kind: "listing", page })),
   build: (page, ctx) => [
     header("Applications", "Everything you applied to. Status changes also arrive as alerts and emails."),
     page.items.length
@@ -146,7 +146,7 @@ export const memberViews: Record<string, LiveView> = {
   jobs,
   applications,
   crew,
-  profile: profileView("Profile"),
+  profile: profileView("Profile", false),
   messages,
   saved,
 }

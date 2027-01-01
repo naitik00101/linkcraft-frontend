@@ -19,7 +19,7 @@ import { CompanyHome } from "@/components/dashboard/homes/company-home"
 import { TalentView } from "@/components/dashboard/talent/talent-view"
 import { ListingFilter } from "@/components/dashboard/company/listing-filter"
 
-import { cappedNote, cell, customView, endOfDay, kanban, live, loadHiring, locationField, toDateTimeLocal, type LiveView, type ViewCtx } from "./common"
+import { cappedNote, cell, customView, endOfDay, kanban, live, loadHiring, locationField, navigate, toDateTimeLocal, type LiveView, type ViewCtx } from "./common"
 import { needsOrg, orgView, parse } from "./org"
 
 const BASE = "/dashboard/company"
@@ -30,7 +30,7 @@ const param = (name: string): string | null =>
   typeof window !== "undefined" ? new URLSearchParams(window.location.search).get(name) : null
 
 const go = (href: string): ActionDef["run"] => async () => {
-  window.location.assign(href)
+  navigate(href)
 }
 
 const clearParams = (ctx: ViewCtx) => {
@@ -194,7 +194,7 @@ const post = live<OrgView | null>({
         fields: listingFields(),
         onSubmit: async (v) => {
           await api.listings.create(parse(ListingBodySchema, listingInput(v)))
-          window.location.assign(`${BASE}/opportunities`)
+          navigate(`${BASE}/opportunities`)
           return "Published. It is live on Explore."
         },
       },

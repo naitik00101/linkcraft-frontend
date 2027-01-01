@@ -48,8 +48,10 @@ export function ApplyForm({
   children,
   onSent,
 }: ApplyFormProps) {
-  const { markApplied } = useEngagement()
+  const { hasPhone, markApplied, markPhone } = useEngagement()
   const [note, setNote] = React.useState("")
+  const [phone, setPhone] = React.useState("")
+  const askPhone = hasPhone === false
   const [link, setLink] = React.useState("")
   const [busy, setBusy] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
@@ -60,13 +62,18 @@ export function ApplyForm({
     if (busy) return
     setBusy(true)
     setError(null)
-    const dto = { note, links: withLink && link.trim() ? [link.trim()] : [] }
+    const dto = {
+      note,
+      links: withLink && link.trim() ? [link.trim()] : [],
+      phone: askPhone ? phone.trim() : undefined,
+    }
     try {
       const application =
         "listingId" in target
           ? await api.applications.applyToListing(target.listingId, dto)
           : await api.applications.applyToRole(target.eventId, target.roleId, dto)
       markApplied(key)
+      if (askPhone) markPhone()
       onSent(application)
     } catch (e) {
       setError(errorMessage(e))
@@ -97,6 +104,22 @@ export function ApplyForm({
             placeholder="https://"
             onChange={(e) => setLink(e.target.value)}
           />
+        </div>
+      )}
+      {askPhone && (
+        <div className="fld">
+          <Label htmlFor={`phone-${key}`}>Phone number</Label>
+          <Input
+            id={`phone-${key}`}
+            type="tel"
+            autoComplete="tel"
+            inputMode="tel"
+            required
+            value={phone}
+            placeholder="+91 98765 43210"
+            onChange={(e) => setPhone(e.target.value)}
+          />
+          <p className="hint">Asked once. The team sees it only after they shortlist you.</p>
         </div>
       )}
       {children}
@@ -158,7 +181,7 @@ export function ApplyButton({
           label={label}
           onSent={() => {
             dialog.current?.close()
-            toast("Sent. Track it under Applications in your dashboard.")
+            toast("listingId" in target ? "Sent. Follow it from your dashboard." : "Sent. Track it under Event work.")
           }}
         />
       </dialog>

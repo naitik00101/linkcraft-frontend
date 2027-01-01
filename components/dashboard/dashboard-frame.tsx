@@ -31,6 +31,7 @@ import {
 } from "@/components/dashboard/shell/roles"
 import { NavSection } from "@/components/dashboard/shell/side-nav"
 import { NotificationsMenu } from "@/components/dashboard/shell/notifications"
+import { setNavigate } from "@/lib/dashboard-live/common"
 
 interface DashboardFrameProps {
   config: DashboardRoleConfig
@@ -49,6 +50,13 @@ const SETTINGS_TABS: Record<string, string> = {
   privacy: "Privacy",
 }
 
+const MERGED_VIEW: Record<string, string> = {
+  profile: "settings?tab=company-events",
+  create: "create",
+  staff: "staff",
+  applications: "staff",
+}
+
 const report = (error: unknown) => {
   if (!isReportedGlobally(error)) toast(errorMessage(error))
 }
@@ -61,6 +69,10 @@ function SettingsTab() {
 export function DashboardFrame({ config, children }: DashboardFrameProps) {
   const router = useRouter()
   const { user, refreshUser, signOut } = useAuth()
+  React.useEffect(() => {
+    setNavigate((href) => router.push(href))
+    return () => setNavigate(null)
+  }, [router])
   const params = useParams<{ view?: string[] }>()
   const [roles, setRoles] = React.useState<RoleSummaryView[] | null>(null)
   const [alerts, setAlerts] = React.useState<NotificationsResponse | null>(
@@ -222,6 +234,11 @@ export function DashboardFrame({ config, children }: DashboardFrameProps) {
     router.push(q ? `/explore?q=${encodeURIComponent(q)}` : "/explore")
   }
 
+  const mergedInto = roles?.find((r) => r.role === config.role)?.mergedInto
+  React.useEffect(() => {
+    if (mergedInto) router.replace(`/dashboard/${mergedInto}/${MERGED_VIEW[view] ?? "manage"}`)
+  }, [mergedInto, view, router])
+
   const mustOnboard = Boolean(
     user &&
       isSignupRole(config.role) &&
@@ -231,10 +248,10 @@ export function DashboardFrame({ config, children }: DashboardFrameProps) {
   React.useEffect(() => {
     if (mustOnboard) router.replace(`/onboarding?role=${config.role}`)
   }, [mustOnboard, router, config.role])
-  if (mustOnboard) {
+  if (mustOnboard || mergedInto) {
     return (
       <p className="mut lc-onb-shell" aria-busy="true">
-        Opening your setup…
+        {mergedInto ? "Opening your company events…" : "Opening your setup…"}
       </p>
     )
   }

@@ -8,12 +8,13 @@ import { useEffect, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { landingRole } from "@linkcraft/contracts"
 
 import { marketingConfig } from "@/config/marketing"
 import { siteConfig } from "@/config/site"
-import { useAuth } from "@/components/auth/auth-provider"
 import { buttonVariants } from "@/components/ui/button"
 import { MainNav, useIsActive } from "@/components/main-nav"
+import { useAuth } from "@/components/auth/auth-provider"
 
 /**
  * Brand lock-up used in the header, footer, auth pages and dashboard sidebar:
@@ -32,11 +33,11 @@ export function Logo() {
 }
 
 /** Handoff buttons: "Log in" is the secondary (outlined) style, "Sign Up" the primary fill. */
-function AuthActions({ signedIn }: { signedIn: boolean }) {
+function AuthActions({ signedIn, home }: { signedIn: boolean; home: string }) {
   if (signedIn) {
     return (
       <div className="hr">
-        <Link className={buttonVariants()} href="/dashboard">
+        <Link className={buttonVariants()} href={home}>
           Dashboard
         </Link>
       </div>
@@ -57,10 +58,12 @@ function AuthActions({ signedIn }: { signedIn: boolean }) {
 /** Plain white top bar: logo, nav and auth actions, with a mobile menu below 820px. */
 export function SiteHeader() {
   const [open, setOpen] = useState(false)
+  const { user, status } = useAuth()
   const isActive = useIsActive()
   const pathname = usePathname()
   // Pages are pre-rendered without a user, so the sign-in links show until the session is restored.
-  const signedIn = useAuth().status === "authenticated"
+  const signedIn = status === "authenticated"
+  const home = user ? `/dashboard/${landingRole(user)}` : "/dashboard"
   // Close the mobile menu after navigating, otherwise it stays open over the new page.
   useEffect(() => setOpen(false), [pathname])
   useEffect(() => {
@@ -77,7 +80,7 @@ export function SiteHeader() {
       <div className="hnav">
         <Logo />
         <MainNav />
-        <AuthActions signedIn={signedIn} />
+        <AuthActions signedIn={signedIn} home={home} />
         <button
           className="bur"
           aria-label="Menu"
@@ -101,7 +104,7 @@ export function SiteHeader() {
           )
         )}
         {signedIn ? (
-          <Link href="/dashboard">
+          <Link href={home}>
             <b>Dashboard</b>
           </Link>
         ) : (

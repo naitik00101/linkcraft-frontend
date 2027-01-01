@@ -18,6 +18,7 @@
 import type {
   AddRoleDto,
   AdminUserView,
+  AdminVerificationView,
   ApplicationView,
   ApplyBodyDto,
   AuditView,
@@ -58,6 +59,7 @@ import type {
   OnboardingStatusView,
   SignupRole,
   UserRole,
+  VerificationBodyDto,
 } from "@linkcraft/contracts"
 import type { UpsertOrgSchema } from "@linkcraft/contracts"
 import type { z } from "zod"
@@ -122,8 +124,8 @@ export const api = {
       send<OrgView>("POST", "/orgs/me/company-events", dto),
     update: (dto: Partial<UpsertOrgDto> & { kind: OrgKind }) =>
       send<OrgView>("PATCH", "/orgs/me", dto),
-    requestVerification: (kind: OrgKind) =>
-      send<MessageResponse>("POST", "/orgs/me/verification", undefined, {
+    requestVerification: (kind: OrgKind, dto: VerificationBodyDto) =>
+      send<MessageResponse>("POST", "/orgs/me/verification", dto, {
         kind,
       }),
   },
@@ -214,6 +216,8 @@ export const api = {
       targetId: string
       reason: string
     }) => send<MessageResponse>("POST", "/reports", dto),
+    contact: (dto: ContactBodyDto) =>
+      apiRequest<MessageResponse>("/contact", { method: "POST", body: dto }),
   },
   // Public contact form; no account needed.
   support: {
@@ -223,7 +227,7 @@ export const api = {
   // Admin-only moderation, verification, and audit endpoints.
   admin: {
     overview: () => get<Record<string, number>>("/admin/overview"),
-    verifications: () => get<OrgView[]>("/admin/verifications"),
+    verifications: () => get<AdminVerificationView[]>("/admin/verifications"),
     verify: (id: string) => send<OrgView>("POST", `/admin/orgs/${id}/verify`),
     reject: (id: string) => send<OrgView>("POST", `/admin/orgs/${id}/reject`),
     reports: (query: Query = {}) =>

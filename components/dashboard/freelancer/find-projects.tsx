@@ -18,6 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { PillTabs } from "@/components/ui/tabs"
 import { ListError, LoadMore } from "@/components/listings/list-state"
 import { NoResults } from "@/components/listings/no-results"
+import { useEngagement } from "@/components/engagement-provider"
 
 type Tab = "both" | "project" | "collaboration"
 const TABS: { value: Tab; label: string }[] = [
@@ -42,6 +43,7 @@ const MODE_LABEL: Record<WorkMode, string> = {
 }
 
 export function FindProjects() {
+  const { isApplied } = useEngagement()
   const [tab, setTab] = React.useState<Tab>("both")
   const [q, setQ] = React.useState("")
   const [mode, setMode] = React.useState<WorkMode | "">("")
@@ -138,8 +140,8 @@ export function FindProjects() {
               href={`/opportunities/${l.id}`}
               meta={[TYPE_LABEL[l.type], MODE_LABEL[l.mode], shortPlace(l), l.category, l.pay].filter(Boolean)}
               actions={
-                <Link href={`/opportunities/${l.id}`} className={buttonVariants({ size: "sm" })}>
-                  {listingOpen(l) ? "Send proposal" : "View (closed)"}
+                <Link href={`/opportunities/${l.id}`} className={buttonVariants({ size: "sm", variant: isApplied(l.id) ? "light" : "default" })}>
+                  {!listingOpen(l) ? "View (closed)" : isApplied(l.id) ? "Proposal sent" : "Send proposal"}
                 </Link>
               }
             />

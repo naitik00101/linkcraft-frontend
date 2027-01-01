@@ -168,6 +168,8 @@
 }
 .st-picks .hint {
   margin: 0;
+  font-size: 13px;
+  color: var(--slate-600);
 }
 .st-badge {
   margin-left: 8px;

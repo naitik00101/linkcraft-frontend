@@ -1,3 +1,4 @@
+import { createElement } from "react"
 import { UpdateOrgSchema, UpsertOrgSchema, type OrgKind, type OrgView } from "@linkcraft/contracts"
 import type { ZodType } from "zod"
 
@@ -7,8 +8,9 @@ import { ApiError } from "@/lib/api/client"
 import { api } from "@/lib/api/domain"
 import type { Block, FieldDef } from "@/types/dashboard"
 import { header } from "@/data/dashboard/helpers"
+import { VerifyButton } from "@/components/verify-button"
 
-import { act, live, locationField, locationValues, type ViewCtx } from "./common"
+import { live, locationField, locationValues, navigate, type ViewCtx } from "./common"
 
 /** Checks form values before sending them. Throws the same error type as the API, so messages land under their field. */
 export const parse = <T>(schema: ZodType<T>, value: unknown): T => {
@@ -58,14 +60,10 @@ function orgBlocks(kind: OrgKind, org: OrgView | null, ctx: ViewCtx): Block[] {
               ...(org.parent ? [[`Part of ${org.parent.name}`, "Company"] as [string, string]] : []),
             ],
           },
-          {
-            type: "text",
-            text: TRUST_TEXT[org.trust],
-            actions:
-              org.trust === "unverified"
-                ? [act("Request verification", ctx, () => api.orgs.requestVerification(kind), { message: "Sent for review" })]
-                : [],
-          },
+          { type: "text", text: TRUST_TEXT[org.trust] },
+          ...(org.trust === "unverified"
+            ? [{ type: "custom" as const, node: createElement(VerifyButton, { kind, label: "Request verification", onDone: ctx.reload }) }]
+            : []),
         ],
       },
       { type: "spacer" }
@@ -110,7 +108,7 @@ export const needsOrg = (kind: OrgKind, org: OrgView | null): Block[] | null =>
             {
               label: kind === "company" ? "Create company page" : "Create organizer page",
               run: async () => {
-                window.location.assign(`/dashboard/${kind}/profile`)
+                navigate(`/dashboard/${kind}/profile`)
               },
             },
           ],

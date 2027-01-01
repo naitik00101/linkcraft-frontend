@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
 import { Icon } from "@/components/icons"
 import { JobCard, Mark, timeAgo, toneFor } from "@/components/kit"
+import { useEngagement } from "@/components/engagement-provider"
 
 import { SERVICE_LIMIT } from "./limits"
 import { LoadState, Panel } from "./panel"
@@ -25,6 +26,7 @@ const BASE = "/dashboard/freelancer"
 const SHOWN = 3
 
 export function ProjectsForYou({ category }: { category: string }) {
+  const { isApplied } = useEngagement()
   const state = useApi(async () => {
     const matched = category
       ? (await api.listings.list({ type: "project", category })).items.slice(0, 2)
@@ -63,10 +65,10 @@ export function ProjectsForYou({ category }: { category: string }) {
                   meta={[o.type, o.mode, shortPlace(listing), match ? `Matches your ${category}` : ""]}
                   actions={
                     <Link
-                      className={buttonVariants({ size: "sm" })}
+                      className={buttonVariants({ size: "sm", variant: isApplied(listing.id) ? "light" : "default" })}
                       href={`/opportunities/${listing.id}`}
                     >
-                      {o.status === "Closed" ? "View (closed)" : "Send proposal"}
+                      {o.status === "Closed" ? "View (closed)" : isApplied(listing.id) ? "Proposal sent" : "Send proposal"}
                     </Link>
                   }
                 />

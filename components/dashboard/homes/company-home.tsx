@@ -5,15 +5,14 @@ import Link from "next/link"
 import type { AuthUser, ListingView, OrgView } from "@linkcraft/contracts"
 
 import { crewCounts } from "@/lib/adapters"
-import { api } from "@/lib/api/domain"
 import { errorMessage } from "@/lib/api/client"
 import { initials, shortPlace } from "@/lib/utils"
-import { toast } from "@/hooks/use-toast"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Icon } from "@/components/icons"
 import { IdentityCard, toneFor, type StatItem } from "@/components/kit"
+import { VerifyButton } from "@/components/verify-button"
 
 import { EventsOrgCard } from "./company/events-cards"
 import { loadCompanyHome, type CompanyHomeData } from "./company/load"
@@ -49,22 +48,7 @@ function TrustBadge({ org, onRequested }: { org: OrgView; onRequested: () => voi
     )
   }
 
-  const request = async () => {
-    try {
-      const result = await api.orgs.requestVerification("company")
-      onRequested()
-      toast(result.message)
-    } catch (e) {
-      toast(errorMessage(e))
-    }
-  }
-
-  return (
-    <Button variant="light" size="sm" onClick={request}>
-      <Icon name="shield" size={14} />
-      Get verified
-    </Button>
-  )
+  return <VerifyButton kind="company" label="Get verified" onDone={onRequested} />
 }
 
 const eventDay = (iso: string) =>

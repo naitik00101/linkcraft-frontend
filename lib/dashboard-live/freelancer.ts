@@ -69,7 +69,7 @@ const applications = live<Paged<ApplicationView>>({
 
 export const freelancerViews: Record<string, LiveView> = {
   dashboard: customView((ctx) => createElement(FreelancerHome, { user: ctx.user })),
-  profile: profileView("Profile and portfolio"),
+  profile: profileView("Profile and portfolio", true),
   services,
   projects,
   proposals,

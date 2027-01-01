@@ -57,7 +57,7 @@ function LiveViewContent({ role, view }: LiveViewProps) {
   return (
     <div className="sh-rel" aria-busy={loading || undefined}>
       {loading && <Loader variant="overlay" label="Refreshing" />}
-      <BlockRenderer blocks={def.build(data, { user, reload })} role={role} />
+      <BlockRenderer blocks={def.build(data, { user, role, reload })} role={role} />
     </div>
   )
 }

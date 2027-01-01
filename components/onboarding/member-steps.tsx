@@ -47,7 +47,7 @@ export function MemberAboutStep({ profile, onProfile, next }: StepProps) {
         <LocationSelect idPrefix="ob-m-loc" value={place} onValueChange={setPlace} />
       </div>
       <div className="lc-step-row2">
-        <FormField id="ob-m-phone" label="Phone (optional)" hint="Shared only with teams you apply to.">
+        <FormField id="ob-m-phone" label="Phone (optional)" hint="Shared only with a team once they shortlist you. You can also add it when you first apply.">
           <Input
             id="ob-m-phone"
             type="tel"

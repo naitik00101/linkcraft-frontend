@@ -52,6 +52,8 @@ export function ListingPanel({ listing }: { listing: ListingView }) {
   const copy = COPY[listing.type]
   const kind: ApplicationKind = listing.type === "project" ? "proposal" : "application"
   const isCompany = Boolean(user?.roles.includes("company"))
+  const freelancer = Boolean(user?.roles.includes("freelancer"))
+  const track = listing.type === "project" && !freelancer ? COPY.job : copy
   const path = `/opportunities/${listing.id}`
 
   React.useEffect(() => {
@@ -125,12 +127,12 @@ export function ListingPanel({ listing }: { listing: ListingView }) {
         <p className="pb-mut">
           {withdrawn
             ? `You withdrew it, so ${listing.org.name} no longer sees it.`
-            : `${listing.org.name} gets it now. You can follow it in ${copy.list}. Messages open inside the ${copy.noun.toLowerCase()}.`}
+            : `${listing.org.name} gets it now. You can follow it in ${track.list}. Messages open inside the ${copy.noun.toLowerCase()}.`}
         </p>
         {!withdrawn && <p className="pb-status">Status: {STATUS_TEXT[application.status]}</p>}
         <div className="pb-row">
-          <Link className={buttonVariants({ size: "sm" })} href={copy.path}>
-            Go to {copy.list}
+          <Link className={buttonVariants({ size: "sm" })} href={track.path}>
+            Go to {track.list}
           </Link>
           {WITHDRAWABLE_STATUSES.includes(application.status) && (
             <Button size="sm" variant="ghost" onClick={withdraw}>
@@ -174,16 +176,16 @@ export function ListingPanel({ listing }: { listing: ListingView }) {
         <h2 id="pb-form-h" className="pb-cht">
           {proposal ? "Send a proposal" : copy.verb}
         </h2>
-        <span className="pb-mut">As {user.name}{proposal && user.roles.includes("freelancer") ? ", freelancer" : ""}.</span>
+        <span className="pb-mut">As {user.name}{proposal && freelancer ? ", freelancer" : ""}.</span>
       </div>
       <ApplyForm
         target={{ listingId: listing.id }}
         label={copy.verb}
         noteLabel={proposal ? "Your pitch" : "Why are you a good fit?"}
-        withLink={!proposal}
+        withLink={!proposal || !freelancer}
         onSent={setApplication}
       >
-        {proposal && (
+        {proposal && freelancer && (
           <p className="pb-note">
             <Icons.idcard size={16} />
             <span>Your public profile, portfolio and services go with it, so there is nothing to attach.</span>

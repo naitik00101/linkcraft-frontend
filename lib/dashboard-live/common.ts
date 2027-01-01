@@ -14,12 +14,24 @@ import {
 
 import type { ReactNode } from "react"
 
-import type { ActionDef, Block, FieldDef, TableCell } from "@/types/dashboard"
+import type { ActionDef, Block, DashboardRole, FieldDef, TableCell } from "@/types/dashboard"
 import { placeOf } from "@/lib/utils"
-import { header } from "@/data/dashboard/helpers"
+
+let push: ((href: string) => void) | null = null
+
+export const setNavigate = (fn: ((href: string) => void) | null) => {
+  push = fn
+}
+
+export const navigate = (href: string) => {
+  const url = new URL(href, window.location.href)
+  if (!push || url.pathname === window.location.pathname) window.location.assign(url.href)
+  else push(url.pathname + url.search)
+}
 
 export interface ViewCtx {
   user: AuthUser
+  role: DashboardRole
   reload: () => void
 }
 
@@ -184,7 +196,7 @@ export const messageAction = (
   label: "Message",
   variant,
   run: async () => {
-    window.location.assign(`/dashboard/${workspace}/messages?app=${applicationId}`)
+    navigate(`/dashboard/${workspace}/messages?app=${applicationId}`)
   },
 })
 
@@ -235,7 +247,7 @@ export function kanban(
         cards: inColumn.map((a) => [
           a.applicant.name,
           [targetTitle(a), a.note].filter(Boolean).join(" · "),
-          fmtDate(a.createdAt),
+          [fmtDate(a.createdAt), a.contactPhone].filter(Boolean).join(" · "),
           moveActions(a, ctx, setStatus, workspace),
           a.applicant.slug ? `/freelancers/${a.applicant.slug}` : undefined,
         ]),

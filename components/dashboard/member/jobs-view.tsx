@@ -15,6 +15,7 @@ import { Select } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { EmptyPlaceholder } from "@/components/empty-placeholder"
 import { SaveButton } from "@/components/save-button"
+import { useEngagement } from "@/components/engagement-provider"
 import { ListError, LoadMore } from "@/components/listings/list-state"
 import { NoResults } from "@/components/listings/no-results"
 
@@ -26,6 +27,7 @@ const jobMeta = (l: ListingView): string[] => {
 }
 
 export function JobsView() {
+  const { isApplied } = useEngagement()
   const [type, setType] = React.useState("")
   const [mode, setMode] = React.useState("")
   const [draft, setDraft] = React.useState("")
@@ -149,8 +151,8 @@ export function JobsView() {
               skills={l.category ? [l.category] : undefined}
               actions={
                 <>
-                  <Link href={`/opportunities/${l.id}`} className={buttonVariants({ size: "sm" })}>
-                    {listingOpen(l) ? "Apply" : "View (closed)"}
+                  <Link href={`/opportunities/${l.id}`} className={buttonVariants({ size: "sm", variant: isApplied(l.id) ? "light" : "default" })}>
+                    {!listingOpen(l) ? "View (closed)" : isApplied(l.id) ? "Applied" : "Apply"}
                   </Link>
                   <SaveButton type="listing" id={l.id} label={l.title} variant="light" size="sm" />
                 </>

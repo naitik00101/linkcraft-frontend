@@ -184,6 +184,7 @@ export function RolesTab({ user }: RolesTabProps) {
         </p>
       </section>
 
+      {shown.length > 1 && (
       <section className="st-card" aria-labelledby="st-login">
         <div className="st-ch">
           <div className="st-hd">
@@ -218,6 +219,7 @@ export function RolesTab({ user }: RolesTabProps) {
           </p>
         </div>
       </section>
+      )}
 
       {(missing.length > 0 || company) && (
         <section className="st-card" aria-labelledby="st-add">

@@ -89,7 +89,7 @@ export function PipelineCard({ pipeline }: { pipeline: Pipeline | null }) {
                   <span className="ch-sub ch-ell">
                     {a.status === "applied"
                       ? `Applied ${timeAgo(a.createdAt)}`
-                      : `Updated ${timeAgo(a.updatedAt)}`}
+                      : [`Updated ${timeAgo(a.updatedAt)}`, a.contactPhone].filter(Boolean).join(" · ")}
                   </span>
                 </span>
                 {a.status === "applied" ? (

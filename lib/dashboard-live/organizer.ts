@@ -9,13 +9,13 @@ import { header } from "@/data/dashboard/helpers"
 import { OrganizerHome } from "@/components/dashboard/homes/organizer-home"
 import { EventForm } from "@/components/dashboard/organizer/event-form"
 
-import { act, cappedNote, cell, customView, fmtDate, fmtDateTime, kanban, live, loadAll, type LiveView } from "./common"
+import { act, cappedNote, cell, customView, fmtDate, fmtDateTime, kanban, live, loadAll, navigate, type LiveView } from "./common"
 import { needsOrg, orgView } from "./org"
 
 const siblingView = (view: string): string => window.location.pathname.replace(/[^/]+$/, view)
 
 const goTo = (view: string) => async () => {
-  window.location.assign(siblingView(view))
+  navigate(siblingView(view))
 }
 
 const createAction = { label: "Create event", run: goTo("create") }
@@ -41,7 +41,7 @@ const create = live<OrgView | null>({
       {
         type: "custom",
         node: createElement(EventForm, {
-          onSaved: () => window.location.assign(siblingView("manage")),
+          onSaved: () => navigate(siblingView("manage")),
         }),
       },
     ],
@@ -102,7 +102,7 @@ const manage = live<EventView[]>({
                     ...(e.status === "draft"
                       ? [act("Publish", ctx, () => api.events.publish(e.id), { message: "Published. Crew applications are open." })]
                       : []),
-                    ...(e.status === "cancelled"
+                    ...(e.status === "cancelled" || eventStatus(e) === "Ended"
                       ? []
                       : [
                           {
@@ -162,7 +162,7 @@ const staff = live<{ events: EventView[]; apps: Paged<ApplicationView> }>({
       {
         type: "panel",
         title: `Crew applications · ${apps.total}`,
-        link: { label: "Open full list", href: "/dashboard/organizer/applications" },
+        link: ctx.role === "organizer" ? { label: "Open full list", href: "/dashboard/organizer/applications" } : undefined,
         children: [kanban(apps.items, ctx, api.applications.setStatus, "organizer"), ...cappedNote(apps)],
       },
     ]

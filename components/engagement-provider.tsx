@@ -14,6 +14,8 @@ import { toast } from "@/hooks/use-toast"
 import { useAuth } from "@/components/auth/auth-provider"
 
 interface EngagementValue {
+  hasPhone: boolean | null
+  markPhone: () => void
   isApplied: (key: string) => boolean
   isSaved: (type: SaveTarget, id: string) => boolean
   markApplied: (key: string) => void
@@ -21,6 +23,8 @@ interface EngagementValue {
 }
 
 const EngagementContext = React.createContext<EngagementValue>({
+  hasPhone: null,
+  markPhone: () => {},
   isApplied: () => false,
   isSaved: () => false,
   markApplied: () => {},
@@ -33,11 +37,13 @@ export function EngagementProvider({ children }: { children: React.ReactNode }) 
   const { status } = useAuth()
   const [applied, setApplied] = React.useState<Set<string>>(new Set())
   const [saved, setSaved] = React.useState<Set<string>>(new Set())
+  const [hasPhone, setHasPhone] = React.useState<boolean | null>(null)
 
   React.useEffect(() => {
     if (status !== "authenticated") {
       setApplied(new Set())
       setSaved(new Set())
+      setHasPhone(null)
       return
     }
     api.engagement
@@ -45,12 +51,15 @@ export function EngagementProvider({ children }: { children: React.ReactNode }) 
       .then((keys) => {
         setApplied(new Set(keys.applied))
         setSaved(new Set(keys.saved))
+        setHasPhone(keys.hasPhone)
       })
-      .catch(() => undefined)
+      .catch(() => setHasPhone(false))
   }, [status])
 
   const value = React.useMemo<EngagementValue>(
     () => ({
+      hasPhone,
+      markPhone: () => setHasPhone(true),
       isApplied: (key) => applied.has(key),
       isSaved: (type, id) => saved.has(`${type}:${id}`),
       markApplied: (key) => setApplied((prev) => new Set(prev).add(key)),
@@ -79,7 +88,7 @@ export function EngagementProvider({ children }: { children: React.ReactNode }) 
         }
       },
     }),
-    [applied, saved]
+    [applied, saved, hasPhone]
   )
 
   return (

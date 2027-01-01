@@ -11,6 +11,7 @@ import {
   type EventView,
   type ListingStatus,
   type ListingView,
+  type AdminVerificationView,
   type OrgView,
   type Paged,
   type ReportView,
@@ -33,6 +34,12 @@ const REMOVE_CONFIRM: Record<ReportView["targetType"], string> = {
   profile: "Hide the reported profile from the public?",
   organization: "Remove the verified badge from the reported organization?",
 }
+const TARGET_LABEL: Record<ReportView["targetType"], string> = {
+  listing: "Listing",
+  event: "Event",
+  profile: "Profile",
+  organization: "Organization",
+}
 // Resolves clickable detail URLs for reportable target types when a public page exists.
 const TARGET_HREF: Record<string, (id: string) => string | undefined> = {
   listing: (id) => `/opportunities/${id}`,
@@ -41,7 +48,7 @@ const TARGET_HREF: Record<string, (id: string) => string | undefined> = {
 // Formats report items into table rows with moderation action buttons for open reports.
 const reportRows = (items: ReportView[], ctx: ViewCtx) =>
   items.map((r) => [
-    cell(`${r.targetType} ${r.targetId.slice(-6)}`, r.reason, TARGET_HREF[r.targetType]?.(r.targetId)),
+    cell(`${TARGET_LABEL[r.targetType]}: ${r.targetTitle}`, r.reason, TARGET_HREF[r.targetType]?.(r.targetId)),
     r.reporterName,
     fmtDate(r.createdAt),
     REPORT_LABEL[r.status],
@@ -179,20 +186,21 @@ const moderation = live<Paged<ReportView>>({
 })
 
 // Queue of organizations requesting the Verified badge after submitting their details.
-const verification = live<OrgView[]>({
+const verification = live<AdminVerificationView[]>({
   load: () => api.admin.verifications(),
   build: (queue, ctx) => [
-    header("Verification", "Approve an organization only after checking its website and details."),
+    header("Verification", "Approve an organization only after its registration number matches the registered name."),
     queue.length
       ? {
           type: "table",
           title: `${queue.length} waiting`,
-          columns: ["Organization", "Kind", "Website", "Location", ""],
+          columns: ["Organization", "Registered as", "Website", "Location", "Review phone", ""],
           rows: queue.map((o) => [
-            o.name,
-            o.kind,
+            cell(o.name, [o.kind, o.city].filter(Boolean).join(" · ")),
+            o.verification ? cell(o.verification.legalName, o.verification.registrationId) : "Not provided",
             o.website ? { text: o.website, href: o.website } : "None",
             fullPlace(o),
+            o.verification?.phone || "Not provided",
             {
               actions: [
                 act("Verify", ctx, () => api.admin.verify(o.id), { message: `${o.name} verified` }),
@@ -239,12 +247,14 @@ const audit = live<Paged<AuditView>>({
   load: () => loadAll((page) => api.admin.audit({ page })),
   build: (page) => [
     header("Audit logs", "Every admin action is recorded here."),
-    {
-      type: "table",
-      title: `${page.total} entries`,
-      columns: ["When", "Admin", "Action", "Target", "Note"],
-      rows: page.items.map((a) => [fmtDateTime(a.createdAt), a.adminName, a.action, `${a.targetType} ${a.targetId.slice(-6)}`, a.note]),
-    },
+    page.items.length
+      ? {
+          type: "table",
+          title: `${page.total} entries`,
+          columns: ["When", "Admin", "Action", "Target", "Note"],
+          rows: page.items.map((a) => [fmtDateTime(a.createdAt), a.adminName, a.action, `${a.targetType} ${a.targetId.slice(-6)}`, a.note]),
+        }
+      : { type: "empty", title: "No admin actions yet", text: "Verifications, removals and report decisions show up here." },
     ...cappedNote(page),
   ],
 })

@@ -6,6 +6,7 @@
 import { z } from "zod"
 
 import { LoginRoleSchema, SignupRoleSchema, UserRoleSchema, type SignupRole, type UserRole } from "../auth/roles"
+import { emailSchema, nameSchema } from "../auth/auth.schemas"
 import { isJobRole } from "./job-roles"
 
 // Enums live as `as const` arrays so one list drives the zod schema, the TS type and the Mongoose enum.
@@ -101,6 +102,7 @@ export const WITHDRAWABLE_STATUSES:ApplicationStatus[] = [
 
 // Small zod building blocks: optional-length text, non-empty text, URL, and a safe page number.
 const text = (max: number) => z.string().trim().max(max)
+export const PhoneSchema = z.string().trim().regex(/^\+?[0-9][0-9 -]{6,16}[0-9]$/, "Enter a valid phone number.")
 const requiredText = (max: number, message = "This field is required.") =>
   z.string().trim().min(1, message).max(max)
 const urlSchema = z
@@ -178,9 +180,7 @@ export const UpdateProfileSchema =z.object({
   noticePeriod: z.union([NoticePeriodSchema, z.literal("")]).optional(),
   languages: uniqueList(LanguageSchema, LANGUAGES.length).optional(),
   expectedPay: text(60).optional(),
-  phone: z
-    .union([z.string().trim().regex(/^\+?[0-9][0-9 -]{6,16}[0-9]$/, "Enter a valid phone number."), z.literal("")])
-    .optional(),
+  phone: z.union([PhoneSchema, z.literal("")]).optional(),
   links: z.array(urlSchema).max(10).optional(),
   services: z.array(ServiceSchema).max(10).optional(),
   projects: z.array(PortfolioItemSchema).max(20).optional(),
@@ -230,6 +230,15 @@ export const UpsertOrgSchema = z.object({
 /** No defaults here: a PATCH must only touch the fields the client sent. */
 export const UpdateOrgSchema = z.object({ kind: OrgKindSchema, ...orgFields }).partial().extend({ kind: OrgKindSchema })
 export const OrgKindQuerySchema = z.object({ kind: OrgKindSchema })
+export const VerificationBodySchema = z.object({
+  legalName: text(120).min(2, "Enter the registered business name."),
+  registrationId: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z0-9-]{6,25}$/, "Enter a GSTIN, CIN or other registration number."),
+  phone: PhoneSchema,
+})
 export const CompanyEventsOrgSchema = z.object({
   name: requiredText(120, "Enter a name."),
   ...locationDefaults,
@@ -264,8 +273,8 @@ export const ListingQuerySchema =z.object({
   mode: csv(WorkModeSchema),
   level: csv(ExperienceLevelSchema),
   category: csv(text(60)),
-  roles: csv(jobRole),
   ...locationQuery,
+  roles: csv(jobRole),
   orgId: objectId.optional(),
   page: pageSchema,
 })
@@ -284,13 +293,14 @@ export const InviteBodySchema = z.object({
 export const ApplyBodySchema = z.object({
   note: text(2000).default(""),
   links: z.array(urlSchema).max(5).default([]),
+  phone: PhoneSchema.optional(),
 })
 // Organizers can only pick forward statuses; "applied" and "withdrawn" are never a valid target here.
 export const ChangeStatusSchema =z.object({
   status: z.enum(["shortlisted", "in_conversation", "hired", "rejected"]),
 })
 export const ApplicationsQuerySchema = z.object({
-  kind: z.enum(APPLICATION_KINDS).optional(),
+  kind: z.enum([...APPLICATION_KINDS, "listing"]).optional(),
   status: ApplicationStatusSchema.optional(),
   page: pageSchema,
 })
@@ -381,6 +391,7 @@ export type RolePrefsDto = z.infer<typeof RolePrefsSchema>
 export type ActiveRoleDto = z.infer<typeof ActiveRoleSchema>
 export type CompleteOnboardingDto = z.infer<typeof CompleteOnboardingSchema>
 export type CompanyEventsOrgDto = z.infer<typeof CompanyEventsOrgSchema>
+export type VerificationBodyDto = z.infer<typeof VerificationBodySchema>
 export type InviteBodyDto = z.infer<typeof InviteBodySchema>
 export type EmailPrefsDto = z.infer<typeof EmailPrefsSchema>
 export type EmailTopic = (typeof EMAIL_TOPICS)[number]
@@ -470,6 +481,10 @@ export interface OrgView extends LocationView {
   foundedYear: number | null
 }
 
+export interface AdminVerificationView extends OrgView {
+  verification: { legalName: string; registrationId: string; phone: string; submittedAt: string } | null
+}
+
 export interface ListingView extends LocationView {
   id: string
   type: ListingType
@@ -523,6 +538,7 @@ export interface ApplicationView {
   applicant: { id: string; name: string; slug: string | null }
   target: { type: "listing" | "event"; id: string; title: string; roleId?: string; roleName?: string }
   orgName: string
+  contactPhone: string
 }
 
 export interface MessageView {
@@ -566,6 +582,7 @@ export interface ReportView {
   id: string
   targetType: ReportTarget
   targetId: string
+  targetTitle: string
   reason: string
   status: ReportStatus
   reporterName: string
@@ -602,6 +619,7 @@ export interface AdminUserView {
 export interface KeysResponse {
   applied: string[]
   saved: string[]
+  hasPhone: boolean
 }
 
 export interface OverviewResponse {

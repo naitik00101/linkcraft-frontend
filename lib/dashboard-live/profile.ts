@@ -8,7 +8,7 @@ import { header } from "@/data/dashboard/helpers"
 import { PortfolioCover } from "@/components/kit"
 import { ListEditor } from "@/components/dashboard/freelancer/list-editor"
 
-import { lines, live, locationField, locationValues, pipes, type ViewCtx } from "./common"
+import { lines, live, locationField, locationValues, type ViewCtx } from "./common"
 
 const field = (
   name: string,
@@ -18,10 +18,16 @@ const field = (
 ) => ({ name, label, value, ...extra })
 
 type Project = MyProfileView["projects"][number]
+type Experience = MyProfileView["experience"][number]
 
-export function profileBlocks(profile: MyProfileView, ctx: ViewCtx, title: string): Block[] {
-  return [
-    header(title, "Your public profile. Freelancers appear in search once a headline is set."),
+export function profileBlocks(profile: MyProfileView, ctx: ViewCtx, title: string, freelancer: boolean): Block[] {
+  const blocks: Block[] = [
+    header(
+      title,
+      freelancer
+        ? "Your public profile. Freelancers appear in search once a headline is set."
+        : "Companies and organizers see this profile when you apply."
+    ),
     {
       type: "progress",
       value: profile.completeness,
@@ -40,15 +46,11 @@ export function profileBlocks(profile: MyProfileView, ctx: ViewCtx, title: strin
           ...locationValues(v),
           category: v.category,
           availability: v.availability,
-          rate: v.rate,
+          rate: freelancer ? v.rate : undefined,
           yearsExperience: Number(v.yearsExperience) || 0,
           skills: v.skills.split(",").map((s) => s.trim()).filter(Boolean),
           links: lines(v.links),
-          experience: lines(v.experience).map((l) => {
-            const [role, org = "", when = ""] = pipes(l)
-            return { role, org, when }
-          }),
-          isPublic: v.isPublic === "yes",
+          isPublic: freelancer ? v.isPublic === "Yes" : undefined,
         })
         ctx.reload()
         return "Profile saved"
@@ -62,25 +64,48 @@ export function profileBlocks(profile: MyProfileView, ctx: ViewCtx, title: strin
           type: "select",
           options: ["", ...AVAILABILITY],
         }),
-        field("rate", "Starting rate", profile.rate),
+        ...(freelancer ? [field("rate", "Starting rate", profile.rate)] : []),
         field("yearsExperience", "Years of experience", String(profile.yearsExperience), { type: "number" }),
         field("skills", "Skills (comma separated, up to 30)", profile.skills.join(", "), { full: true }),
         field("links", "Links (one per line, up to 10)", profile.links.join("\n"), { type: "textarea", full: true }),
-        field(
-          "experience",
-          "Experience (one per line: Role | Organization | When)",
-          profile.experience.map((x) => `${x.role} | ${x.org} | ${x.when}`).join("\n"),
-          { type: "textarea", full: true }
-        ),
-        field("isPublic", "List me in the Freelancers directory", profile.isPublic ? "yes" : "no", {
-          type: "select",
-          options: ["yes", "no"],
-        }),
+        ...(freelancer
+          ? [
+              field("isPublic", "List me in the Freelancers directory", profile.isPublic ? "Yes" : "No", {
+                type: "select",
+                options: ["Yes", "No"],
+              }),
+            ]
+          : []),
       ],
-      note: profile.isPublic
-        ? `Public page: /freelancers/${profile.slug}`
-        : "Your profile is hidden from search.",
+      note: !freelancer
+        ? undefined
+        : profile.isPublic
+          ? `Public page: /freelancers/${profile.slug}`
+          : "Your profile is hidden from search.",
     },
+    { type: "spacer" },
+    {
+      type: "custom",
+      node: createElement(ListEditor<Experience>, {
+        name: "experience",
+        title: "Experience",
+        noun: "role",
+        items: profile.experience,
+        max: 20,
+        saveLabel: "Save experience",
+        savedMessage: "Experience saved",
+        onSaved: ctx.reload,
+        fields: [
+          { key: "role", label: "Role", placeholder: "Product designer" },
+          { key: "org", label: "Company or team" },
+          { key: "when", label: "When", placeholder: "2022 – now" },
+        ],
+      }),
+    },
+  ]
+  if (!freelancer) return blocks
+  return [
+    ...blocks,
     { type: "spacer" },
     {
       type: "custom",
@@ -104,8 +129,8 @@ export function profileBlocks(profile: MyProfileView, ctx: ViewCtx, title: strin
   ]
 }
 
-export const profileView = (title: string) =>
+export const profileView = (title: string, freelancer: boolean) =>
   live({
     load: () => api.profiles.mine(),
-    build: (profile: MyProfileView, ctx) => profileBlocks(profile, ctx, title),
+    build: (profile: MyProfileView, ctx) => profileBlocks(profile, ctx, title, freelancer),
   })

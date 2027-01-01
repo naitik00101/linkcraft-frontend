@@ -25,6 +25,7 @@ import { AboutField } from "@/components/onboarding/freelancer-steps"
 import { SaveError } from "@/components/onboarding/member-steps"
 import { useSave } from "@/components/onboarding/use-save"
 import type { StepProps } from "@/components/onboarding/types"
+import { VerifyButton } from "@/components/verify-button"
 
 const INDUSTRIES = JOB_ROLE_CATEGORIES.map((c) => c.name)
 const SIZE_LABELS: Record<OrgSize, string> = {
@@ -104,7 +105,6 @@ export function OrgDetailsStep({ kind, org, onOrg, next }: OrgStepProps) {
   const [size, setSize] = React.useState<OrgSize | "">(org?.size ?? "")
   const [founded, setFounded] = React.useState(org?.foundedYear ? String(org.foundedYear) : "")
   const { saving, error, setError, run } = useSave()
-  const verify = useSave()
   const [requested, setRequested] = React.useState(org?.trust === "pending")
   const thisYear = new Date().getFullYear()
 
@@ -123,7 +123,7 @@ export function OrgDetailsStep({ kind, org, onOrg, next }: OrgStepProps) {
 
   return (
     <form onSubmit={submit} noValidate>
-      <SaveError message={error ?? verify.error} />
+      <SaveError message={error} />
       <div className="lc-step-row2">
         <FormField id="ob-o-size" label="Team size">
           <Select id="ob-o-size" value={size} onChange={(e) => setSize(e.target.value as OrgSize | "")}>
@@ -148,21 +148,7 @@ export function OrgDetailsStep({ kind, org, onOrg, next }: OrgStepProps) {
         {org.trust !== "verified" && !requested && (
           <>
             {" "}
-            <Button
-              type="button"
-              variant="light"
-              size="sm"
-              disabled={verify.saving}
-              onClick={() =>
-                void verify.run(async () => {
-                  await api.orgs.requestVerification(kind)
-                  setRequested(true)
-                  toast("Sent for review")
-                })
-              }
-            >
-              Request verification
-            </Button>
+            <VerifyButton kind={kind} label="Request verification" onDone={() => setRequested(true)} />
           </>
         )}
       </div>

@@ -19,8 +19,8 @@ import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Loader } from "@/components/ui/loader"
 import { IdentityCard, roleTone } from "@/components/kit"
-import { ActionButton } from "@/components/dashboard/action-button"
 import { StatusBadge } from "@/components/dashboard/row-list"
+import { VerifyButton } from "@/components/verify-button"
 
 import { CrewCard } from "./organizer/crew-card"
 import { NextEventCard } from "./organizer/next-event-card"
@@ -67,19 +67,7 @@ function TrustBadge({ org, onDone }: { org: OrgView; onDone: () => void }) {
     )
   if (org.trust === "pending")
     return <Badge variant="warning">Verified badge in review</Badge>
-  return (
-    <ActionButton
-      action={{
-        label: "Get verified",
-        variant: "light",
-        run: async () => {
-          await api.orgs.requestVerification("organizer")
-          onDone()
-          return "Verification requested"
-        },
-      }}
-    />
-  )
+  return <VerifyButton kind="organizer" label="Get verified" onDone={onDone} />
 }
 
 export function OrganizerHome({ user }: OrganizerHomeProps) {

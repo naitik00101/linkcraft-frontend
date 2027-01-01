@@ -78,7 +78,7 @@
   background: var(--color-selected);
 }
 .mh-stats {
-  padding: 4px 0;
+  padding: 14px 22px;
 }
 .mh-cols {
   display: grid;

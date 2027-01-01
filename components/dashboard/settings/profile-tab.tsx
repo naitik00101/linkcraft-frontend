@@ -16,6 +16,7 @@ import { placeOf } from "@/lib/utils"
 import { applyApiErrors } from "@/lib/forms/apply-api-errors"
 import { toast } from "@/hooks/use-toast"
 import { useApi } from "@/hooks/use-api"
+import { useEngagement } from "@/components/engagement-provider"
 import { RoleIcon } from "@/components/kit"
 import { Button } from "@/components/ui/button"
 import { FormField } from "@/components/ui/form-field"
@@ -36,6 +37,7 @@ const BasicsSchema = UpdateProfileSchema.pick({
   state: true,
   city: true,
   about: true,
+  phone: true,
 })
 
 const ROLE_PAGES = [
@@ -46,6 +48,7 @@ const ROLE_PAGES = [
 
 function BasicsForm({ profile }: { profile: MyProfileView }) {
   const [serverError, setServerError] = React.useState<string | null>(null)
+  const { markPhone } = useEngagement()
   const {
     register,
     handleSubmit,
@@ -60,6 +63,7 @@ function BasicsForm({ profile }: { profile: MyProfileView }) {
       headline: profile.headline,
       ...placeOf(profile),
       about: profile.about,
+      phone: profile.phone,
     },
   })
 
@@ -69,7 +73,8 @@ function BasicsForm({ profile }: { profile: MyProfileView }) {
     setServerError(null)
     try {
       const next = await api.profiles.update(dto)
-      reset({ headline: next.headline, ...placeOf(next), about: next.about })
+      reset({ headline: next.headline, ...placeOf(next), about: next.about, phone: next.phone })
+      if (next.phone) markPhone()
       toast("Profile saved")
     } catch (error) {
       applyApiErrors(error, (path, message) => setError(path as Parameters<typeof setError>[0], { message }))
@@ -100,6 +105,14 @@ function BasicsForm({ profile }: { profile: MyProfileView }) {
       </div>
       <FormField id="pf_about" label="About" error={errors.about?.message}>
         <Textarea id="pf_about" rows={4} {...register("about")} />
+      </FormField>
+      <FormField
+        id="pf_phone"
+        label="Phone"
+        hint="Shared only with a team that shortlists you, or with crew you confirm for an event."
+        error={errors.phone?.message}
+      >
+        <Input id="pf_phone" type="tel" autoComplete="tel" inputMode="tel" {...register("phone")} />
       </FormField>
       <div className="stx-foot">
         <span className="stx-sub">Shown on your profile in every role.</span>
@@ -135,7 +148,7 @@ export function ProfileTab({ user }: ProfileTabProps) {
         </dl>
       </SettingsCard>
 
-      <SettingsCard title="Profile basics" sub="Headline, location and a short about.">
+      <SettingsCard title="Profile basics" sub="Headline, location, a short about and your contact phone.">
         {data ? (
           <BasicsForm key={data.id} profile={data} />
         ) : (
