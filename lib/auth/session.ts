@@ -34,7 +34,9 @@ export const googleNonce = {
       const saved = localStorage.getItem(NONCE_KEY)
       if (saved) return saved
       const bytes = crypto.getRandomValues(new Uint8Array(16))
-      const nonce = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("")
+      const nonce = Array.from(bytes, (b) =>
+        b.toString(16).padStart(2, "0")
+      ).join("")
       localStorage.setItem(NONCE_KEY, nonce)
       return nonce
     } catch {

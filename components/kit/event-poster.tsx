@@ -17,7 +17,10 @@ export function EventPoster({
   const date = new Date(startsAt)
   const valid = !Number.isNaN(date.getTime())
   const part = (options: Intl.DateTimeFormatOptions) =>
-    date.toLocaleDateString("en-IN", { ...options, timeZone: siteConfig.timeZone })
+    date.toLocaleDateString("en-IN", {
+      ...options,
+      timeZone: siteConfig.timeZone,
+    })
   return (
     <div className={cn("k-poster", wide && "k-poster-wide")} aria-hidden="true">
       <div className="k-poster-art">
