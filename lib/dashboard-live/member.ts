@@ -12,10 +12,12 @@ import { header } from "@/data/dashboard/helpers"
 
 import {
   act,
+  cappedNote,
   cell,
   customView,
   fmtDate,
   live,
+  loadAll,
   messageAction,
   statusLabel,
   targetHref,
@@ -85,22 +87,24 @@ const jobs = live({
 })
 
 const applications = live<Paged<ApplicationView>>({
-  load: () => api.applications.mine({ kind: "application" }),
+  load: () => loadAll((page) => api.applications.mine({ kind: "application", page })),
   build: (page, ctx) => [
     header("Applications", "Everything you applied to. Status changes also arrive as alerts and emails."),
     page.items.length
       ? applicationsTable("Your applications", page.items, ctx)
       : empty("No applications yet", "Apply to a job from Jobs for you and track it here."),
+    ...cappedNote(page),
   ],
 })
 
 const crew = live<Paged<ApplicationView>>({
-  load: () => api.applications.mine({ kind: "staff" }),
+  load: () => loadAll((page) => api.applications.mine({ kind: "staff", page })),
   build: (page, ctx) => [
     header("Event work", "Paid roles at events: the ones you applied for, and open roles you can apply to."),
     page.items.length
       ? applicationsTable("Your event work applications", page.items, ctx)
       : empty("No event work yet", "Apply for an open paid role below."),
+    ...cappedNote(page),
     { type: "custom", node: createElement(CrewRoles) },
   ],
 })

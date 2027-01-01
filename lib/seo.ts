@@ -2,11 +2,13 @@ import type { Metadata } from "next"
 import type {
   EventView,
   ListingView,
+  LocationView,
   OrgView,
   ProfileView,
 } from "@linkcraft/contracts"
 
 import { siteConfig } from "@/config/site"
+import { fullPlace } from "@/lib/utils"
 
 const DEFAULT_PROD_URL = "https://linkcraft-front.vercel.app"
 const DEFAULT_DEV_URL = "http://localhost:3000"
@@ -47,7 +49,8 @@ function parseUrlCandidate(raw: string | undefined): URL | null {
 }
 
 export function getSiteUrl(): URL {
-  const fromEnv = parseUrlCandidate(process.env.FRONTEND_URL)
+  // NEXT_PUBLIC_SITE_URL is the older name; deployments that still set it keep working.
+  const fromEnv = parseUrlCandidate(process.env.FRONTEND_URL) ?? parseUrlCandidate(process.env.NEXT_PUBLIC_SITE_URL)
   if (fromEnv) return fromEnv
 
   const fromVercel = parseUrlCandidate(
@@ -133,6 +136,17 @@ export function websiteJsonLd(): JsonLdObject {
   }
 }
 
+/** schema.org address, or undefined when no part of the place is known. */
+function postalAddress(place: LocationView): JsonLdObject | undefined {
+  if (!fullPlace(place)) return undefined
+  return {
+    "@type": "PostalAddress",
+    addressLocality: place.city || undefined,
+    addressRegion: place.state || undefined,
+    addressCountry: place.country || undefined,
+  }
+}
+
 const EMPLOYMENT_TYPE: Record<ListingView["type"], string> = {
   job: "FULL_TIME",
   project: "CONTRACTOR",
@@ -156,14 +170,8 @@ export function jobPostingJsonLd(listing: ListingView): JsonLdObject {
       sameAs: absoluteUrl(`/companies/${listing.org.slug}`),
     },
     jobLocationType: listing.mode === "remote" ? "TELECOMMUTE" : undefined,
-    jobLocation: listing.city
-      ? {
-          "@type": "Place",
-          address: {
-            "@type": "PostalAddress",
-            addressLocality: listing.city,
-          },
-        }
+    jobLocation: fullPlace(listing)
+      ? { "@type": "Place", address: postalAddress(listing) }
       : undefined,
   }
 }
@@ -193,13 +201,8 @@ export function eventJsonLd(event: EventView, image?: string): JsonLdObject {
           }
         : {
             "@type": "Place",
-            name: event.venue || event.city || "Venue TBD",
-            address: event.city
-              ? {
-                  "@type": "PostalAddress",
-                  addressLocality: event.city,
-                }
-              : undefined,
+            name: event.venue || fullPlace(event) || "Venue TBD",
+            address: postalAddress(event),
           },
     organizer: {
       "@type": "Organization",
@@ -218,11 +221,8 @@ export function personJsonLd(profile: ProfileView): JsonLdObject {
     jobTitle: profile.headline || undefined,
     description: profile.about || undefined,
     knowsAbout: profile.skills.length > 0 ? profile.skills : undefined,
-    homeLocation: profile.city
-      ? {
-          "@type": "Place",
-          name: profile.city,
-        }
+    homeLocation: fullPlace(profile)
+      ? { "@type": "Place", name: fullPlace(profile), address: postalAddress(profile) }
       : undefined,
     sameAs: profile.links.length > 0 ? profile.links : undefined,
   }
@@ -240,11 +240,6 @@ export function organizationJsonLd(org: OrgView): JsonLdObject {
     url: absoluteUrl(path),
     description: org.about || undefined,
     sameAs: org.website ? [org.website] : undefined,
-    address: org.city
-      ? {
-          "@type": "PostalAddress",
-          addressLocality: org.city,
-        }
-      : undefined,
+    address: postalAddress(org),
   }
 }

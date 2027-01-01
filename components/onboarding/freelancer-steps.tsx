@@ -5,6 +5,7 @@ import { LANGUAGES, ONBOARDING_MIN_ABOUT, ONBOARDING_MIN_SKILLS, type Language }
 
 import { AVAILABILITY, CATEGORIES } from "@/config/taxonomy"
 import { api } from "@/lib/api/domain"
+import { placeOf } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { FormField } from "@/components/ui/form-field"
 import { Input } from "@/components/ui/input"
@@ -37,7 +38,7 @@ export function FreelancerCraftStep({ profile, onProfile, next }: StepProps) {
   const [category, setCategory] = React.useState(profile?.category || CATEGORIES[0])
   const [availability, setAvailability] = React.useState(profile?.availability || AVAILABILITY[0])
   const [years, setYears] = React.useState(String(profile?.yearsExperience ?? 0))
-  const [city, setCity] = React.useState(profile?.city ?? "")
+  const [place, setPlace] = React.useState(placeOf(profile))
   const { saving, error, setError, run } = useSave()
 
   const submit = (event: React.FormEvent) => {
@@ -45,9 +46,9 @@ export function FreelancerCraftStep({ profile, onProfile, next }: StepProps) {
     const yearsExperience = Number(years)
     if (!headline.trim()) return setError("Write a one-line headline.")
     if (!Number.isInteger(yearsExperience) || yearsExperience < 0 || yearsExperience > 60) return setError("Enter whole years between 0 and 60.")
-    if (!city) return setError("Pick your country, state and city.")
+    if (!place.city) return setError("Pick your country, state and city.")
     void run(async () => {
-      onProfile(await api.profiles.update({ headline: headline.trim(), category, availability, yearsExperience, city }))
+      onProfile(await api.profiles.update({ headline: headline.trim(), category, availability, yearsExperience, ...place }))
       next()
     })
   }
@@ -82,7 +83,7 @@ export function FreelancerCraftStep({ profile, onProfile, next }: StepProps) {
         </FormField>
       </div>
       <div className="lc-step-row2">
-        <LocationSelect idPrefix="ob-f-loc" value={city} onValueChange={setCity} />
+        <LocationSelect idPrefix="ob-f-loc" value={place} onValueChange={setPlace} />
       </div>
       <div className="lc-step-actions">
         <Button type="submit" disabled={saving}>

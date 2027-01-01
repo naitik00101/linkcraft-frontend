@@ -9,12 +9,14 @@ import {
 import { useForm, type Path } from "react-hook-form"
 
 import { errorMessage } from "@/lib/api/client"
+import { placeOf } from "@/lib/utils"
 import { applyApiErrors } from "@/lib/forms/apply-api-errors"
 import { Icons } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { FormField } from "@/components/ui/form-field"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { LocationSelect } from "@/components/forms/location-select"
 
 interface EventsOrgFormProps {
   mode: "create" | "edit"
@@ -36,6 +38,7 @@ export function EventsOrgForm({
     reset,
     watch,
     setError,
+    setValue,
     formState: { errors, isSubmitting, isDirty },
   } = useForm({
     resolver: zodResolver(CompanyEventsOrgSchema),
@@ -43,6 +46,7 @@ export function EventsOrgForm({
   })
   const create = mode === "create"
   const name = (watch("name") ?? "").trim()
+  const [country, state, city] = watch(["country", "state", "city"])
   const byline = `“by ${name || "your events organization"} · ${company}”`
 
   const submit = handleSubmit(async (dto) => {
@@ -100,9 +104,15 @@ export function EventsOrgForm({
         <FormField id="eo_name" label="Name" error={errors.name?.message}>
           <Input id="eo_name" autoComplete="organization" {...register("name")} />
         </FormField>
-        <FormField id="eo_city" label="City" error={errors.city?.message}>
-          <Input id="eo_city" autoComplete="address-level2" {...register("city")} />
-        </FormField>
+        <LocationSelect
+          idPrefix="eo_loc"
+          value={placeOf({ country, state, city })}
+          onValueChange={(place) => {
+            setValue("country", place.country, { shouldDirty: true })
+            setValue("state", place.state, { shouldDirty: true })
+            setValue("city", place.city, { shouldDirty: true })
+          }}
+        />
       </div>
       <FormField id="eo_about" label="About" error={errors.about?.message}>
         <Textarea id="eo_about" rows={2} {...register("about")} />

@@ -9,8 +9,11 @@ import { Badge } from "@/components/ui/badge"
 import { Avatar } from "@/components/ui/avatar"
 import { ActionButton } from "@/components/dashboard/action-button"
 
+const LATEST = 5
+
 interface CrewCardProps {
   events: EventView[]
+  /** Everyone waiting for a decision, newest first. The card lists the latest few and counts the rest per role. */
   applicants: ApplicationView[]
   onChanged: () => void
 }
@@ -71,7 +74,7 @@ export function CrewCard({ events, applicants, onChanged }: CrewCardProps) {
               </div>
             )
           })}
-          {applicants.map((a) => (
+          {applicants.slice(0, LATEST).map((a) => (
             <div className="m" key={a.id}>
               <Avatar name={a.applicant.name} />
               <div className="mi">

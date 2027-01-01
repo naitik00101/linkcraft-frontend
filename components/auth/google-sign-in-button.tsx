@@ -1,11 +1,18 @@
+"use client"
+
 /**
  * Full-page link (not a fetch) to the backend's Google OAuth start route.
  * Must be a real navigation: Google redirects the browser back to the backend's own origin,
  * which only a top-level navigation (not an XHR/fetch under /api) can follow.
+ *
+ * The link carries a random nonce kept in this browser. The backend returns it with the sign-in code and
+ * GoogleCallback compares the two, so nobody can sign a visitor in to a different account with a prepared link.
  */
 
+import * as React from "react"
+
 import { buttonVariants } from "@/components/ui/button"
-import { safeNextPath } from "@/lib/auth/session"
+import { googleNonce, safeNextPath } from "@/lib/auth/session"
 
 export function GoogleSignInButton({
   next,
@@ -16,7 +23,14 @@ export function GoogleSignInButton({
 }) {
   const apiOrigin = process.env.NEXT_PUBLIC_API_ORIGIN ?? ""
   const safeNext = safeNextPath(next)
-  const href = `${apiOrigin}/api/auth/google${safeNext ? `?next=${encodeURIComponent(safeNext)}` : ""}`
+  // Set after hydration: the server cannot know this browser's nonce.
+  const [nonce, setNonce] = React.useState("")
+  React.useEffect(() => setNonce(googleNonce.get()), [])
+  const query = new URLSearchParams({
+    ...(safeNext ? { next: safeNext } : {}),
+    ...(nonce ? { nonce } : {}),
+  }).toString()
+  const href = `${apiOrigin}/api/auth/google${query ? `?${query}` : ""}`
 
   return (
     <a href={href} className={buttonVariants({ variant: "light", size: "lg", block: true })}>

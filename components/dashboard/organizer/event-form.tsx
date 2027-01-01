@@ -15,6 +15,8 @@ import { EVENT_CATEGORIES } from "@/config/taxonomy"
 import { errorMessage } from "@/lib/api/client"
 import { applyApiErrors } from "@/lib/forms/apply-api-errors"
 import { api } from "@/lib/api/domain"
+import { endOfDay, toDateTimeLocal } from "@/lib/dashboard-live/common"
+import { placeOf } from "@/lib/utils"
 import { toast } from "@/hooks/use-toast"
 import { Button } from "@/components/ui/button"
 import { FormField } from "@/components/ui/form-field"
@@ -31,12 +33,6 @@ interface EventFormProps {
   onCancel?: () => void
 }
 
-const toLocal = (iso: string): string => {
-  const d = new Date(iso)
-  d.setMinutes(d.getMinutes() - d.getTimezoneOffset())
-  return d.toISOString().slice(0, 16)
-}
-
 const emptyToUndefined = (v: unknown) => (v === "" || v === null ? undefined : v)
 
 const defaultsFor = (e?: EventView): EventInput =>
@@ -44,9 +40,9 @@ const defaultsFor = (e?: EventView): EventInput =>
     ? {
         title: e.title,
         about: e.about,
-        city: e.city,
+        ...placeOf(e),
         venue: e.venue,
-        startsAt: toLocal(e.startsAt),
+        startsAt: toDateTimeLocal(e.startsAt),
         mode: e.mode,
         category: e.category,
         capacity: e.capacity,
@@ -54,14 +50,14 @@ const defaultsFor = (e?: EventView): EventInput =>
           role: r.role,
           slots: r.slots,
           pay: r.pay,
-          deadline: r.deadline ? r.deadline.slice(0, 10) : undefined,
+          deadline: r.deadline ? toDateTimeLocal(r.deadline).slice(0, 10) : undefined,
         })),
         schedule: e.schedule,
       }
     : {
         title: "",
         about: "",
-        city: "",
+        ...placeOf(),
         venue: "",
         startsAt: "",
         mode: "on-site",
@@ -71,6 +67,10 @@ const defaultsFor = (e?: EventView): EventInput =>
         schedule: [],
       }
 
+/** The schema reads the "Apply by" day as midnight UTC; people can apply until that day ends where the organizer is. */
+const withFullDays = (roles: EventBodyDto["staffRoles"]): EventBodyDto["staffRoles"] =>
+  roles.map((r) => ({ ...r, deadline: r.deadline ? endOfDay(r.deadline.toISOString().slice(0, 10)) : r.deadline }))
+
 export function EventForm({ event, onSaved, onCancel }: EventFormProps) {
   const [serverError, setServerError] = React.useState<string | null>(null)
   const {
@@ -79,6 +79,7 @@ export function EventForm({ event, onSaved, onCancel }: EventFormProps) {
     handleSubmit,
     setValue,
     setError,
+    reset,
     formState: { errors, isSubmitting },
   } = useForm<EventInput, unknown, EventBodyDto>({
     resolver: zodResolver(EventBodySchema),
@@ -89,11 +90,14 @@ export function EventForm({ event, onSaved, onCancel }: EventFormProps) {
   const rolesLocked = event !== undefined && event.status !== "draft"
   const categories = Array.from(new Set<string>([...EVENT_CATEGORIES, ...(event ? [event.category] : [])]))
 
-  const submit = handleSubmit(async (dto) => {
+  const submit = handleSubmit(async (values) => {
+    const dto = { ...values, staffRoles: withFullDays(values.staffRoles) }
     setServerError(null)
     try {
       if (!event) {
         await api.events.create(dto)
+        // The page is about to change; an emptied form means a second click cannot save a copy.
+        reset(defaultsFor())
         toast("Draft saved. Publish it from Manage events.")
       } else {
         const { staffRoles, ...rest } = dto
@@ -149,8 +153,12 @@ export function EventForm({ event, onSaved, onCancel }: EventFormProps) {
           </FormField>
           <LocationSelect
             idPrefix="ev_loc"
-            defaultValue={event?.city ?? ""}
-            onValueChange={(city) => setValue("city", city, { shouldDirty: true })}
+            defaultValue={placeOf(event)}
+            onValueChange={(place) => {
+              setValue("country", place.country, { shouldDirty: true })
+              setValue("state", place.state, { shouldDirty: true })
+              setValue("city", place.city, { shouldDirty: true })
+            }}
           />
           <FormField id="ev_venue" label="Venue" error={errors.venue?.message}>
             <Input id="ev_venue" {...register("venue")} />

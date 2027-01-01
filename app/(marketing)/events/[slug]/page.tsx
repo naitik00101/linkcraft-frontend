@@ -3,7 +3,7 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import type { EventView, OrgView } from "@linkcraft/contracts"
 
-import { shortDate, toEventItem } from "@/lib/adapters"
+import { openPlaces, shortDate, toEventItem } from "@/lib/adapters"
 import { serverGet } from "@/lib/api/server"
 import { buildMetadata, eventJsonLd } from "@/lib/seo"
 import { initials } from "@/lib/utils"
@@ -54,7 +54,6 @@ export default async function EventPage({ params }: PageProps) {
   )
   const mark = initials(ev.org)
   const tone = toneFor(ev.org)
-  const now = Date.now()
 
   return (
     <>
@@ -90,16 +89,14 @@ export default async function EventPage({ params }: PageProps) {
                   </h1>
                   {view.status === "cancelled" && <Badge variant="destructive">Cancelled</Badge>}
                   <div className="pb-row pb-wrap pb-meta">
-                    <span className="pb-row" suppressHydrationWarning>
+                    <span className="pb-row">
                       <Icons.calendar size={15} />
                       {ev.dow} {ev.day} {ev.mon} {ev.year} · {ev.time}
                     </span>
-                    {(view.venue || view.city) && (
-                      <span className="pb-row">
-                        <Icons.pin size={15} />
-                        {[view.venue, view.city].filter(Boolean).join(", ")}
-                      </span>
-                    )}
+                    <span className="pb-row">
+                      <Icons.pin size={15} />
+                      {ev.place}
+                    </span>
                     <span className="pb-row">
                       <Icons.users size={15} />
                       {view.capacity} {view.capacity === 1 ? "person" : "people"} needed
@@ -122,9 +119,7 @@ export default async function EventPage({ params }: PageProps) {
                 </div>
                 <ul className="pb-roles">
                   {view.staffRoles.map((r) => {
-                    const open = Math.max(r.slots - r.filled, 0)
-                    const late = r.deadline !== null && new Date(r.deadline).getTime() < now
-                    const shut = open === 0 || late || view.status !== "published"
+                    const free = Math.max(r.slots - r.filled, 0)
                     return (
                       <li key={r.id}>
                         <span className="pb-tile">
@@ -133,10 +128,10 @@ export default async function EventPage({ params }: PageProps) {
                         <div className="pb-grow">
                           <b>{r.role}</b>
                           <span className="pb-mut">
-                            {open === 0
+                            {free === 0
                               ? "Filled"
                               : [
-                                  `${open} of ${r.slots} ${r.slots === 1 ? "place" : "places"} open`,
+                                  `${free} of ${r.slots} ${r.slots === 1 ? "place" : "places"} open`,
                                   r.pay || "Pay on request",
                                   r.deadline ? `apply by ${shortDate(r.deadline)}` : "",
                                 ]
@@ -144,7 +139,7 @@ export default async function EventPage({ params }: PageProps) {
                                   .join(" · ")}
                           </span>
                         </div>
-                        {shut ? (
+                        {openPlaces(view, r) === 0 ? (
                           <Badge variant="secondary">Closed</Badge>
                         ) : (
                           <ApplyButton

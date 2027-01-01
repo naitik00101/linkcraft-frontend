@@ -14,7 +14,7 @@ import {
 import { EMPLOYMENT_TYPE_LABELS, NOTICE_PERIOD_LABELS, WORK_MODE_LABELS } from "@/config/taxonomy"
 import { api } from "@/lib/api/domain"
 import { errorMessage, isReportedGlobally } from "@/lib/api/client"
-import { cn } from "@/lib/utils"
+import { cn, placeOf } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { FormField } from "@/components/ui/form-field"
 import { Input } from "@/components/ui/input"
@@ -76,7 +76,7 @@ export function JobPreferencesForm({
   const [employmentTypes, setEmploymentTypes] = React.useState<EmploymentType[]>(profile.employmentTypes)
   const [workModes, setWorkModes] = React.useState<WorkMode[]>(profile.workModes)
   const [noticePeriod, setNoticePeriod] = React.useState<NoticePeriod | "">(profile.noticePeriod)
-  const [city, setCity] = React.useState(profile.city)
+  const [place, setPlace] = React.useState(placeOf(profile))
   const [expectedPay, setExpectedPay] = React.useState(profile.expectedPay)
   const [rolesError, setRolesError] = React.useState<string | null>(null)
   const [yearsError, setYearsError] = React.useState<string | null>(null)
@@ -105,7 +105,7 @@ export function JobPreferencesForm({
         workModes,
         noticePeriod,
         expectedPay: expectedPay.trim(),
-        ...(withLocation ? { city } : {}),
+        ...(withLocation ? place : {}),
       })
       onSaved(saved)
     } catch (error) {
@@ -201,7 +201,7 @@ export function JobPreferencesForm({
 
       {withLocation && (
         <div className="lc-step-row2">
-          <LocationSelect idPrefix={`${idPrefix}-loc`} value={city} onValueChange={setCity} />
+          <LocationSelect idPrefix={`${idPrefix}-loc`} value={place} onValueChange={setPlace} />
         </div>
       )}
 

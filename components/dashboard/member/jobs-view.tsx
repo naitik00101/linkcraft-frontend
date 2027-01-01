@@ -5,7 +5,7 @@ import Link from "next/link"
 import { LISTING_TYPES, WORK_MODES, type ListingView } from "@linkcraft/contracts"
 
 import { api } from "@/lib/api/domain"
-import { toOpportunity } from "@/lib/adapters"
+import { listingOpen, toOpportunity } from "@/lib/adapters"
 import { usePaged } from "@/hooks/use-paged"
 import { useApi } from "@/hooks/use-api"
 import { JobCard, Switch } from "@/components/kit"
@@ -150,7 +150,7 @@ export function JobsView() {
               actions={
                 <>
                   <Link href={`/opportunities/${l.id}`} className={buttonVariants({ size: "sm" })}>
-                    Apply
+                    {listingOpen(l) ? "Apply" : "View (closed)"}
                   </Link>
                   <SaveButton type="listing" id={l.id} label={l.title} variant="light" size="sm" />
                 </>

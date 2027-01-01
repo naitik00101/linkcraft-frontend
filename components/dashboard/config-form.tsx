@@ -7,7 +7,7 @@
 import * as React from "react"
 
 import type { Block, FieldDef } from "@/types/dashboard"
-import { errorMessage } from "@/lib/api/client"
+import { ApiError, errorMessage } from "@/lib/api/client"
 import { cn } from "@/lib/utils"
 import { toast } from "@/hooks/use-toast"
 import { Button } from "@/components/ui/button"
@@ -25,6 +25,7 @@ interface ConfigFormProps {
   submitLabel?: string
   note?: string
   onSubmit?: FormBlock["onSubmit"]
+  resetOnSuccess?: boolean
 }
 
 /** Form rendered from a field list. Calls `onSubmit` when given, otherwise only shows a toast. */
@@ -34,9 +35,14 @@ export function ConfigForm({
   submitLabel = "Save changes",
   note,
   onSubmit,
+  resetOnSuccess,
 }: ConfigFormProps) {
   const [busy, setBusy] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
+  // API validation messages by field name, shown under the field they belong to.
+  const [fieldErrors, setFieldErrors] = React.useState<Record<string, string>>({})
+  // A new key remounts the form, which empties every field, the location dropdowns included.
+  const [version, setVersion] = React.useState(0)
 
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -48,12 +54,18 @@ export function ConfigForm({
     )
     setBusy(true)
     setError(null)
+    setFieldErrors({})
     try {
       // console.debug("[config-form] submitting", title, values)
       const message = await onSubmit(values)
       if (message) toast(message)
+      if (resetOnSuccess) setVersion((v) => v + 1)
     } catch (err) {
-      setError(errorMessage(err))
+      const issues = err instanceof ApiError ? err.fieldErrors : []
+      const shown = issues.filter((i) => fields.some((f) => f.name === i.path))
+      setFieldErrors(Object.fromEntries(shown.map((i) => [i.path, i.message])))
+      // A problem in a field this form shows under another name (e.g. one staff role line) goes below the form.
+      setError(issues.find((i) => !shown.includes(i))?.message ?? errorMessage(err))
     } finally {
       setBusy(false)
     }
@@ -65,24 +77,22 @@ export function ConfigForm({
         <h3>{title}</h3>
       </div>
       <div className="dpb">
-        <form onSubmit={submit}>
+        <form key={version} onSubmit={submit}>
           <div className="frm2">
             {fields.map((f) => {
               const id = `f_${f.name}`
-              // Location renders its own three labelled fields and a hidden input named f.name.
+              // Location renders its own three labelled fields and submits country, state and city.
               if (f.type === "location")
                 return (
                   <LocationSelect
                     key={f.name}
                     idPrefix={id}
-                    name={f.name}
-                    cityLabel={f.label}
-                    defaultValue={f.value}
-                    required={f.required}
+                    defaultValue={f.place}
+                    submitted
                   />
                 )
               return (
-                <div key={f.name} className={cn("fld", f.full && "full")}>
+                <div key={f.name} className={cn("fld", f.full && "full", fieldErrors[f.name] && "bad")}>
                   <Label htmlFor={id}>{f.label}</Label>
                   {f.type === "select" ? (
                     <Select id={id} name={f.name} defaultValue={f.value} required={f.required}>
@@ -100,6 +110,11 @@ export function ConfigForm({
                       defaultValue={f.value}
                       required={f.required}
                     />
+                  )}
+                  {fieldErrors[f.name] && (
+                    <span className="err" role="alert">
+                      {fieldErrors[f.name]}
+                    </span>
                   )}
                 </div>
               )

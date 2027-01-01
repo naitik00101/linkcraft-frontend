@@ -2,17 +2,10 @@
  * Schema for the public contact form with user-facing error messages.
  */
 
+import { ContactBodySchema } from "@linkcraft/contracts"
 import * as z from "zod"
 
-// Validates the public contact/support form before sending an inquiry.
-export const contactSchema = z.object({
-  name: z.string().min(1, "Enter your name."),
-  email: z
-    .string()
-    .min(1, "Enter your email.")
-    .email("Enter a valid email address."),
-  topic: z.string(),
-  message: z.string().min(10, "Write at least 10 characters."),
-})
+// The contact form uses the API's own rules, so both sides always agree.
+export const contactSchema = ContactBodySchema
 
 export type ContactData = z.infer<typeof contactSchema>

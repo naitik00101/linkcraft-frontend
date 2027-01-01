@@ -24,6 +24,8 @@ export interface Opportunity {
   title: string
   org: string
   loc: string
+  /** Full place for the detail page, e.g. "Pune, Maharashtra, India". */
+  place: string
   mode: WorkMode
   exp: "Entry" | "Mid" | "Senior" | "Any"
   cat: string
@@ -54,7 +56,11 @@ export interface EventItem {
   title: string
   org: string
   city: string
+  /** Venue and full place, e.g. "Hall 2, Pune, Maharashtra, India". */
+  place: string
   venue: string
+  /** ISO timestamp; the fields below are its parts in the site's time zone. */
+  startsAt: string
   day: number
   year: number
   mon: string
@@ -63,8 +69,9 @@ export interface EventItem {
   cat: string
   mode: "On-site" | "Remote"
   cap: number
+  /** Paid places people can apply for right now. */
   left: number
-  status: "Hiring" | "Fully staffed"
+  status: "Hiring" | "Fully staffed" | "Applications closed" | "Cancelled"
   staff: StaffRole[]
   work: WorkWithUs[]
   about: string
@@ -86,6 +93,8 @@ export interface Freelancer {
   skills: string[]
   rate: string
   city: string
+  /** Full place for the profile page, e.g. "Pune, Maharashtra, India". */
+  place: string
   yrs: number
   about: string
   services: { title: string; price: string; time: string }[]

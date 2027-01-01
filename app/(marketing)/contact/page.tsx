@@ -3,7 +3,7 @@
  *
  * Server component: the text is static. ContactForm is the only client part
  * (it validates input and shows a thank-you state).
- * Flow: ContactForm → validation (contactSchema) → local "sent" state. No API call is made yet.
+ * Flow: ContactForm → validation (contactSchema) → POST /api/contact → "sent" state.
  */
 
 import type { Metadata } from "next"
@@ -25,7 +25,7 @@ const ASIDE = [
     "Report something",
     "See a profile or listing that breaks the rules? Use Report on that page, or pick the report topic on this form.",
   ],
-  ["Response time", "We will publish a target response time at launch."],
+  ["Our reply", "We answer by email, at the address you enter in this form."],
   ["Safety", "If you are in danger, contact local emergency services first."],
 ]
 

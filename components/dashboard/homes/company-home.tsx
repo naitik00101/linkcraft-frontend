@@ -7,7 +7,7 @@ import type { AuthUser, ListingView, OrgView } from "@linkcraft/contracts"
 import { crewCounts } from "@/lib/adapters"
 import { api } from "@/lib/api/domain"
 import { errorMessage } from "@/lib/api/client"
-import { initials } from "@/lib/utils"
+import { initials, shortPlace } from "@/lib/utils"
 import { toast } from "@/hooks/use-toast"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -166,7 +166,7 @@ export function CompanyHome({ user }: CompanyHomeProps) {
           />
         }
         lede="Hiring, talent and events for your company."
-        meta={[org.category, org.city, `Owner: ${user.name}`].filter(Boolean)}
+        meta={[org.category, shortPlace(org), `Owner: ${user.name}`].filter(Boolean)}
         actions={
           <>
             <Link className="btn l" href="/dashboard/company/talent">

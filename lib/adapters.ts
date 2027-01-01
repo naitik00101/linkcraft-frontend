@@ -17,6 +17,7 @@ import type {
   EventView,
   ListingView,
   ProfileView,
+  StaffRoleView,
   TrustState as ApiTrust,
 } from "@linkcraft/contracts"
 
@@ -28,11 +29,9 @@ import type {
   WorkMode,
 } from "@/types"
 
-const MONTHS = [
-  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-]
-const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+import { siteConfig } from "@/config/site"
+import { fullPlace, shortPlace } from "@/lib/utils"
+
 // 3-day threshold used to flag open listings as "Closing soon" on cards.
 const SOON_MS = 3 * 86_400_000
 
@@ -60,29 +59,56 @@ const TYPE: Record<ListingView["type"], Opportunity["type"]> = {
 
 export const trustLabel = (state: ApiTrust): TrustState => TRUST[state]
 
+/** Calendar parts of a timestamp in the site's time zone, the same on the server and in every browser. */
+function dateParts(iso: string) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: siteConfig.timeZone,
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  }).formatToParts(new Date(iso))
+  const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? ""
+  return {
+    dow: get("weekday"),
+    day: Number(get("day")),
+    mon: get("month"),
+    year: Number(get("year")),
+    time: `${get("hour")}:${get("minute")} ${get("dayPeriod").toLowerCase()} ${siteConfig.timeZoneLabel}`,
+  }
+}
+
 // Converts an ISO timestamp into a compact "D Mon" string for deadline badges.
 export const shortDate = (iso: string): string => {
-  const d = new Date(iso)
-  return `${d.getDate()} ${MONTHS[d.getMonth()]}`
+  const { day, mon } = dateParts(iso)
+  return `${day} ${mon}`
 }
+
+/** "D Mon YYYY" for detail pages. */
+export const longDate = (iso: string): string => `${shortDate(iso)} ${dateParts(iso).year}`
+
+/** Whether people can apply now. Past the deadline the API refuses, even though the listing itself is still "open". */
+export const listingOpen = (l: Pick<ListingView, "status" | "deadline">): boolean =>
+  l.status === "open" && !(l.deadline && new Date(l.deadline).getTime() < Date.now())
 
 // Maps a backend listing view into the Opportunity card/detail shape with human-readable fallbacks.
 export function toOpportunity(l: ListingView): Opportunity {
-  const closingSoon =
-    l.deadline !== null && new Date(l.deadline).getTime() - Date.now() < SOON_MS
-  // console.debug("[adapters] toOpportunity", { id: l.id, status: l.status, closingSoon })
+  const timeLeft = l.deadline ? new Date(l.deadline).getTime() - Date.now() : Infinity
   return {
     id: l.id,
     orgSlug: l.org.slug,
     type: TYPE[l.type],
     title: l.title,
     org: l.org.name,
-    loc: l.city || "Remote",
+    loc: shortPlace(l) || (l.mode === "remote" ? "Remote" : "Location not set"),
+    place: fullPlace(l) || (l.mode === "remote" ? "Remote" : "Location not set"),
     mode: MODE[l.mode],
     exp: LEVEL[l.level],
     cat: l.category,
     pay: l.pay || "Not disclosed",
-    status: l.status !== "open" ? "Closed" : closingSoon ? "Closing soon" : "Open",
+    status: !listingOpen(l) ? "Closed" : timeLeft < SOON_MS ? "Closing soon" : "Open",
   }
 }
 
@@ -93,10 +119,17 @@ export function crewCounts(e: Pick<EventView, "staffRoles">): { hired: number; o
   )
 }
 
+/** Places in a role that people can apply for now. The API refuses cancelled and started events and late applications. */
+export function openPlaces(e: Pick<EventView, "status" | "startsAt">, r: StaffRoleView): number {
+  const now = Date.now()
+  const closed = e.status !== "published" || new Date(e.startsAt).getTime() < now
+  const late = r.deadline !== null && new Date(r.deadline).getTime() < now
+  return closed || late ? 0 : Math.max(r.slots - r.filled, 0)
+}
+
 // Maps a backend event view into an EventItem, splitting startsAt into calendar fields and counting open paid places.
 export function toEventItem(e: EventView): EventItem {
-  const d = new Date(e.startsAt)
-  const left = crewCounts(e).open
+  const left = e.staffRoles.reduce((sum, r) => sum + openPlaces(e, r), 0)
   // console.debug("[adapters] toEventItem", { id: e.id, left, staffRoles: e.staffRoles.length })
   return {
     id: e.id,
@@ -104,22 +137,29 @@ export function toEventItem(e: EventView): EventItem {
     slug: e.slug,
     title: e.title,
     org: e.org.name,
-    city: e.city || "Online",
+    city: shortPlace(e) || (e.mode === "remote" ? "Online" : "Location to be announced"),
+    place:
+      [e.venue, fullPlace(e)].filter(Boolean).join(", ") ||
+      (e.mode === "remote" ? "Online" : "Location to be announced"),
     venue: e.venue,
-    day: d.getDate(),
-    year: d.getFullYear(),
-    mon: MONTHS[d.getMonth()],
-    dow: DAYS[d.getDay()],
-    time: d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" }),
+    startsAt: e.startsAt,
+    ...dateParts(e.startsAt),
     cat: e.category,
     mode: e.mode === "remote" ? "Remote" : "On-site",
     cap: e.capacity,
     left,
-    status: left === 0 ? "Fully staffed" : "Hiring",
+    status:
+      e.status === "cancelled"
+        ? "Cancelled"
+        : left > 0
+          ? "Hiring"
+          : crewCounts(e).open > 0 || new Date(e.startsAt).getTime() < Date.now()
+            ? "Applications closed"
+            : "Fully staffed",
     staff: e.staffRoles.map((r) => ({
       id: r.id,
       role: r.role,
-      n: Math.max(r.slots - r.filled, 0),
+      n: openPlaces(e, r),
       pay: r.pay || "Pay on request",
       deadline: r.deadline ? shortDate(r.deadline) : "event day",
     })),
@@ -144,7 +184,8 @@ export function toFreelancer(p: ProfileView): Freelancer {
     v: TRUST[p.trust],
     skills: p.skills,
     rate: p.rate || "On request",
-    city: p.city,
+    city: shortPlace(p) || "Location not set",
+    place: fullPlace(p) || "Location not set",
     yrs: p.yearsExperience,
     about: p.about,
     services: p.services,

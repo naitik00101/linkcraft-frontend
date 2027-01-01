@@ -10,7 +10,7 @@ import {
   organizationJsonLd,
   summarizeDescription,
 } from "@/lib/seo"
-import { initials } from "@/lib/utils"
+import { fullPlace, initials } from "@/lib/utils"
 import { Hero } from "@/components/hero"
 import { EventPoster, IdentityCard, MetaLine, toneFor } from "@/components/kit"
 import { OrgActions, VerifiedBadge } from "@/components/public/org-actions"
@@ -62,7 +62,7 @@ export default async function OrganizerPage({ params }: PageProps) {
             title={org.name}
             badge={<VerifiedBadge trust={org.trust} />}
             lede={org.about}
-            meta={[org.category, org.city]}
+            meta={[org.category, fullPlace(org)]}
             stats={[
               {
                 value: String(upcoming.length),

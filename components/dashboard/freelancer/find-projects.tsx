@@ -5,7 +5,9 @@ import Link from "next/link"
 import { WORK_MODES, type ListingType, type WorkMode } from "@linkcraft/contracts"
 
 import { CATEGORIES } from "@/config/taxonomy"
+import { listingOpen } from "@/lib/adapters"
 import { api } from "@/lib/api/domain"
+import { shortPlace } from "@/lib/utils"
 import { usePaged } from "@/hooks/use-paged"
 import { JobCard } from "@/components/kit"
 import { buttonVariants } from "@/components/ui/button"
@@ -134,10 +136,10 @@ export function FindProjects() {
               postedAt={l.createdAt}
               title={l.title}
               href={`/opportunities/${l.id}`}
-              meta={[TYPE_LABEL[l.type], MODE_LABEL[l.mode], l.city, l.category, l.pay].filter(Boolean)}
+              meta={[TYPE_LABEL[l.type], MODE_LABEL[l.mode], shortPlace(l), l.category, l.pay].filter(Boolean)}
               actions={
                 <Link href={`/opportunities/${l.id}`} className={buttonVariants({ size: "sm" })}>
-                  Send proposal
+                  {listingOpen(l) ? "Send proposal" : "View (closed)"}
                 </Link>
               }
             />

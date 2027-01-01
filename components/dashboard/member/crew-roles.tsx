@@ -1,8 +1,9 @@
 "use client"
 
 import Link from "next/link"
-import type { EventView, StaffRoleView } from "@linkcraft/contracts"
+import type { EventView } from "@linkcraft/contracts"
 
+import { openPlaces, toEventItem } from "@/lib/adapters"
 import { api } from "@/lib/api/domain"
 import { fmtDate } from "@/lib/dashboard-live/common"
 import { usePaged } from "@/hooks/use-paged"
@@ -12,14 +13,10 @@ import { EmptyPlaceholder } from "@/components/empty-placeholder"
 import { ApplyButton } from "@/components/apply-button"
 import { ListError, LoadMore } from "@/components/listings/list-state"
 
-const isOpen = (r: StaffRoleView, now: number) =>
-  r.filled < r.slots && (!r.deadline || new Date(r.deadline).getTime() > now)
-
 export function CrewRoles() {
   const events = usePaged((page) => api.events.list({ staff: "true", page }), "crew")
-  const now = Date.now()
   const rows = events.items.flatMap((e: EventView) =>
-    e.staffRoles.filter((r) => isOpen(r, now)).map((r) => ({ e, r }))
+    e.staffRoles.filter((r) => openPlaces(e, r) > 0).map((r) => ({ e, r }))
   )
 
   return (
@@ -53,7 +50,7 @@ export function CrewRoles() {
                 </span>
                 <MetaLine
                   items={[
-                    `${fmtDate(e.startsAt)} · ${e.city || "Online"}`,
+                    `${fmtDate(e.startsAt)} · ${toEventItem(e).city}`,
                     `${r.slots - r.filled} of ${r.slots} spots left`,
                     r.pay,
                   ].filter(Boolean)}

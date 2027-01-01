@@ -3,14 +3,14 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import type { ListingView, OrgView } from "@linkcraft/contracts"
 
-import { shortDate, toOpportunity } from "@/lib/adapters"
+import { longDate, toOpportunity } from "@/lib/adapters"
 import { serverGet } from "@/lib/api/server"
 import {
   buildMetadata,
   jobPostingJsonLd,
   summarizeDescription,
 } from "@/lib/seo"
-import { initials } from "@/lib/utils"
+import { initials, shortPlace } from "@/lib/utils"
 import { buttonVariants } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Hero } from "@/components/hero"
@@ -83,9 +83,9 @@ export default async function OpportunityPage({ params }: PageProps) {
                     o.type,
                     o.mode,
                     o.exp === "Any" ? "All levels" : `${o.exp} level`,
-                    listing.city,
+                    o.place === o.mode ? "" : o.place,
                     listing.pay,
-                    listing.deadline ? `Apply by ${shortDate(listing.deadline)}` : "",
+                    listing.deadline ? `Apply by ${longDate(listing.deadline)}` : "",
                   ]}
                 />
                 {o.status === "Closed" && <Badge variant="destructive">Closed</Badge>}
@@ -110,7 +110,7 @@ export default async function OpportunityPage({ params }: PageProps) {
                   <MetaLine
                     items={[
                       company?.org.category ?? "",
-                      company?.org.city ?? "",
+                      company ? shortPlace(company.org) : "",
                       company ? `${openCount} open ${openCount === 1 ? "opportunity" : "opportunities"}` : "",
                     ]}
                   />

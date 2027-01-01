@@ -11,8 +11,8 @@ import type {
 
 import { crewCounts } from "@/lib/adapters"
 import { api } from "@/lib/api/domain"
-import { fmtDate } from "@/lib/dashboard-live/common"
-import { initials } from "@/lib/utils"
+import { fmtDate, loadAll } from "@/lib/dashboard-live/common"
+import { initials, shortPlace } from "@/lib/utils"
 import { useApi } from "@/hooks/use-api"
 import { Icons } from "@/components/icons"
 import { Badge } from "@/components/ui/badge"
@@ -36,15 +36,13 @@ interface HomeData {
   apps: Paged<ApplicationView> | null
 }
 
-const LATEST = 5
-
 const load = async (): Promise<HomeData> => {
   const org = await api.orgs.mine("organizer")
   if (!org)
     return { org, events: [], upcoming: [], apps: null }
   const [events, apps] = await Promise.all([
     api.events.mine(),
-    api.applications.received({ kind: "staff", status: "applied" }),
+    loadAll((page) => api.applications.received({ kind: "staff", status: "applied", page })),
   ])
   const now = Date.now()
   const upcoming = events
@@ -216,7 +214,7 @@ export function OrganizerHome({ user }: OrganizerHomeProps) {
                           <small>
                             {e.mode === "remote"
                               ? "Remote"
-                              : ["On-site", e.venue || e.city]
+                              : ["On-site", e.venue || shortPlace(e)]
                                   .filter(Boolean)
                                   .join(" · ")}
                           </small>
@@ -256,7 +254,7 @@ export function OrganizerHome({ user }: OrganizerHomeProps) {
 
       <CrewCard
         events={upcoming}
-        applicants={applicants.slice(0, LATEST)}
+        applicants={applicants}
         onChanged={reload}
       />
     </div>

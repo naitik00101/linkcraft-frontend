@@ -33,12 +33,12 @@ interface EventCardProps {
 
 export function EventCard({ event: ev, tab = "upcoming" }: EventCardProps) {
   const href = `/events/${ev.slug}`
-  const staff = ev.staff.reduce((s, x) => s + x.n, 0)
+  const open = ev.staff.filter((x) => x.n > 0)
 
   return (
     <article className="k-person k-linked">
       <EventPoster
-        startsAt={`${ev.mon} ${ev.day}, ${ev.year}`}
+        startsAt={ev.startsAt}
         title={ev.title}
         label={ev.cat}
       />
@@ -58,11 +58,11 @@ export function EventCard({ event: ev, tab = "upcoming" }: EventCardProps) {
             ]}
           />
         </div>
-        {staff > 0 && (
+        {open.length > 0 && (
           <p className="pp-note">
-            {staff} needed:{" "}
-            {ev.staff.map((x) => x.role.toLowerCase()).join(", ")}. Apply by{" "}
-            {ev.staff[0].deadline}.
+            {ev.left} needed:{" "}
+            {open.map((x) => x.role.toLowerCase()).join(", ")}. Apply by{" "}
+            {open[0].deadline}.
           </p>
         )}
         {tab === "work" && ev.work.length > 0 && (
@@ -71,9 +71,9 @@ export function EventCard({ event: ev, tab = "upcoming" }: EventCardProps) {
           </p>
         )}
         <div className="k-actions k-raise">
-          {ev.status === "Fully staffed" ? (
+          {ev.status !== "Hiring" ? (
             <Button size="sm" disabled>
-              Fully staffed
+              {ev.status}
             </Button>
           ) : (
             <Link className={buttonVariants({ size: "sm" })} href={href}>

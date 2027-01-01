@@ -6,7 +6,7 @@ import type { MyProfileView } from "@linkcraft/contracts"
 
 import { api } from "@/lib/api/domain"
 import { errorMessage, isReportedGlobally } from "@/lib/api/client"
-import { initials } from "@/lib/utils"
+import { initials, shortPlace } from "@/lib/utils"
 import { toast } from "@/hooks/use-toast"
 import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
@@ -56,7 +56,7 @@ export function ProfileCard({ profile, proposalsOut, viewsThisWeek }: ProfileCar
       available={Boolean(profile.availability)}
       badge={profile.availability ? <Badge variant="success">{profile.availability}</Badge> : undefined}
       lede={profile.headline || profile.about}
-      meta={[profile.city, profile.category, profile.rate ? `Rate: ${profile.rate}` : ""]}
+      meta={[shortPlace(profile), profile.category, profile.rate ? `Rate: ${profile.rate}` : ""]}
       stats={stats}
       actions={
         <>

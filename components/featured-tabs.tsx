@@ -70,7 +70,7 @@ function fromEvent(e: EventItem): FeaturedItem {
     { icon: "pin", text: e.city },
     { icon: "calendar", text: `${e.day} ${e.mon}` },
   ]
-  if (e.staff.length > 0) meta.push({ icon: "users", text: "Staff required" })
+  if (e.status === "Hiring") meta.push({ icon: "users", text: "Staff required" })
   return {
     key: `e-${e.id}`,
     badge: { label: "Event", variant: "event", icon: "calendar" },
@@ -126,7 +126,7 @@ function FeaturedCard({ item }: { item: FeaturedItem }) {
       <p className="org">{item.org}</p>
       <div className="feat-meta">
         {item.meta.map((m) => (
-          <span key={m.text}>
+          <span key={m.icon}>
             <Icon name={m.icon} size={14} />
             {m.text}
           </span>

@@ -6,18 +6,20 @@ import {
   type ListingStatus,
   type ListingView,
   type OrgView,
+  type Paged,
 } from "@linkcraft/contracts"
 import { createElement } from "react"
 
 import type { ActionDef, Block, FieldDef } from "@/types/dashboard"
 import { CATEGORIES } from "@/config/taxonomy"
 import { api } from "@/lib/api/domain"
+import { shortPlace } from "@/lib/utils"
 import { header } from "@/data/dashboard/helpers"
 import { CompanyHome } from "@/components/dashboard/homes/company-home"
 import { TalentView } from "@/components/dashboard/talent/talent-view"
 import { ListingFilter } from "@/components/dashboard/company/listing-filter"
 
-import { cell, customView, kanban, live, type LiveView, type ViewCtx } from "./common"
+import { cappedNote, cell, customView, endOfDay, kanban, live, loadHiring, locationField, toDateTimeLocal, type LiveView, type ViewCtx } from "./common"
 import { needsOrg, orgView, parse } from "./org"
 
 const BASE = "/dashboard/company"
@@ -36,14 +38,8 @@ const clearParams = (ctx: ViewCtx) => {
   ctx.reload()
 }
 
-const allReceived = async (query: Record<string, string> = {}): Promise<ApplicationView[]> => {
-  const first = await api.applications.received(query)
-  const pages = Math.ceil(first.total / first.pageSize)
-  const rest = await Promise.all(
-    Array.from({ length: Math.max(0, pages - 1) }, (_, i) => api.applications.received({ ...query, page: i + 2 }))
-  )
-  return [first, ...rest].flatMap((p) => p.items).filter((a) => a.target.type === "listing")
-}
+const allReceived = (filter: { status?: "applied" } = {}): Promise<Paged<ApplicationView>> =>
+  loadHiring((query) => api.applications.received({ ...filter, ...query }))
 
 const listingFields = (editing?: ListingView): FieldDef[] => [
   { name: "type", label: "Type", type: "select", options: ["job", "project", "collaboration"], value: editing?.type ?? "job" },
@@ -58,15 +54,16 @@ const listingFields = (editing?: ListingView): FieldDef[] => [
     options: Array.from(new Set([...CATEGORIES, ...(editing?.category ? [editing.category] : [])])),
     value: editing?.category ?? CATEGORIES[0],
   },
-  { name: "city", label: "City", type: "location", value: editing?.city ?? "" },
+  locationField(editing),
   { name: "pay", label: "Pay", value: editing?.pay ?? "" },
-  { name: "deadline", label: "Apply by", type: "date", value: editing?.deadline ? editing.deadline.slice(0, 10) : "" },
+  { name: "deadline", label: "Apply by", type: "date", value: editing?.deadline ? toDateTimeLocal(editing.deadline).slice(0, 10) : "" },
 ]
 
-const listingInput = (v: Record<string, string>) => ({ ...v, deadline: v.deadline || undefined })
+// Empty means no deadline; null also clears a saved one.
+const listingInput = (v: Record<string, string>) => ({ ...v, deadline: v.deadline ? endOfDay(v.deadline) : null })
 
 const listingMeta = (l: ListingView): string =>
-  [l.type, l.mode, l.city, l.level === "any" ? "Any level" : l.level].filter(Boolean).join(" · ")
+  [l.type, l.mode, shortPlace(l), l.level === "any" ? "Any level" : l.level].filter(Boolean).join(" · ")
 
 const rowActions = (l: ListingView): ActionDef[] => {
   if (l.status === "removed") return []
@@ -131,7 +128,7 @@ const editPanel = (listings: ListingView[], ctx: ViewCtx): Block[] => {
   return []
 }
 
-const opportunities = live<{ org: OrgView | null; listings: ListingView[]; fresh: ApplicationView[] }>({
+const opportunities = live<{ org: OrgView | null; listings: ListingView[]; fresh: Paged<ApplicationView> }>({
   load: async () => {
     const [org, listings, fresh] = await Promise.all([
       api.orgs.mine("company"),
@@ -144,7 +141,7 @@ const opportunities = live<{ org: OrgView | null; listings: ListingView[]; fresh
     const missing = needsOrg("company", org)
     if (missing) return missing
     const newCount = new Map<string, number>()
-    for (const a of fresh) newCount.set(a.target.id, (newCount.get(a.target.id) ?? 0) + 1)
+    for (const a of fresh.items) newCount.set(a.target.id, (newCount.get(a.target.id) ?? 0) + 1)
     const open = listings.filter((l) => l.status === "open").length
     return [
       {
@@ -157,7 +154,7 @@ const opportunities = live<{ org: OrgView | null; listings: ListingView[]; fresh
         type: "stats",
         items: [
           ["Open opportunities", String(open), `${listings.length - open} closed or removed`],
-          ["New applicants", String(fresh.length)],
+          ["New applicants", String(fresh.total)],
         ],
       },
       ...editPanel(listings, ctx),
@@ -193,6 +190,7 @@ const post = live<OrgView | null>({
         type: "form",
         title: "New opportunity",
         submitLabel: "Publish",
+        resetOnSuccess: true,
         fields: listingFields(),
         onSubmit: async (v) => {
           await api.listings.create(parse(ListingBodySchema, listingInput(v)))
@@ -203,14 +201,14 @@ const post = live<OrgView | null>({
     ],
 })
 
-const applications = live<{ listings: ListingView[]; apps: ApplicationView[] }>({
+const applications = live<{ listings: ListingView[]; apps: Paged<ApplicationView> }>({
   load: async () => {
     const [listings, apps] = await Promise.all([api.listings.mine(), allReceived()])
     return { listings, apps }
   },
   build: ({ listings, apps }, ctx) => {
     const selected = param("listing") ?? ""
-    const shown = selected ? apps.filter((a) => a.target.id === selected) : apps
+    const shown = selected ? apps.items.filter((a) => a.target.id === selected) : apps.items
     return [
       header("Applicants", "Move applicants forward. They get an alert and an email on every change."),
       ...(listings.length > 1
@@ -223,6 +221,7 @@ const applications = live<{ listings: ListingView[]; apps: ApplicationView[] }>(
             title: "No applicants yet",
             text: listings.length ? "New applicants show up here." : "Post an opportunity to start receiving applicants.",
           },
+      ...cappedNote(apps),
     ]
   },
 })

@@ -8,7 +8,7 @@ import { api } from "@/lib/api/domain"
 import { toEventItem, toOpportunity } from "@/lib/adapters"
 import { statusVariant } from "@/lib/dashboard"
 import { statusLabel } from "@/lib/dashboard-live/common"
-import { crewLabel, initials } from "@/lib/utils"
+import { crewLabel, initials, shortPlace } from "@/lib/utils"
 import { useApi } from "@/hooks/use-api"
 import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
@@ -60,13 +60,13 @@ export function ProjectsForYou({ category }: { category: string }) {
                   postedAt={listing.createdAt}
                   title={listing.title}
                   href={`/opportunities/${listing.id}`}
-                  meta={[o.type, o.mode, listing.city, match ? `Matches your ${category}` : ""]}
+                  meta={[o.type, o.mode, shortPlace(listing), match ? `Matches your ${category}` : ""]}
                   actions={
                     <Link
                       className={buttonVariants({ size: "sm" })}
                       href={`/opportunities/${listing.id}`}
                     >
-                      Send proposal
+                      {o.status === "Closed" ? "View (closed)" : "Send proposal"}
                     </Link>
                   }
                 />

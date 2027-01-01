@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { landingRole, pendingOnboarding } from "@linkcraft/contracts"
 
 import { errorMessage } from "@/lib/api/client"
-import { safeNextPath } from "@/lib/auth/session"
+import { googleNonce, safeNextPath } from "@/lib/auth/session"
 import { useAuth } from "@/components/auth/auth-provider"
 
 type State = { status: "verifying" } | { status: "failed"; message: string }
@@ -16,6 +16,7 @@ export function GoogleCallback() {
   const { completeGoogleSignIn } = useAuth()
   const searchParams = useSearchParams()
   const code = searchParams.get("code")
+  const nonce = searchParams.get("nonce")
   const next = safeNextPath(searchParams.get("next"))
   const [state, setState] = React.useState<State>(
     code
@@ -27,6 +28,10 @@ export function GoogleCallback() {
   React.useEffect(() => {
     if (!code || started.current) return
     started.current = true
+    if (!googleNonce.consume(nonce)) {
+      setState({ status: "failed", message: "This sign-in was not started in this browser. Please try again." })
+      return
+    }
     completeGoogleSignIn(code)
       .then((user) => {
         router.replace(
@@ -34,7 +39,7 @@ export function GoogleCallback() {
         )
       })
       .catch((error) => setState({ status: "failed", message: errorMessage(error) }))
-  }, [code, completeGoogleSignIn, next, router])
+  }, [code, completeGoogleSignIn, next, nonce, router])
 
   if (state.status === "failed") {
     return (

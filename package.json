@@ -3,7 +3,6 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "predev": "lsof -ti tcp:3000 | xargs kill -9 2>/dev/null || true",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
@@ -25,6 +24,9 @@
     "react-dom": "^19.0.0",
     "react-hook-form": "^7.93.0",
     "zod": "^4.6.7"
+  },
+  "overrides": {
+    "postcss": "^8.5.35"
   },
   "devDependencies": {
     "@ianvs/prettier-plugin-sort-imports": "^4.7.1",
